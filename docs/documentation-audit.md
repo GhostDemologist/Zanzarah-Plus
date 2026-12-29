@@ -444,6 +444,6 @@ docs/
 
 Обновлены `fbs-schema.md`, `fbs-format.md`, `references/README.md`, `research-temp/README.md`, `level-xp-and-fairy-roster.md` и `knowledge-register.md`. В документации исправлено смешение десяти полей Level0–Level9 с отдельным коэффициентом на position 25. Отдельный XP60-патч оставлен самостоятельной темой и не связывается причинно с Wiki-таблицами №1/№4.
 
-После создания аудита добавлена производная выгрузка `research-temp/tables/fb0x006_dialogs.csv` (1 140 строк) с декодированными текстами, UID диалогов и NPC reference. Точечная проверка примера `say.2627D615.1` подтвердила, что UID существует в FBS06 и связанный NPC UID есть в FBS05; это не считается подтверждением реального вызова из конкретного скрипта.
+После создания аудита добавлены производные выгрузки: `research-temp/tables/fb0x001_fairies_raw_cells.csv` (2 133 ячейки FBS01 с row position, ColumnIndex, type и raw bytes) и `research-temp/tables/fb0x006_dialogs.csv` (1 140 строк с декодированными текстами, UID диалогов и NPC reference). Точечная проверка примера `say.2627D615.1` подтвердила, что UID существует в FBS06 и связанный NPC UID есть в FBS05; это не считается подтверждением реального вызова из конкретного скрипта.
 
 **Открытые вопросы:** точная семантика FBS01 position 25 в оригинальном EXE; соответствие 12 коэффициентов 11 Wiki-кривым; соответствие script ordinal 149/150 CardId.EntityId 140/141; один неразрешённый ForeignKey в FBS04; 24 NPC UID из FBS06, отсутствующие в текущем FBS05; полная проверка реальных UID-ссылок `say` в FBS05/TOML.
