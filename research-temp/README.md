@@ -26,7 +26,7 @@ Preserve original filenames and byte contents. Do not edit source FBS files in p
 The seven raw FBS files are retained unchanged in `fbs/`. Their current row counts and binary parsing results are documented in [`references/fbs-original-resource-audit.md`](../references/fbs-original-resource-audit.md).
 
 Readable derivatives currently present:
-- FBS01: `tables/fbx0s01.csv` is an expanded annotation table, not a normalized raw export. Its 79 fairy records have been cross-matched to the raw FBS01 Mesh/model and the level-group/coefficient field.
+- FBS01: `tables/fb0x001_fairies_raw_cells.csv` is a normalized cell-level export (2,133 cells) preserving row UID, row position, raw ColumnIndex, type, decoded value and raw value bytes. `tables/fbx0s01.csv` is an expanded annotation table; its 79 records have been cross-matched to raw FBS01 Mesh, CardId.EntityId and the level-group/coefficient field.
 - FBS02: `tables/fb0x002_rasshifrovka.csv`.
 - FBS03: `tables/fb0x003_rasshifrovka.csv`.
 - FBS04: `tables/fb0x004_rasshifrovka.csv`.
