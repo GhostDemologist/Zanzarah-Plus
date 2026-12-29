@@ -71,11 +71,11 @@ FBS Spells имеет поле Behavior (column 13). zzdocs описывает �
 ## 7. План дальнейшего исследования оригинального EXE
 
 Уже восстановлены боевой путь, BaseDmg, LevelF, ChargeF, ClassF matrix и структура поддержки/критического множителя (см. spell-damage-formula.md). Следующие задачи:
-1. Установить точное назначение effect IDs 5 и 1 и связать их с SupportAttackF/SupportDefenseF.
-2. Установить назначение effect IDs 6, 7 и 8 и поля +0xC8 в critical branch.
-3. Найти создание/изменение соответствующих effect records и сопоставить с FBS Behavior indices.
-4. Проверить возможный anti-pirate multiplier/divider 10 и условие срабатывания.
-5. Проверить дополнительные ветви effect ID 11 и точное округление результата.
+1. Установить точное назначение Support Behavior Type IDs 5 и 1 и связать их с SupportAttackF/SupportDefenseF.
+2. Установить семантику Type IDs 6, 7 и 8 и поля +0xC8 в critical branch.
+3. Найти создание/изменение соответствующих Behavior records и сопоставить с FBS Behavior indices.
+4. Установить смысл global flag 0x005EF41C и поля [object+0x2DC], чтобы однозначно определить ветви ×10/×0.1 для NPC/player.
+5. Проверить дополнительный Support Behavior Type ID 11 и точное округление результата.
 6. Сопоставить статический вывод с игровыми измерениями урона на нескольких уровнях, классах, зарядках и типах фей.
 
 ## 8. Статус достоверности
@@ -85,5 +85,6 @@ FBS Spells имеет поле Behavior (column 13). zzdocs описывает �
 - **Подтверждено оригинальным EXE:** mapping Damage 0–4 → 50/65/70/95/110 и Mana 0–5 → 5/15/30/40/55/1000.
 - **Подтверждено оригинальным EXE:** формула SpellF/FinalF/Damage, множитель -1, LevelF=level/60, ChargeF-нормализация, ClassF 14×14 matrix, BaseDmg mapping.
 - **Частично подтверждено:** Support Behavior lookup по Type IDs 5 и 1 (support multiplier), Type ID 6 в critical chance path и Type IDs 7/8 в CritF; точные семантические имена Type IDs ещё не доказаны.
-- **Не подтверждено:** anti-pirate условие и множитель ×10; точное назначение дополнительного Behavior Type ID 11.
+- **Подтверждено оригинальным EXE:** при global flag 0x005EF41C == 1 применяется множитель ×10 или ×0.1 в зависимости от поля [object+0x2DC] == 2.
+- **Не установлено:** семантика global flag и поля +0x2DC, то есть точное соответствие ветвей NPC/player; назначение дополнительного Behavior Type ID 11.
 - **Отдельный проектный ориентир:** ранее найденные значения и патч Spell Damage 3 должны оставаться в документации EXE-модификаций со своими сигнатурами/байтами, а не подменяться формулой zzdocs.
