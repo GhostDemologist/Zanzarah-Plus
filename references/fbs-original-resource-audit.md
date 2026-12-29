@@ -273,7 +273,7 @@ ForeignKey в данных имеет 8 байт. В проверенных сс
 
 | Исходный ресурс | Производная таблица в `research-temp/tables/` | Состояние |
 |---|---|---|
-| FBS01 | `fb0x001_fairies_raw_cells.csv`, `fbx0s01.csv` | Raw cell export: 2 133 ячейки с UID/position/ColumnIndex/type/raw bytes; плюс расширенная аннотация на 79 записей |
+| FBS01 | `fb0x001_fairies_raw_cells.csv`, `fairy_xp_coefficient_map.csv`, `fbx0s01.csv` | Raw cell export: 2 133 ячейки; компактный crosswalk 79 фей и коэффициентов; расширенная аннотация |
 | FBS02 | `fb0x002_rasshifrovka.csv` | Есть; 943 строки в исходнике |
 | FBS03 | `fb0x003_rasshifrovka.csv` | Есть; 120 строк в исходнике |
 | FBS04 | `fb0x004_rasshifrovka.csv` | Есть; 74 строки в исходнике |
