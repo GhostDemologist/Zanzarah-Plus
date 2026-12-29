@@ -1,0 +1,114 @@
+# Savegame — структура сохранения (внешний референс)
+
+> **Статус:** модель формата по внешним источникам; не подтверждённый полный дамп оригинального save-файла.  
+> **zzdocs:** [Internal / Global variables](https://helco.github.io/zzdocs/internal/GlobalVars/) и [Internal / ZZVersion](https://helco.github.io/zzdocs/internal/ZZVersion/), дата обращения 2026-12-29.  
+> **zzio:** [Savegame.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/Savegame.cs), [ZZVersion.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/ZZVersion.cs), [InventoryCard.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/InventoryCard.cs).  
+> **Commit zzio:** 16a1aa90e818e8b568727f7480d5835c22b5ad35.
+
+## Назначение и границы
+
+zzio содержит сериализуемую модель zzio.Savegame, включая чтение из BinaryReader/Stream и запись через BinaryWriter. В модели присутствуют версия, имя, время игры, прогресс, позиция/сцена, изменения состояния сцен, инвентарь, счётчики pixies, глобальные переменные и параметр Switch Game.
+
+Это доказывает наличие такой модели в zzio, но само по себе не устанавливает, что все поля, порядок или детали сериализации идентичны оригинальному формату сохранений.
+
+## ZZVersion
+
+Согласно zzdocs, общая структура версии применяется в EXE, сценах и save-файлах. В zzio/ZZVersion.cs она представлена полями:
+
+1. Author — zstring;
+2. BuildCountry — int32 enum;
+3. BuildType — int32 enum;
+4. Unknown1 — uint32;
+5. BuildVersion — uint32;
+6. Date — zstring;
+7. Time — zstring;
+8. Year — uint32;
+9. Unknown2 — uint32.
+
+ReadNew и Write читают и записывают поля в этом порядке. В enum zzio присутствуют специальные значения ZZIO/ZZIODebug, которых нет среди перечисленных игровых build types на странице zzdocs. Это различие между моделью реимплементации и игровыми значениями.
+
+## Поля Savegame в zzio
+
+| Поле | Тип в модели | Роль по имени или использованию |
+|---|---|---|
+| version | ZZVersion | структура версии |
+| name | string | имя сохранения |
+| secondsPlayed | int | время игры в секундах |
+| progress | int | прогресс |
+| sceneId | int | ID текущей сцены, начальное значение -1 |
+| entryId | int | ID точки входа, начальное значение -1 |
+| gameState | Dictionary<string, List<IGameStateMod>> | модификации состояния по сценам |
+| inventory | List<InventoryCard> | записи инвентаря |
+| pixiesHolding | uint | счётчик pixies |
+| pixiesCatched | uint | счётчик пойманных pixies |
+| globalVars | GlobalVar[49] | глобальные переменные |
+| switchGameMinMoves | uint | минимум ходов для Switch Game, default 9999 |
+
+## Порядок чтения в Savegame.ReadNew
+
+В commit zzio 16a1aa90e818e8b568727f7480d5835c22b5ad35 метод ReadNew(BinaryReader) читает:
+
+1. ZZVersion;
+2. zstring name;
+3. int32 secondsPlayed;
+4. int32 progress;
+5. uint32 размер location block; ожидается константа 8;
+6. int32 sceneId;
+7. int32 entryId;
+8. uint32 sceneCount;
+9. для каждой сцены: zstring sceneName, int32 modCount, затем modCount объектов через IGameStateMod.ReadNew;
+10. uint32 itemCount, затем itemCount объектов InventoryCard.ReadNew;
+11. uint32 pixiesHolding;
+12. uint32 pixiesCatched;
+13. int32 число globalVars; ожидается GlobalVar.Count (49);
+14. 49 структур GlobalVar, каждая из двух uint32;
+15. uint32 switchGameMinMoves.
+
+Метод проверяет размер блока локации и число глобальных переменных; при несовпадении выбрасывает InvalidDataException.
+
+## Важное расхождение ReadNew и Write
+
+В том же файле Savegame.Write(BinaryWriter) после записи ZZVersion и name сразу пишет location block size, sceneId и entryId. Он **не записывает** secondsPlayed и progress, хотя ReadNew читает эти два int32 сразу после name.
+
+Это явное несоответствие методов чтения и записи в исследуемом commit zzio. Нельзя использовать Write как доказательство полного/корректного порядка оригинального формата. Возможные объяснения (не установленные): неполная реализация, устаревшая схема, ошибка сериализатора или отличие предназначения метода. Требуется проверить более новые commits и реальные save-файлы.
+
+## Инвентарные записи
+
+InventoryCard.cs задаёт общий порядок чтения InventoryCard:
+
+1. CardId (uint32);
+2. atIndex (uint32);
+3. dbUID;
+4. amount (uint32);
+5. isInUse (bool);
+6. специфические поля подкласса.
+
+Тип CardId выбирает подкласс: Item → InventoryItem; Spell → InventorySpell; Fairy → InventoryFairy.
+
+Дополнительные данные:
+- InventorySpell: usageCounter (uint32), mana (uint32).
+- InventoryFairy: levelChangeCount, level, unknown1, unknown2, xpChangeCount, xp; четыре SpellReq по три байта; четыре spellIndices int32; slotIndex int32; status int32 enum; 20 неизвестных байтов; mhpChangeCount; currentMHP; name zstring.
+
+В InventoryFairy отдельно объявлены поля, помеченные в коде как unsaved: maxMHP, moveSpeed, jumpPower, jumpMana, maxJumpMana, criticalHit. Не считать их частью сериализованной записи.
+
+## GlobalVar
+
+В Savegame.cs структура GlobalVar состоит из двух uint32: ChangeCount и Value. Константа Count равна 49. CreateSet() создаёт 49 записей с Value=0 и случайным ChangeCount. Это согласуется с описанием zzdocs о 49 переменных и случайном счётчике изменений, но соответствие оригинальному save-файлу требует независимой проверки.
+
+## Неизвестные/требующие проверки поля
+
+- Смысл secondsPlayed и progress, а также причина расхождения ReadNew/Write.
+- Внутренний формат IGameStateMod и его разновидностей.
+- Точная структура UID и поля dbUID в контексте save-файла.
+- Значения и семантика unknown1, unknown2, unknown3, mhpChangeCount, levelChangeCount, xpChangeCount.
+- Различия региональных и патч-версий.
+- Совпадение bool/enum-размеров и выравнивания с сериализацией оригинала.
+
+## Следующий этап независимой проверки
+
+1. Снять копии нескольких оригинальных save-файлов разных стадий прохождения.
+2. Сопоставить длины, заголовки и границы блоков с порядком ReadNew.
+3. Проверить 49 GlobalVar в конце файла и сравнить счётчики/значения между сохранениями.
+4. Проверить InventoryCard для предмета, заклинания и феи.
+5. Отдельно исследовать сериализацию gameState/IGameStateMod.
+6. Не редактировать исходные save-файлы до получения воспроизводимого round-trip теста на копиях.
