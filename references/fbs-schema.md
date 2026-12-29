@@ -42,11 +42,11 @@
 | 20 (zzdocs) / 19 (zzio) | MovSpeed | Базовый параметр скорости | `MovSpeed` |
 | 21 (zzdocs) / 20 (zzio) | JumpPower | Базовый параметр прыжка | `JumpPower` |
 | 22 (zzdocs) / 21 (zzio) | CriticalHit | Параметр критического удара | `CriticalHit` |
-| 23 (zzdocs) / 22 (zzio) | Sphere | Неизвестно | `Sphere` |
+| 23 (zzdocs) / 22 (zzio) | Sphere | Неизвестно | `Sphere`; raw ColumnIndex 48 (`Glow`) встречается на этой позиции у 4 строк |
 | 24 (zzdocs) | LevelUp | Неизвестно | в zzio cells[24] = `Unknown24`; raw ColumnIndex 50 (`LevelUp`) находится здесь у 4 строк |
 | 25 (zzdocs) | Voice | ID для формирования некоторых имён звуков | в zzio cells[25] = `LevelUp`; raw position 25 у всех 79 строк совпадает с «Уровневой группой»/XP-коэффициентом и имеет ColumnIndex 19 (`unknown`) |
 | 26 (zzdocs) | Class1 | Неизвестный класс 0–6 | в zzio cells[26] = `WingSound`; raw ColumnIndex 19 (`unknown`) у всех строк; отдельного Class1 property нет |
-| 23 (zzio) | — | — | `Glow` — отсутствует в таблице zzdocs |
+| 23 (zzio) | — | — | `Glow` — отсутствует в таблице zzdocs; raw ColumnIndex 49 (`Sphere`) встречается на этой позиции у 4 строк |
 
 ### Существенное расхождение FairyRow
 
