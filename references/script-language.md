@@ -210,7 +210,7 @@ zzdocs сообщает о нескольких встроенных скрип�
 
 ## 9. Связь с оригинальным EXE
 
-В оригинальном `zanthp.exe` уже найдена строковая таблица имён скриптовых команд в секции `.data`, включая `modifyWizform`, `beginIf_globalHasValue`, `setGlobal`, `defaultWizForm` и `playInArena`. File offsets, RVA/VA, SHA-256 образцов и ограничения текущего результата зафиксированы в [таблице имён команд оригинального EXE](../docs/reverse-engineering/exe-analysis/script-command-name-table.md). Это подтверждает наличие строк в бинарнике, но пока не раскрывает диспетчеризацию opcode или обработчики.
+В оригинальном `zanthp.exe` найдены строковые сегменты имён команд в `.data`, включая `modifyWizform`, `beginIf_globalHasValue`, `setGlobal`, `defaultWizForm`, `playInArena`, `wizform`, `spell` и `fight`. Для `setGlobal` и `beginIf_globalHasValue` уже найдены code references: инструкции по RVA/FO `0x8502C` и `0x85056` загружают указатели на соответствующие строки, после чего передают их в strlen-подобную и буферную процедуры. Для `modifyWizform` найдены обращения, в частности RVA/FO `0x1911`, `0xE656` и `0x84E0A`. Точные SHA, offsets, VA, дизассемблированный контекст и ограничения приведены в [отчёте оригинального EXE](../docs/reverse-engineering/exe-analysis/script-command-name-table.md). Это уже подтверждает использование имён кодом, но пока не раскрывает opcode mapping и семантику обработчиков.
 
 ## 10. Что пока не доказано
 
