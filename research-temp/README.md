@@ -31,7 +31,7 @@ Readable derivatives currently present:
 - FBS03: `tables/fb0x003_rasshifrovka.csv`.
 - FBS04: `tables/fb0x004_rasshifrovka.csv`.
 - FBS05: `tables/fb0x05.csv` plus 211 TOML records in `scripts/`.
-- FBS06: raw binary only; a decoded CSV export has not yet been created.
+- FBS06: `tables/fb0x006_dialogs.csv` is a decoded 1,140-row export with dialog UID, NPC reference, match flag against FBS05, text and voice field. It is a derivative, not an original resource.
 
 The raw FBS audit distinguishes row-cell position from the stored ColumnIndex. Preserve both in any future export. Do not infer a field's meaning from ColumnIndex alone.
 
