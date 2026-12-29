@@ -142,7 +142,7 @@ ClassF = ClassMatrix[Spell.PriceA][Fairy.Class0]
 
 Сопоставление ID с названиями классов см. в [fbs-schema.md](../../../references/fbs-schema.md). Строки/столбцы 0 и 13 дают нейтральный множитель 1 во всех сочетаниях.
 
-## 7. SupportAttackF и SupportDefenseF: два effect lookup
+## 7. SupportAttackF и SupportDefenseF: два Behavior Type lookup
 
 В основной функции дважды вызывается helper VA 0x0043A82B. Его путь важен для интерпретации поля FBS Spell.Behavior:
 - helper вызывает 0x004946F7;
@@ -178,8 +178,8 @@ ClassF = ClassMatrix[Spell.PriceA][Fairy.Class0]
 
 | Локальная переменная | Фактор |
 |---|---|
-| [EBP-0x0C] | CritF; default 1.0, при critical branch — product ID7 × ID8 |
-| [EBP+0x0C] | support multiplier: effect ID5 × effect ID1 |
+| [EBP-0x0C] | CritF; default 1.0, при critical branch — product Type ID7 × Type ID8 |
+| [EBP+0x0C] | support multiplier: Behavior Type ID5 × Type ID1 |
 | [EBP+0x08] | ClassF из 14×14 matrix |
 | [EBP-0x04] | ChargeF, нормализованный ratio |
 | [EBP-0x10] | LevelF, level-like field × 1/60 |
