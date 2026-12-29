@@ -104,7 +104,7 @@ SHA candidate: `065ebb92fbb2c98642a273308410ad9fc8db5a17ec9c7d59f16da5cce8c6ac7b
 
 #### Проверка коэффициента на исходном FBS01
 
-Непосредственный разбор `research-temp/fbs/_fb0x01.fbs` выявил значение на позиции 25 каждой из 79 строк. Оно совпало во всех 79 случаях с колонкой 275 «Уровневая группа» в аннотационном `research-temp/tables/fbx0s01.csv` при сопоставлении по Mesh/модели.
+Непосредственный разбор `research-temp/fbs/_fb0x01.fbs` выявил значение на позиции 25 каждой из 79 строк. Оно совпало во всех 79 случаях с колонкой 275 «Уровневая группа» в аннотационном `research-temp/tables/fbx0s01.csv` при сопоставлении по Mesh/модели. Для дальнейшей работы создан компактный [fairy_xp_coefficient_map.csv](../../../research-temp/tables/fairy_xp_coefficient_map.csv) с CardId.EntityId, именем, Mesh, row UID, CardId и коэффициентом.
 
 В текущем FBS01 присутствуют 12 значений:
 
