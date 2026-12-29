@@ -2,7 +2,7 @@
 
 > **Источник:** [zzdocs / Internal / Spell Damage](https://helco.github.io/zzdocs/internal/Spell%20Damage/), дата обращения 2026-12-29.  
 > **Связанные источники:** [FBS Spells](https://helco.github.io/zzdocs/resources/FBS/fb0x03/), `zzio/db/SpellRow.cs`, `zzio/db/FairyRow.cs`, commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`.  
-> **Статус:** структура формулы и ветвление anti-piracy scaling с множителями ×10/×0.1 подтверждены статическим анализом оригинального EXE. Открыты точные назначения нескольких Behavior Type IDs, смысл global flag и соответствие значения поля actor object типу NPC/player. Сама страница zzdocs помечена автором как «To be extended/simplified». Сама страница zzdocs помечена автором как «To be extended/simplified». Подробный отчёт: [spell-damage-formula.md](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md).
+> **Статус:** структура формулы и ветвление anti-piracy scaling с множителями ×10/×0.1 подтверждены статическим анализом оригинального EXE. Открыты точные назначения нескольких Behavior Type IDs, смысл global flag и соответствие значения поля actor object типу NPC/player. Сама страница zzdocs помечена автором как «To be extended/simplified». Подробный отчёт: [spell-damage-formula.md](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md).
 
 ## 1. Переменные, перечисленные zzdocs
 
@@ -39,7 +39,7 @@ Damage = -BaseDmg * CritF * SupportAttackF * SupportDefenseF * ClassF * ChargeF
 - урон атакующей NPC-феи умножается на 10;
 - урон атакующей феи игрока делится на 10.
 
-Условная пара множителей подтверждена в оригинальном EXE по VA 0x00449A65–0x00449AA2: при global flag VA 0x005EF41C == 1 поле [object+0x2DC] == 2 ведёт к умножению на 10.0, иначе применяется 0.1. Это согласуется с описанием zzdocs (NPC ×10, player ×0.1), но точное соответствие значения 2 типу NPC/player и смысл global flag ещё не восстановлены. Масштабирование применяется после первичного преобразования результата в integer. Подробности и адреса: [spell-damage-formula.md](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md).
+Условная пара множителей подтверждена в оригинальном EXE по VA 0x00449A65–0x00449AA2: при global flag VA 0x005EF41C == 1 поле `[object+0x2DC] == 2` ведёт к умножению на 10.0, иначе применяется 0.1. **Сопоставление ветвей по участникам боя:** по уточнению пользователя, ×10 относится к урону врагов, а ×0.1 — к урону фей игрока. Это сопоставление зафиксировано как пользовательское уточнение; дизассемблирование независимо подтверждает условие и множители, но само по себе пока не раскрывает семантику поля `[object+0x2DC]` и его значение `2`. Источник включения global flag и его условия также не установлены. Масштабирование применяется после первичного преобразования результата в integer. Подробности и адреса: [spell-damage-formula.md](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md).
 
 ## 4. Связь с FBS Spells и оригинальным EXE
 
