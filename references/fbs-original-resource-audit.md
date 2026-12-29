@@ -150,7 +150,7 @@ On-disk type codes, встречающиеся в этих файлах:
 Внешнее описание zzdocs уже предупреждало, что индексы столбцов могут быть некорректны, а порядок ячеек в строке остаётся постоянным. Это предупреждение подтверждается raw FBS:
 
 - FBS01: все строки имеют 27 ячеек, но одни и те же позиции могут иметь разные ColumnIndex. Например, position 2 имеет ColumnIndex 37 (`Class0`) в 68 строках и 7 (`Class1`) в 11; position 4 имеет ColumnIndex 7 в 68 строках и 8 (`Class2`) в 11.
-- FBS01: в positions 15–18 у 75 строк находятся ожидаемые Info/MHP/EvolCId/EvolVar с ColumnIndex 5/33/34/35; у четырёх строк эти позиции представлены Integer с ColumnIndex 19.
+- FBS01: в positions 15–18 у 75 строк находятся ожидаемые Info/MHP/EvolCId/EvolVar с ColumnIndex 5/33/34/35; у четырёх строк типы и позиции те же, но ColumnIndex каждой из этих ячеек равен 19 (`unknown`).
 - FBS03: position 1 имеет ColumnIndex 44 у 97 строк и 20 у 23; positions 7–12 используют ColumnIndex 19 у восьми строк вместо ожидаемых 38–43.
 - FBS04: позиции Special/Script у девяти строк имеют ColumnIndex 19 вместо 31/32.
 - FBS05: последняя, седьмая ячейка каждой из 211 строк имеет ColumnIndex 19, но позиционный accessor zzio трактует её как InternalName.
@@ -179,7 +179,7 @@ On-disk type codes, встречающиеся в этих файлах:
 | 3 | CardId | 4 / Integer (79) |
 | 4 | Unknown | 7 / Integer (68); 8 / Integer (11) — имена индекса Class1/Class2 |
 | 5–14 | Level0–Level9 | ColumnIndex 9–18 / Integer (по 79 на каждый уровень) |
-| 15 | Info | 5 / ForeignKey (75); 19 / Integer (4) |
+| 15 | Info | 5 / ForeignKey (75); 19 / ForeignKey (4) |
 | 16 | MHP | 33 / Integer (75); 19 / Integer (4) |
 | 17 | EvolCId | 34 / Integer (75); 19 / Integer (4) |
 | 18 | EvolVar | 35 / Integer (75); 19 / Integer (4) |
