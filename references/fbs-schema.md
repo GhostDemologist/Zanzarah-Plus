@@ -42,11 +42,11 @@
 | 20 (zzdocs) / 19 (zzio) | MovSpeed | Базовый параметр скорости | `MovSpeed` |
 | 21 (zzdocs) / 20 (zzio) | JumpPower | Базовый параметр прыжка | `JumpPower` |
 | 22 (zzdocs) / 21 (zzio) | CriticalHit | Параметр критического удара | `CriticalHit` |
-| 23 (zzdocs) / 22 (zzio) | Sphere | По zzdocs неизвестно | На raw position 22 ColumnIndex 48 (`Glow`) встречается у 4 строк; это не совпадает с аннотацией ауры в `fbx0s01.csv` |
+| 23 (zzdocs) / 22 (zzio) | Sphere | По zzdocs неизвестно | На raw position 22 ColumnIndex 48 (`Glow`) встречается у 4 строк; распределение значений не совпадает с пользовательским набором эффектов ауры |
 | 24 (zzdocs) | LevelUp | Неизвестно | в zzio cells[24] = `Unknown24`; raw ColumnIndex 50 (`LevelUp`) находится здесь у 4 строк |
 | 25 (zzdocs) | Voice | ID для формирования некоторых имён звуков | в zzio cells[25] = `LevelUp`; raw position 25 у всех 79 строк совпадает с «Уровневой группой»/XP-коэффициентом и имеет ColumnIndex 19 (`unknown`) |
 | 26 (zzdocs) | Class1 | Неизвестный класс 0–6 | в zzio cells[26] = `WingSound`; raw ColumnIndex 19 (`unknown`) у всех строк; по наблюдению пользователя, это звук крыльев феи в бою; отдельного Class1 property нет |
-| 23 (zzio) | — | — | `Glow` отсутствует в таблице zzdocs; raw ColumnIndex 49 (`Sphere`) встречается на этой позиции у 4 строк и совпадает со значениями аннотации «Эффект свечения (ауры) феи» для этих записей |
+| 23 (zzio) | — | — | `Glow` отсутствует в таблице zzdocs; множество значений raw position 23 точно совпадает с пользовательским набором эффектов свечения ауры (`00,03,08,09,0A,0B,0C,0D,0E,1D`), хотя у 4 строк ColumnIndex на этой позиции равен 49 (`Sphere`) |
 
 ### Существенное расхождение FairyRow
 
