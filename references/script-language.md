@@ -25,7 +25,7 @@ zzdocs указывает шесть мест хранения:
 - `InternalName` → cells[6];
 - `ItemRow.Script` → cells[4].
 
-Обрати внимание: порядок полей в zzio NpcRow называется Trigger, Init, Update, Defeated, Victorious, InternalName. Он соответствует пяти скриптовым столбцам NPC, но названия Script4/Script5 в zzdocs Victory/Defeat должны быть сопоставлены по назначению, а не только по индексу.
+**Расхождение Script4/Script5:** zzdocs называет cells[4] (Script4) скриптом Victory, а cells[5] (Script5) — Defeat. Но `NpcRow.cs` в zzio называет cells[4] `DefeatedScript`, а cells[5] `VictoriousScript`; `DialogScript.GetScriptSource.cs` использует их именно так: PlayerWon → VictoriousScript (cells[5]), PlayerLost → DefeatedScript (cells[4]). Это прямое расхождение документации и реализации zzio. Для оригинала пока не выбирать одну схему без проверки содержимого NPC FBS и поведения скриптов.
 
 ## 2. Формат инструкции
 
@@ -208,7 +208,11 @@ zzdocs сообщает о нескольких встроенных скрип�
 5. Сопоставлять инструкции из FBS с реальными значениями столбцов и проверять, что ветвь вызывается в игре.
 6. Для глобальных переменных zzio BaseScript содержит лишь TODO; это не реализация. zzdocs при этом утверждает, что оригинальный EXE имеет setGlobal и beginIf_global. Их обработчики надо искать в оригинальном EXE независимо.
 
-## 9. Что пока не доказано
+## 9. Связь с оригинальным EXE
+
+В оригинальном `zanthp.exe` уже найдена строковая таблица имён скриптовых команд в секции `.data`, включая `modifyWizform`, `beginIf_globalHasValue`, `setGlobal`, `defaultWizForm` и `playInArena`. File offsets, RVA/VA, SHA-256 образцов и ограничения текущего результата зафиксированы в [таблице имён команд оригинального EXE](../docs/reverse-engineering/exe-analysis/script-command-name-table.md). Это подтверждает наличие строк в бинарнике, но пока не раскрывает диспетчеризацию opcode или обработчики.
+
+## 10. Что пока не доказано
 
 - Полный control-flow оригинального скриптового движка: zzdocs помечает раздел TODO.
 - Все контекстные ограничения команд в оригинале.
