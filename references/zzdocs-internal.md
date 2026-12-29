@@ -92,6 +92,31 @@ zzdocs описывает общую структуру версии, испол
 
 Полная таблица 34 AttackGroups, DeckGroups из zzio, формула LevelRange, spell rank/cost и алгоритм выбора заклинаний приведены в [random-fairy-selection.md](random-fairy-selection.md). Там отдельно зафиксированы расхождения: текст zzdocs говорит о 33 группах, таблица и zzio дают индексы 0–33; для Group 23 zzdocs и zzio расходятся по LevelRange.
 
+## Степень локального переноса и готовность к анализу
+
+Эта таблица показывает не полноту самой документации zzdocs, а состояние переноса сведений в проектные материалы и их пригодность как поисковой основы для дальнейшего исследования.
+
+| Тема Internal | Локальный материал | Что уже перенесено | Что остаётся открытым |
+|---|---|---|---|
+| AmbientSounds | Этот раздел | Основной цикл менеджера, частота обновления и приблизительная область размещения emitter | Неполная таблица коллекций, состав звуков и вероятности; соответствие оригинальному EXE не проверено |
+| Animals | Этот раздел | Компоненты AnimalBase / AnimalController / AnimalBaseAI, типы животных и общая модель активации | TODO и предположительные имена zzdocs; оригинальные actor resources и runtime-пути не проверены |
+| Model behaviors | Этот раздел | Дверные и collectable-поведения, CardId-зависимости и модельные имена | Таблица предметов содержит предположения автора; оригинальные model resources и dispatch не проверены |
+| CardId | Этот раздел; [FBS schema](fbs-schema.md) | Внешняя 32-битная интерпретация и связь с FBS | Назначение младшего байта и правила валидации оригинала не установлены |
+| Element classes | Этот раздел; [FBS schema](fbs-schema.md) | Числовое соответствие 14 классов и их внешние описания | Семантика специальных значений 0/13 и использование в оригинальном EXE проверены не полностью |
+| Global variables | Этот раздел; [FBS format](fbs-format.md) | Описание 49 переменных по zzdocs и соответствующее поле-массив в модели zzio | Оригинальные save-файлы и runtime-пути чтения/записи не исследованы; наличие строк команд не доказывает их рабочее исполнение |
+| RenderOrder / RenderStates | Этот раздел | Общая модель групп рендеринга и набора состояний | Таблицы и enum пока остаются внешним ориентиром; оригинальный renderer dispatch не восстановлен |
+| Script language | [Script language](script-language.md), [command catalog](script-command-catalog.md), [EXE string references](../docs/reverse-engineering/exe-analysis/script-command-name-table.md) | Синтаксис, контексты zzio/zzdocs, opcode catalog и оригинальные code references строковых имён | Чтение NPC script cells из FBS05, parser коротких opcode и dispatcher оригинального EXE ещё не восстановлены |
+| Spell Damage | [Spell Damage](spell-damage.md), [original EXE formula](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md), [data mapping](../docs/reverse-engineering/exe-analysis/spell-data-mapping.md) | Арифметическая формула, BaseDmg/Mana mappings и anti-piracy branch подтверждены оригинальным EXE | Семантика части Behavior Type IDs, источник global flag и структурная семантика actor field остаются открытыми |
+| Trigger behaviors | [Trigger behaviors](trigger-behaviors.md) | Структура Trigger и enum из zzio, параметры по zzdocs, поисковые ограничения | Числовая диспетчеризация TriggerType в оригинальном EXE и чтение SCN требуют отдельного анализа |
+| ZZVersion | Этот раздел | Внешнее описание полей и ссылка на реализацию zzio | Порядок/значения полей на реальных EXE, SCN и save-файлах оригинала не проверены |
+| Random Fairy Selection | [Random Fairy Selection](random-fairy-selection.md) | Все 34 AttackGroups, DeckGroups и описанный внешний алгоритм выбора | Состав групп, формула и выбор заклинаний в оригинальном EXE/ресурсах пока не подтверждены |
+
+### Приоритет дальнейшего переноса
+
+1. **Уже достаточно подробно для поисковой работы:** Script language, Spell Damage, Trigger behaviors, Random Fairy Selection и FBS schema. Это не означает одинаковую степень подтверждения: Spell Damage имеет независимые результаты анализа оригинального EXE, тогда как остальные темы в значительной части остаются внешними референсами.
+2. **Требуют отдельной проверки на реальных данных:** CardId, Global variables, Fairy/Spell/NPC FBS mappings и ZZVersion. Для Global variables особенно важны оригинальные save-файлы.
+3. **Пока достаточно краткого индекса:** AmbientSounds, Animals, Model behaviors, RenderOrder и RenderStates. Не расширять эти разделы механическим пересказом zzdocs до появления конкретной исследовательской задачи или соответствующих ресурсов.
+
 ## Связанные разделы zzdocs вне Internal
 
 - [Script commands](https://helco.github.io/zzdocs/) — в частности modifyWizform, wizform, spell, fight и команды выдачи/удаления карт.
