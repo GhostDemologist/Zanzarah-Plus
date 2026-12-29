@@ -186,3 +186,11 @@ ii1 — тип животного, ii2 и ii3 — параметры конкр�
 - Точная единица расстояния и сравнение для Waypoints.
 - Версионные различия в SCN и enum TriggerType.
 - Совпадает ли бинарная сериализация zzio с оригинальным EXE.
+
+## 7. Первичный поиск имён в оригинальном EXE
+
+В пяти проверенных образцах (zanthp.exe и четыре модифицированных EXE) выполнен поиск ASCII-строк для названий TriggerType и ключевых параметров: Doorway, SingleplayerStartpoint, MultiplayerStartpoint, NpcStartpoint, CameraPosition, Waypoint, NpcAttackPosition, CreatePlatforms, CreateItems, AnimalWaypoint, ElementalLock, ItemGenerator, CollectionWizform, HealAllWizforms, AttackGroups и LevelRangeId.
+
+Найден только фрагмент Waypoint по FO 0x001C5843; он находится внутри строковых имён скриптовых команд (например, changeWaypoint / beginIf_closeToWaypoint), а не доказывает наличие строкового имени TriggerType. Остальные перечисленные имена как ASCII-строки не найдены в этих образцах.
+
+Это означает, что поиск названий триггеров по строкам не является рабочим способом локализации их обработчиков в оригинальном EXE. Следующий этап должен опираться на бинарную структуру SCN, числовые значения TriggerType и функцию чтения/диспетчеризации. Enum из zzio остаётся гипотезой для поиска, а не доказательством оригинальных numeric IDs.
