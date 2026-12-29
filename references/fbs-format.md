@@ -4,6 +4,10 @@
 > **zzdocs:** [Resources / FBS / Basic information](https://helco.github.io/zzdocs/resources/FBS/), дата обращения 2026-12-29.  
 > **zzio:** [Helco/zzio](https://github.com/Helco/zzio), commit 16a1aa90e818e8b568727f7480d5835c22b5ad35, дата обращения 2026-12-29.
 
+## Подробные схемы таблиц
+
+Формат сериализации и структура ячеек описаны в этом документе; поля и семантика шести модулей, включая расхождения zzdocs/zzio, вынесены в [fbs-schema.md](fbs-schema.md). При анализе FBS использовать оба документа совместно.
+
 ## Назначение
 
 Согласно zzdocs, FBS хранит числовые и текстовые данные об игровых системах: тексты, фей, заклинания, предметы, NPC и диалоги. Формат разработан Funatics Entertainment для ZanZarah. Страница описывает индекс _fb0x00.fbs и файлы данных _fb0x01.fbs–_fb0x06.fbs.
