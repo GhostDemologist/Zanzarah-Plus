@@ -232,3 +232,24 @@ zzdocs перечисляет встроенные scripts:
 - DefaultFledScript: npcWizFormEscapes.
 
 Это расхождение должно оставаться явным. В частности, zzio интерпретирует неизвестное ???.10 как delay.10 в fallback для победы, но это сопоставление не подтверждено оригинальным EXE. Также различаются script 1 playInArena0.0 и fight.0.0.
+
+## 5. Расхождения по Stops между zzdocs и zzio
+
+Колонка Stops в общей таблице zzdocs не всегда совпадает с фактическим поведением обработчика zzio и может зависеть от реализации:
+
+| Команда | zzdocs Stops | zzio | Примечание |
+|---|---|---|---|
+| removeNpc (-) | нет | DialogScript возвращает Stop; NPCScript продолжает | зависит от контекста |
+| playAnimation (A) | да | DialogScript продолжает; NPCScript делает Pause при duration > 0 | контекст и duration меняют поведение |
+| createSceneObjects (i) | да | DialogScript продолжает | расхождение |
+| fight (*) | да | DialogScript возвращает Stop после вызова Fight | Fight сам пока unimplemented |
+| changeWaypoint ()) | да | Pause | совпадает по смыслу остановки |
+| playInArena (f) | да | Pause | совпадает |
+| delay (Q) | да | Pause | совпадает |
+| waitForUser (#) | да | Pause | совпадает |
+| catchWizform (.) | да | Pause | совпадает |
+| startPrelude (E) | да | Pause | совпадает |
+| lookAtPlayer (+) | да | Pause | совпадает |
+| moveSystem (:) | да | Pause | совпадает |
+
+Не считать zzio authoritative для оригинала: это сравнение двух внешних описаний. Если оригинальный EXE ведёт себя иначе, в первую очередь проверять различие implementation 1/2/3 и контекст вызова.
