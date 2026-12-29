@@ -72,7 +72,7 @@ RenderOrder содержит таблицы сочетаний render state дл
 
 ### Script language
 
-Подробный разбор синтаксиса, контекстов исполнения, opcode, аргументов и сопоставления с кодом zzio вынесен в [script-language.md](script-language.md). Оригинальные строки имён команд найдены в EXE и зарегистрированы в [script-command-name-table.md](../docs/reverse-engineering/exe-analysis/script-command-name-table.md). Это позволяет переходить от описания команды к конкретным бинарным поисковым ориентирам.
+Подробный разбор синтаксиса и контекстов исполнения находится в [script-language.md](script-language.md), а полная таблица opcode и семантика отдельных команд — в [script-command-catalog.md](script-command-catalog.md). Оригинальные строки имён команд найдены в EXE и зарегистрированы в [script-command-name-table.md](../docs/reverse-engineering/exe-analysis/script-command-name-table.md). Это позволяет переходить от описания команды к конкретным бинарным поисковым ориентирам.
 
 ### Spell Damage
 
