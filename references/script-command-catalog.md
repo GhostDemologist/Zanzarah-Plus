@@ -1,0 +1,234 @@
+# Script command catalog — opcode и семантика
+
+> **Источник:** zzdocs / Script language / Commands и отдельные страницы команд, дата обращения 2026-12-29.  
+> **Сопоставление:** zzio commit 16a1aa90e818e8b568727f7480d5835c22b5ad35.  
+> **Статус:** внешний каталог команд с отдельными отметками о том, что реально реализовано в zzio. Не считать его таблицей доказанного поведения оригинального EXE без проверки.
+
+## 1. Полная таблица opcode по zzdocs
+
+Колонка Stops — утверждение zzdocs о приостановке/остановке исполнения. Реальное поведение может зависеть от контекста реализации.
+
+| Char | Max args | Stops | Имя | Примечание |
+|---|---:|---|---|---|
+| ! | 2 | нет | say | UID Dialog + silent flag |
+| C | 1 | нет | setModel | имя AED |
+| " | 2 | нет | choice | target label + UID текста |
+| # | 0 | да | waitForUser | ожидание ввода |
+| $ | 1 | нет | label | номер метки |
+| & | 1 | нет | setCamera | индекс CameraPosition trigger |
+| % | 0 | да | exit | завершение скрипта |
+| ' | 3 | нет | wizform | NPC: deck slot, Fairy ID, level |
+| ( | 3 | нет | spell | NPC: fairy slot, spell slot, Spell ID |
+| 8 | 0 | нет | else | условная ветвь; в zzdocs также отмечено старое обозначение item |
+| ) | 2 | да | changeWaypoint | from waypoint, to waypoint |
+| * | 2 | да | fight | arena scene ID/-1, single/multiple flag |
+| + | 2 | да | lookAtPlayer | duration, rotation mode |
+| , | 1 | нет | changeDatabase | NPC FBS UID; постоянная смена database row |
+| - | 0 | нет | removeNpc | удаление NPC |
+| . | 0 | да | catchWizform | поймать фею |
+| 0 | 0 | да | killPlayer | убить игрока |
+| 5 | 1 | нет | tradingCurrency | UID валютного Item |
+| 2 | 2 | нет | tradingItem | цена, Item UID |
+| 3 | 2 | нет | tradingSpell | цена, Spell UID |
+| 4 | 2 | нет | tradingWizform | цена, Fairy UID |
+| 1 | 3 | нет | givePlayerCards | count, CardType, card ID |
+| B | 3 | нет | setupGambling | count, CardType/3=blank, card ID |
+| 6 | 3 | нет | ifPlayerHasCards | count, CardType, card ID |
+| @ | 2 | нет | ifPlayerHasSpecials | condition type, argument |
+| = | 1 | нет | ifTriggerIsActive | trigger index |
+| 9 | 3 | нет | removePlayerCards | count, CardType, card ID |
+| : | 2 | да | moveSystem | waypoint mode, category |
+| ? | 1 | нет | movementSpeed | скорость = параметр × 0.1 |
+| ; | 2 | нет | modifyWizform | item use: category, value |
+| < | 1 | нет | lockUserInput | mode |
+| > | 3 | нет | modifyTrigger | enable, ID, trigger index |
+| A | 2 | да | playAnimation | animation, second argument |
+| D | 1 | нет | ifIsWizform | Item Use condition |
+| E | 0 | да | startPrelude | NPC prelude |
+| F | 0 | да | npcWizFormEscapes | NPC fairy escapes |
+| G | 1 | нет | dance | unused rhythm minigame |
+| H | 2 | нет | setGlobal | global variable operation |
+| I | 2 | нет | beginIf_global | global variable condition |
+| J | 2 | нет | talk | UID + unused argument in zzio |
+| K | 1 | нет | goto | label ID |
+| L | 2 | нет | gotoRandomLabel | range, start |
+| M | 3 | нет | ask | command exists in zzdocs/EXE string list; no handler in current zzio DialogScript.Execute |
+| N | 3 | нет | chafferWizForms | three UIDs |
+| O | 1 | нет | setNpcType | NPC type |
+| P | 2 | нет | deployNpcAtTrigger | trigger, selector/UID |
+| Q | 1 | да | delay | duration |
+| R | 2 | нет | gotoLabelByRandom | percentage, label |
+| S | 1 | нет | ifCloseToWaypoint | waypoint index |
+| T | 0 | нет | removeWizForms | remove NPC deck |
+| U | 1 | нет | ifNpcModifierHasValue | value |
+| V | 3 | нет | setNpcModifier | scene, trigger, value |
+| W | 3 | нет | defaultWizForm | fairy ID or group, slot/group, level |
+| X | 0 | да | idle | NPC idle state |
+| Y | 1 | нет | ifPlayerIsClose | max distance squared |
+| Z | 2 | нет | ifNumberOfNpcsIs | count, NPC UID |
+| [ | 2 | нет | startEffect | effect type, trigger |
+| \ | 3 | нет | setTalkLabels | yes label, no label, mode |
+| ] | 1 | нет | setCollision | solid flag |
+| ^ | 1 | нет | tradeWizform | ID |
+| _ | 3 | нет | createDynamicItems | item ID, count, trigger |
+| (backtick) | 1 | да | playVideo | video ID |
+| a | 1 | нет | removeNpcAtTrigger | trigger index |
+| b | 0 | нет | revive | в zzio DialogScript заполняет mana игрока |
+| c | 2 | нет | lookAtTrigger | duration, trigger |
+| d | 1 | нет | ifTriggerIsEnabled | trigger index |
+| e | 1 | нет | playSound | sound ID |
+| f | 2 | да | playInArena | arena argument, second unused in zzio |
+| g | 1 | нет | startActorEffect | effect index |
+| h | 0 | нет | endActorEffect | no arguments |
+| i | 1 | да | createSceneObjects | SceneObjectType |
+| j | 1 | нет | evolveWizForm | command in zzdocs; not implemented in current NPC/Dialog handlers |
+| k | 1 | нет | removeBehavior | behavior ID |
+| l | 2 | нет | unlockDoor | door ID, metal door flag |
+| m | 0 | нет | endGame | end game |
+| n | 3 | нет | defaultDeck | group ID, level range; third arg unused in zzio |
+| o | 3 | нет | subGame | type, size, exit label |
+| p | 3 | нет | modifyEffect | zzio treats as no-op |
+| q | 2 | нет | playPlayerAnimation | animation; second arg unused in zzio |
+| s | 1 | нет | playAmyVoice | string argument |
+| r | 3 | нет | createDynamicModel | zzio ignores all three args |
+| t | 2 | нет | deploySound | sound ID, trigger index |
+| u | 1 | нет | givePlayerPresent | zzio ignores argument |
+| 7 | 0 | нет | endIf | structural marker |
+
+## 2. Конфликт opcode у modifyWizform
+
+Сводная таблица Commands на странице Script language указывает opcode ; для modifyWizform. Но отдельная страница modifyWizform указывает short form : — этот же символ в общей таблице и NPCScript.Execute.cs занят командой moveSystem.
+
+До проверки opcode dispatcher в оригинальном EXE это расхождение не закрыто. В проектных бинарных скриптах и текущих заметках используется ;. Не заменять его на : по одной странице zzdocs.
+
+## 3. Семантика отдельных команд
+
+### modifyWizform — Item Use (implementation 2)
+
+Источник: https://helco.github.io/zzdocs/internal/script%20commands/modifyWizform/
+
+Команда принимает category и value:
+
+| Category | Название | Описание zzdocs |
+|---:|---|---|
+| 0 | Heal | лечит фею на заданное значение, только если она жива |
+| 1 | AddXP | добавляет заданный EXP; в игре упоминается cut item Amulet of Experience |
+| 2 | ClearStatusEffects | снимает Poison, Freeze, Burn и т.п. |
+| 7 | Transform | меняет тип феи на переданный ID; evolution stones/dwarven tool |
+| 8 | AddNearLevelXP | добавляет EXP до одного меньше порога следующего уровня |
+| 9–13 | Set Unknown | неизвестные поля феи, unused |
+| 14 | Add Unknown | прибавляет аргумент к неизвестному полю феи, unused |
+| 16 | Revive | воскрешает и восстанавливает треть max HP |
+| 17 | Fill Mana | заполняет ману всех заклинаний |
+| 18 | Rename | переименовывает фею |
+
+Сопоставление с оригинальным EXE уже есть в [modify-wizform-effects.md](../docs/modifications/items/modify-wizform-effects.md): там подтверждены диспетчер ID 0–18 и машинные обработчики. ID 3, 4–6, 15 направляются в общий handler; ID 8 вычисляет EXP до следующего уровня; ID 14 изменяет поле [object+0x54]; ID 18 выставляет код результата 3, а не напрямую пишет имя. Для оригинала машинный анализ сильнее внешней таблицы zzdocs.
+
+### wizform и spell — NPC Init/Update
+
+Источники:
+- https://helco.github.io/zzdocs/internal/script%20commands/wizform/
+- https://helco.github.io/zzdocs/internal/script%20commands/spell/
+
+wizform:
+1. deck slot 0–4;
+2. Fairy ID;
+3. level.
+
+Добавляет фею в инвентарь и назначает слот deck; только NPC scripts.
+
+spell:
+1. deck slot 0–4;
+2. spell slot 0–3;
+3. Spell ID.
+
+Добавляет заклинание и назначает слот; только NPC scripts. zzdocs предупреждает: слоты 0 и 2 должны быть active, 1 и 3 passive; команда сама не проверяет active/passive.
+
+В zzio это соответствует NPCScript.Wizform и NPCScript.Spell, opcode ' и (. Для spell текущий код не показывает проверку active/passive, что согласуется с предупреждением zzdocs.
+
+### fight
+
+Источник: https://helco.github.io/zzdocs/internal/script%20commands/fight/
+
+Два параметра: arena Scene ID (или -1) и флаг single/multiple enemy (0/1). Для multiple enemy собираются NPC, у которых есть хотя бы одна фея и которые находятся не дальше 11 игровых единиц от основного NPC. Если arena=-1, она выбирается semi-randomly по уровню первой феи основного NPC и single/multiple режиму:
+
+| First fairy level | Single arena IDs | Multiple arena IDs |
+|---|---|---|
+| 0–25 | 220, 223, 229 | 1020, 1023, 1029 |
+| 26–40 | 221, 224, 226, 230 | 1021, 1024, 1026, 1030 |
+| 41+ | 222, 225, 227, 228 | 1022, 1025, 1027, 1028 |
+
+Команда разрешена только в dialog implementation. В zzio DialogScript.Execute читает второй аргумент в переменную canFlee, но DialogScript.Fight в этом commit лишь вызывает LogUnimplementedInstructionWarning(); имя параметра zzio не подтверждает смысл аргумента и не должно заменять описание zzdocs или исследование оригинала.
+
+### ifPlayerHasCards
+
+Источник: https://helco.github.io/zzdocs/internal/script%20commands/ifPlayerHasCards/
+
+Три параметра: count, CardType, Card ID.
+- Item/Spell: count=0 проверяет отсутствие; иначе проверяет минимум count.
+- Fairy: count=-1 проверяет наличие феи в инвентаре; любое другое значение проверяет, что фея данного типа стоит первой в deck.
+
+В zzio DialogScript.Inventory.IfPlayerHasCards использует count<0 как actualCount>0, count==0 как actualCount==0, иначе actualCount>=count. Для Fairy при count>=0 вместо количества выполняется сравнение первой феи deck с ID. Это совпадает с описанием zzdocs.
+
+### ifPlayerHasSpecials
+
+Источник: https://helco.github.io/zzdocs/internal/script%20commands/ifPlayerHasSpecials/
+
+- 0 — проверить наличие 5 pixies и затем удалить 5;
+- 1 — наличие феи в deck; arg=0 — нет, arg=1 — есть;
+- 2 — не менее arg фей;
+- 3 — хотя бы одна фея класса arg.
+
+zzio DialogScript.Inventory.IfPlayerHasSpecials реализует все четыре случая, включая расходование пяти pixies в condition 0.
+
+### givePlayerCards
+
+Источник: https://helco.github.io/zzdocs/internal/script%20commands/givePlayerCards/
+
+Параметры: count, CardType, ID. Для фей: первая фея в deck получает level 9 и стартовое заклинание по классу (Nature→0 Small Quake, Water→10 Small Waves, Stone→30 Small Stone); последующие получают level 3 и один случайный attack spell, выбираемый с использованием random level 3–9. В zzio DialogScript.Inventory.GivePlayerCards реализует ту же схему. Внешняя страница указывает базу игры v1.010.
+
+### say
+
+Источник: https://helco.github.io/zzdocs/internal/script%20commands/say/
+
+Параметры: UID Dialog row и silent flag. Текст выводится постепенно в letterbox; silent flag влияет на мигающий индикатор после вывода и воспроизведение voice sample. Внешняя страница предполагает, что Voice может браться из Dialog.Voice, но поле в оригинальной базе не используется; альтернативно к имени модели добавляется случайный суффикс 1–3 для выбора звука.
+
+### lookAtPlayer
+
+Источник: https://helco.github.io/zzdocs/internal/script%20commands/lookAtPlayer/
+
+Параметры: duration в десятых долях секунды и режим поворота:
+- -1 Idle;
+- 1 Hard — snap в XZ;
+- 2 Smooth — плавный корпус, голова поворачивается резко;
+- 3 Billboard — snap по всем осям.
+
+NPC играет Idle0 во время команды.
+
+### setupGambling
+
+Источник: https://helco.github.io/zzdocs/internal/script%20commands/setupGambling/
+
+Параметры: count, CardType (значение 3 означает blank), ID. Каждый добавленный элемент — отдельный равновероятный билет: дубликаты увеличивают шанс. Если у игрока есть clover leaf, для каждой blank-записи действует 80% шанс не добавить её в список.
+
+### removeNpc и removePlayerCards
+
+- https://helco.github.io/zzdocs/internal/script%20commands/removeNpc/: параметров нет; zzdocs утверждает, что команда добавляет GSModDisableTrigger для сохранения удаления и удаляет NPC из мира. В зависимости от implementation может также закрыть текущий диалог.
+- https://helco.github.io/zzdocs/internal/script%20commands/removePlayerCards/: count, CardType, ID; zzdocs сообщает о баге: для Spell/Fairy удаляются все карты выбранного типа/ID, а не указанное количество. В zzio вызов проходит через Inventory.RemoveCards; требуется отдельно проверить, воспроизводит ли zzio оригинальный баг.
+
+## 4. Default scripts: расхождения zzdocs и zzio
+
+zzdocs перечисляет встроенные scripts:
+- NPC script 1 (wild fairy attacks): playInArena0.0, exit;
+- NPC script 4 (player wins): ветвь killed содержит неизвестную команду ???.10 и npcWizFormEscapes; ветвь catched показывает say/choice/waitForUser/removePlayerCards/catchWizform;
+- NPC script 5 (player loses): killPlayer, exit;
+- NPC script 2: debug setup пяти фей и их заклинаний, вероятно тестовый бой.
+
+В zzio DialogScript.GetScriptSource.cs fallback scripts другие/не полностью совпадают:
+- DefaultTriggerScript: fight.0.0, exit;
+- DefaultVictoriousScript: delay.10, npcWizFormEscapes;
+- DefaultCaughtScript: диалог yes/no и catch;
+- DefaultDefeatedScript: killPlayer, exit;
+- DefaultFledScript: npcWizFormEscapes.
+
+Это расхождение должно оставаться явным. В частности, zzio интерпретирует неизвестное ???.10 как delay.10 в fallback для победы, но это сопоставление не подтверждено оригинальным EXE. Также различаются script 1 playInArena0.0 и fight.0.0.
