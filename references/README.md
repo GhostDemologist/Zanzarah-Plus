@@ -7,7 +7,8 @@
 - [zzio](zzio.md) — независимая реимплементация игры.
 - [zzdocs](zzdocs.md) — документация проекта zzio.
 - [FBS: формат бинарных таблиц](fbs-format.md) — структура индексного и data-файлов, ячеек и реализация чтения/записи.
-- [FBS: схемы модулей](fbs-schema.md) — полная карта полей Fairy, Text, Spell, Item, NPC и Dialog с расхождениями между zzdocs и zzio.
+- [FBS: схемы модулей](fbs-schema.md) — карта полей Fairy, Text, Spell, Item, NPC и Dialog с расхождениями между zzdocs и zzio.
+- [FBS: аудит исходных ресурсов](fbs-original-resource-audit.md) — непосредственный разбор `_fb0x00.fbs`–`_fb0x06.fbs`, фактические позиции ячеек, коэффициент FBS01, межтабличные ссылки и исключения.
 - [Script language](script-language.md) — форматы инструкций, контексты исполнения и архитектура.
 - [Script command catalog](script-command-catalog.md) — полная таблица opcode, аргументов и остановки исполнения, семантика основных команд и расхождения источников.
 - [Random Fairy Selection](random-fairy-selection.md) — группы диких фей, диапазоны уровней, колоды и выбор заклинаний.
