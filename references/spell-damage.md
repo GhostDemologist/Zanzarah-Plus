@@ -2,7 +2,7 @@
 
 > **Источник:** [zzdocs / Internal / Spell Damage](https://helco.github.io/zzdocs/internal/Spell%20Damage/), дата обращения 2026-12-29.  
 > **Связанные источники:** [FBS Spells](https://helco.github.io/zzdocs/resources/FBS/fb0x03/), `zzio/db/SpellRow.cs`, `zzio/db/FairyRow.cs`, commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`.  
-> **Статус:** формула итогового урона и anti-pirate механизм остаются гипотезами zzdocs; сама страница помечена автором как «To be extended/simplified». При этом преобразование FBS Damage index в BaseDmg и Mana index в максимальную ману уже независимо подтверждено по оригинальному EXE: см. [spell-data-mapping.md](../docs/reverse-engineering/exe-analysis/spell-data-mapping.md).
+> **Статус:** структура формулы итогового урона zzdocs подтверждена статическим анализом оригинального EXE; остаются открытыми точные назначения нескольких effect IDs и anti-pirate механизм. Сама страница zzdocs помечена автором как «To be extended/simplified». Подробный отчёт: [spell-damage-formula.md](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md).
 
 ## 1. Переменные, перечисленные zzdocs
 
@@ -31,7 +31,7 @@ Damage = -BaseDmg * CritF * SupportAttackF * SupportDefenseF * ClassF * ChargeF
          * (0.95 * Level/60 + 0.05)
 ```
 
-Отрицательный знак в SpellF не объяснён на странице. Возможно, это соглашение о направлении изменения HP или знак внутренней функции; не удалять его и не интерпретировать как отрицательный наносимый урон без проверки.
+Отрицательный знак в SpellF непосредственно присутствует в машинном коде: итоговый множитель умножается на float -1.0 по VA 0x00449992. Последующее преобразование результата в целое и его передача в HP/damage path описаны в spell-damage-formula.md.
 
 ## 3. Anti-pirate mechanism по zzdocs
 
@@ -68,21 +68,22 @@ FBS Spells имеет поле Behavior (column 13). zzdocs описывает �
 
 В просмотренных файлах нет реализации формулы Damage из zzdocs и нет идентичных имён переменных `BaseDmg`, `ClassF`, `SupportAttackF`, `SupportDefenseF`, `CritF`, `ChargeF`. Поэтому формулу нельзя приписывать zzio как реализованный алгоритм: это описание zzdocs, а не найденный код zzre.
 
-## 7. План поиска в оригинальном EXE
+## 7. План дальнейшего исследования оригинального EXE
 
-Искать не C#-имена как строки, а вычислительную структуру:
-1. Уже восстановлен путь чтения column 12 и преобразование Damage index 0–4 в BaseDmg 50/65/70/95/110 (см. spell-data-mapping.md).
-2. Следующий шаг — найти вызывающий боевой код, который использует возвращённый BaseDmg, и проследить последующие множители.
-3. Найти вычисления с уровнем феи и константами 60, 0.95, 0.05.
-4. Найти обращения к Class0 атакующей и защищающейся феи и таблицу class effectiveness.
-5. Найти чтение/применение Behavior и поддержку/критические эффекты.
-6. Отдельно проверить возможный anti-pirate multiplier/divider 10 и условие срабатывания.
-7. Сопоставить статический вывод с игровыми измерениями урона на нескольких уровнях, классах, зарядках и типах фей.
+Уже восстановлены боевой путь, BaseDmg, LevelF, ChargeF, ClassF matrix и структура поддержки/критического множителя (см. spell-damage-formula.md). Следующие задачи:
+1. Установить точное назначение effect IDs 5 и 1 и связать их с SupportAttackF/SupportDefenseF.
+2. Установить назначение effect IDs 6, 7 и 8 и поля +0xC8 в critical branch.
+3. Найти создание/изменение соответствующих effect records и сопоставить с FBS Behavior indices.
+4. Проверить возможный anti-pirate multiplier/divider 10 и условие срабатывания.
+5. Проверить дополнительные ветви effect ID 11 и точное округление результата.
+6. Сопоставить статический вывод с игровыми измерениями урона на нескольких уровнях, классах, зарядках и типах фей.
 
 ## 8. Статус достоверности
 
 - **Подтверждено внешней страницей:** формула и anti-pirate описание опубликованы в zzdocs.
 - **Подтверждено кодом zzio:** структура SpellRow/FairyRow и наличие полей Damage, Behavior, Class0, CriticalHit.
 - **Подтверждено оригинальным EXE:** mapping Damage 0–4 → 50/65/70/95/110 и Mana 0–5 → 5/15/30/40/55/1000.
-- **Не подтверждено:** формула итогового урона, знак результата, коэффициенты LevelF/ClassF/SupportAttackF/SupportDefenseF/CritF/ChargeF и anti-pirate условие.
+- **Подтверждено оригинальным EXE:** формула SpellF/FinalF/Damage, множитель -1, LevelF=level/60, ChargeF-нормализация, ClassF 14×14 matrix, BaseDmg mapping.
+- **Частично подтверждено:** два support effect lookup (IDs 5 и 1), critical branch (ID 6) и critical multipliers (IDs 7 и 8); точные семантические имена этих ID ещё не доказаны.
+- **Не подтверждено:** anti-pirate условие и множитель ×10; точное назначение effect ID 11.
 - **Отдельный проектный ориентир:** ранее найденные значения и патч Spell Damage 3 должны оставаться в документации EXE-модификаций со своими сигнатурами/байтами, а не подменяться формулой zzdocs.
