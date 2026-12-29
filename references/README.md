@@ -6,9 +6,16 @@
 
 - [zzio](zzio.md) — независимая реимплементация игры.
 - [zzdocs](zzdocs.md) — документация проекта zzio.
-- [FBS: формат таблиц](fbs-format.md) — структура индексного и data-файлов, ячеек, реализация чтения/записи и преобразования в zzio.
+- [FBS: формат бинарных таблиц](fbs-format.md) — структура индексного и data-файлов, ячеек и реализация чтения/записи.
+- [FBS: схемы модулей](fbs-schema.md) — полная карта полей Fairy, Text, Spell, Item, NPC и Dialog с расхождениями между zzdocs и zzio.
+- [Script language](script-language.md) — форматы инструкций, контексты, opcode, аргументы и flow-control.
+- [Random Fairy Selection](random-fairy-selection.md) — группы диких фей, диапазоны уровней, колоды и выбор заклинаний.
+- [Spell Damage](spell-damage.md) — формула zzdocs, поведенческие индексы FBS и план поиска в EXE.
+- [Trigger behaviors](trigger-behaviors.md) — бинарная структура Trigger, enum типов и параметры.
 - [Savegame: структура сохранения](savegame-format.md) — модель сохранения в zzio, ZZVersion, инвентарные записи и открытые вопросы.
-- [zzdocs Internal](zzdocs-internal.md) — конспект всего раздела Internal: игровые механизмы, скрипты, рендеринг, триггеры, выбор фей и другие темы.
+- [zzdocs Internal](zzdocs-internal.md) — карта всего раздела Internal и ссылки на подробные тематические документы.
+
+- [Строковая таблица команд оригинального EXE](../docs/reverse-engineering/exe-analysis/script-command-name-table.md) — найденные имена команд, адреса и хеши пяти проверенных EXE.
 
 ## Правила происхождения и достоверности
 
