@@ -1,0 +1,217 @@
+# Script language — структура, контексты, команды и исполнение
+
+> **Источники:** [zzdocs / Script language](https://helco.github.io/zzdocs/internal/Scripts/), дата обращения 2026-12-29; исходники zzio commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`.  
+> **Статус:** внешний технический справочник. Таблицы команд и поведение zzio не доказывают полную идентичность оригинальному EXE.
+
+## 1. Где хранятся скрипты
+
+zzdocs указывает шесть мест хранения:
+
+| FBS module | Column | Implementation | Назначение |
+|---|---|---:|---|
+| fb0x01 Fairy | NPC Trigger | 3 | Активация NPC, обычно управление диалогом |
+| fb0x01 Fairy | NPC Init | 1 | Развёртывание NPC, часто setModel |
+| fb0x01 Fairy | NPC Update | 1 | Циклическое обновление; детали не установлены |
+| fb0x01 Fairy | NPC Victory | 3 | Игрок победил NPC |
+| fb0x01 Fairy | NPC Defeat | 3 | Игрок проиграл NPC |
+| fb0x04 Item | Item Use | 2 | Использование предмета на фее |
+
+В типизированной модели zzio:
+- `NpcRow.TriggerScript` → cells[1];
+- `InitScript` → cells[2];
+- `UpdateScript` → cells[3];
+- `DefeatedScript` → cells[4];
+- `VictoriousScript` → cells[5];
+- `InternalName` → cells[6];
+- `ItemRow.Script` → cells[4].
+
+Обрати внимание: порядок полей в zzio NpcRow называется Trigger, Init, Update, Defeated, Victorious, InternalName. Он соответствует пяти скриптовым столбцам NPC, но названия Script4/Script5 в zzdocs Victory/Defeat должны быть сопоставлены по назначению, а не только по индексу.
+
+## 2. Формат инструкции
+
+zzdocs описывает строковый формат: одна команда на строку; первый символ обозначает команду, далее до трёх аргументов, разделённых точкой. Аргументы — десятичные числа или UID. Для команд есть длинные человекочитаемые имена, извлечённые из EXE.
+
+Примеры:
+```
+W.-1.0.10
+;.0.25
+say.2627D615.1
+choice.0.B2153621
+```
+
+В `zzio/script/RawInstruction.cs` парсер:
+- удаляет внешние пробелы строки;
+- выделяет Command и Arguments;
+- поддерживает простые аргументы `.(-?\w+)`;
+- поддерживает строковые аргументы в кавычках с escape-последовательностями;
+- возвращает массив строковых аргументов; интерпретация как int/UID выполняется обработчиком команды.
+
+Следовательно, запись в FBS не обязательно является «буквой плюс три числа»: длинная форма используется в текстовых дампах/инструментах, а парсер zzio принимает как короткий opcode, так и символьную команду.
+
+## 3. Реализации и контексты
+
+zzdocs предполагает четыре контекстные реализации плюс базовую:
+1. NPC Init/Update;
+2. Item Use;
+3. NPC Trigger/Victory/Defeat;
+4. неиспользуемая rhythm minigame (`dance`);
+5. общие структурные команды доступны независимо от контекста.
+
+В zzio/zzre соответствующие основные исполнители — `NPCScript` и `DialogScript`, оба наследуют `BaseScript<T>`. В этом commit не найден отдельный исполнитель Item Use, эквивалентный заявленному zzdocs Implementation 2; наличие ItemRow.Script и обработчика в оригинальной игре не следует путать с полнотой поддержки в zzre.
+
+## 4. Структурные команды BaseScript
+
+Источник: `zzre/game/systems/BaseScript.cs`.
+
+| Длинная форма | Opcode в zzio | Аргументы / эффект по коду zzio |
+|---|---|---|
+| label | `$` | один номер label; индекс цели предварительно строится в ScriptExecution |
+| exit | `%` | останавливает скрипт |
+| else | `8` | выполняет conditional skip до endIf |
+| endIf | `7` | структурный маркер, сам по себе продолжает выполнение |
+| setGlobal | `H` | zzio оставляет TODO, пишет ошибку; обработка глобальных переменных не реализована |
+| beginIf_global | `I` | zzio оставляет TODO, пишет ошибку; условие глобальной переменной не реализовано |
+| goto | `K` | аргумент — label ID |
+| gotoRandomLabel | `L` | range, start; случайный label в диапазоне |
+| gotoLabelByRandom | `R` | процент и label; комментарий zzio подчёркивает, что вероятность относится к НЕ-переходу |
+
+В `BaseScript.Continue`:
+- Continue — перейти к следующей инструкции;
+- Pause — увеличить индекс и вернуть управление вызывающему коду;
+- Stop — завершить скрипт;
+- ConditionalSkip — пропустить ветвь до else/endIf;
+- UnknownInstruction — залогировать ошибку, перейти дальше и вернуть управление.
+
+Это поведение реимплементации zzio, полезное для понимания, но не подтверждённое исполнение оригинального EXE.
+
+## 5. Команды NPC Init/Update
+
+Источник: `zzre/game/systems/npc/NPCScript.Execute.cs`; методы логики в `NPCScript.cs`.
+
+| Имя команды | Opcode | Аргументы, которые читает zzio | Наблюдаемое действие zzio |
+|---|---|---|---|
+| setModel | C | actor name | загружает actor, настраивает collider/animation/movement |
+| setCamera | & | trigger index | публикует SetCameraMode |
+| wizform | ' | slot, fairy ID, level | добавляет фею NPC в слот с заданным уровнем |
+| spell | ( | fairy slot, spell slot, spell ID | назначает заклинание фее NPC |
+| changeWaypoint | ) | from waypoint, to waypoint | меняет маршрут, Pause |
+| lookAtPlayer | + | duration, rotation mode | поворот к игроку, Pause |
+| removeNpc | - | нет | удаляет NPC; в коде помечено как неиспользуемое в оригинале |
+| ifTriggerIsActive | = | trigger index | условие; false → ConditionalSkip |
+| ifTriggerIsEnabled | d | trigger index | zzio пока не реализовал, возвращает false |
+| moveSystem | : | mode, waypoint category | запускает систему движения, Pause |
+| movementSpeed | ? | speed | устанавливает speed × 0.1 |
+| lockUserInput | < | 0/1 | блокирует/разблокирует ввод; код помечает как неиспользуемое в оригинале |
+| playAnimation | A | animation enum, duration | задаёт idle animation; при duration>0 Pause |
+| startPrelude | E | нет | запускает диалог-прелюдию, Pause |
+| setNpcType | O | NPCType enum | меняет тип NPC |
+| deployNpcAtTrigger | P | trigger index, selector | selector 0 — NPC, 1 — игрок; прочие значения в этом исполнителе ничего не делают |
+| ifCloseToWaypoint | S | waypoint index | проверяет текущий waypoint |
+| ifNpcModifierHasValue | U | value | условие по modifier |
+| setNpcModifier | V | scene, trigger, value | задаёт modifier текущей/другой сцены |
+| defaultWizform | W | fairy ID, group-or-slot, level | при отрицательном fairy ID выбирает фею из AttackGroups; затем генерирует заклинания |
+| defaultDeck | n | deck group, level range; третий параметр не используется | генерирует deck из одной из DeckGroups |
+| idle | X | нет | переводит NPC в Idle, Pause |
+| ifPlayerIsClose | Y | maxDistSqr | сравнивает квадрат расстояния с переданным значением |
+| setCollision | ] | 0/1 | включает/отключает collision |
+| createDynamicItems | _ | item ID, count, trigger index | создаёт предметы в позиции trigger/NPC |
+| revive | b | нет | в zzio вызывает FillMana |
+| lookAtTrigger | c | duration, trigger index | смотрит на trigger |
+| playSound | e | ID | zzio выбирает один из трёх Pixie samples по вероятности |
+| startActorEffect | g | effect index | в этом commit не реализовано |
+| endActorEffect | h | нет | в этом commit не реализовано |
+
+## 6. Команды NPC Trigger/Victory/Defeat (DialogScript)
+
+Источник: `zzre/game/systems/dialog/DialogScript.Execute.cs`.
+
+| Имя | Opcode | Аргументы по обработчику zzio |
+|---|---|---|
+| say | ! | UID строки диалога, silent flag |
+| choice | " | target label, UID текста варианта |
+| waitForUser | # | нет; Pause |
+| setCamera | & | trigger argument |
+| changeWaypoint | ) | from, to; Pause |
+| fight | * | stage, canFlee; Stop |
+| changeDatabase | , | UID |
+| removeNpc | - | нет; Stop |
+| catchWizform | . | нет; Pause |
+| killPlayer | 0 | нет |
+| givePlayerCards | 1 | count, CardType, entity ID |
+| tradingItem | 2 | price, UID |
+| tradingSpell | 3 | price, UID |
+| tradingWizform | 4 | price, UID |
+| tradingCurrency | 5 | UID |
+| ifPlayerHasCards | 6 | count, CardType, ID; false → ConditionalSkip |
+| removePlayerCards | 9 | count, CardType, ID |
+| setupGambling | B | count, type, ID |
+| ifPlayerHasSpecials | @ | special enum, arg; false → ConditionalSkip |
+| ifTriggerIsActive | = | trigger index; false → ConditionalSkip |
+| lockUserInput | < | mode |
+| modifyTrigger | > | enable flag, ID, trigger index |
+| playAnimation | A | animation enum, второй аргумент не используется |
+| npcWizFormEscapes | F | нет; Pause |
+| talk | J | UID, второй аргумент не используется; Pause |
+| chafferWizForms | N | три UID; Pause |
+| deployNpcAtTrigger | P | trigger index, затем 0/1 или NPC UID |
+| delay | Q | duration; Pause |
+| removeWizforms | T | нет |
+| ifNpcModifierHasValue | U | value; false → ConditionalSkip |
+| setNpcModifier | V | scene, trigger index, value |
+| ifPlayerIsClose | Y | maxDistSqr; false → ConditionalSkip |
+| ifNumberOfNpcsIs | Z | count, NPC UID; false → ConditionalSkip |
+| startEffect | [ | effect type, trigger index |
+| setTalkLabels | \ | yes label, no label, TalkMode |
+| tradeWizform | ^ | ID |
+| createDynamicItems | _ | item ID, count, trigger index |
+| playVideo | ` | ID; Pause |
+| removeNpcAtTrigger | a | trigger index |
+| revive | b | нет; в zzio FillMana для игрока |
+| ifTriggerIsEnabled | d | trigger index; zzio handler не реализован |
+| playSound | e | ID |
+| playInArena | f | arena argument; Pause |
+| endActorEffect | h | нет |
+| createSceneObjects | i | SceneObjectType |
+| removeBehavior | k | ID |
+| unlockDoor | l | ID, metal-door flag |
+| endGame | m | нет |
+| subGame | o | subgame type, size, exit label; Pause |
+| modifyEffect | p | три аргумента, но в zzio это no-op |
+| playPlayerAnimation | q | animation enum, второй аргумент не используется |
+| createDynamicModel | r | три аргумента не используются |
+| playAmyVoice | s | строковый аргумент |
+| deploySound | t | ID, trigger index |
+| givePlayerPresent | u | один аргумент не используется |
+
+Таблица фиксирует обработчик zzio на указанном commit. Она не является доказательством, что каждый opcode/аргумент работает идентично в оригинале.
+
+## 7. Скрипты по умолчанию
+
+zzdocs сообщает о нескольких встроенных скриптах в EXE. В zzio они представлены в `DialogScript.GetScriptSource.cs` как fallback:
+- DefaultTriggerScript: `fight.0.0`, `exit`;
+- DefaultVictoriousScript: `delay.10`, `npcWizFormEscapes`;
+- DefaultCaughtScript: диалог yes/no, удаление сферы, catchWizform или побег;
+- DefaultDefeatedScript: killPlayer, exit;
+- DefaultFledScript: npcWizFormEscapes.
+
+Внешний источник говорит о четырёх default scripts (включая debug fight), а zzio содержит дополнительные fallback-варианты. Это не следует считать противоречием без точного сопоставления того, что именно считать встроенным script entry.
+
+## 8. Как искать команды и переменные в оригинальном EXE
+
+Нельзя искать C#-имена `CmdDefaultWizform`, `groupOrSlotI` или `LevelRangeId` и ожидать их наличия в оригинальном бинарнике: это имена из реимплементации. Использовать их как смысловые ключи для формирования поисковых гипотез.
+
+Практический подход:
+1. Искать длинные имена команд и opcode-символы в строковых таблицах EXE, если они реально присутствуют.
+2. Для каждой команды выписать количество аргументов, типы (int/UID/string) и характерные вызовы.
+3. Искать dispatch table/switch по однобуквенному opcode и ветви с чтением аргументов.
+4. Искать константы/сравнения, которые следуют из семантики: например, group index, fairy ID, level range, slot index.
+5. Сопоставлять инструкции из FBS с реальными значениями столбцов и проверять, что ветвь вызывается в игре.
+6. Для глобальных переменных zzio BaseScript содержит лишь TODO; это не реализация. zzdocs при этом утверждает, что оригинальный EXE имеет setGlobal и beginIf_global. Их обработчики надо искать в оригинальном EXE независимо.
+
+## 9. Что пока не доказано
+
+- Полный control-flow оригинального скриптового движка: zzdocs помечает раздел TODO.
+- Все контекстные ограничения команд в оригинале.
+- Полная реализация Item Use в zzre; отдельный исполнитель в изученном срезе не обнаружен.
+- Семантика всех аргументов и точные единицы времени.
+- Идентичность обработчиков zzio и оригинального EXE.
