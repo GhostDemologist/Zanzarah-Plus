@@ -11,7 +11,7 @@
 - [Script language](script-language.md) — форматы инструкций, контексты исполнения и архитектура.
 - [Script command catalog](script-command-catalog.md) — полная таблица opcode, аргументов и остановки исполнения, семантика основных команд и расхождения источников.
 - [Random Fairy Selection](random-fairy-selection.md) — группы диких фей, диапазоны уровней, колоды и выбор заклинаний.
-- [Spell Damage](spell-damage.md) — формула zzdocs, теперь подтверждённая по оригинальному EXE; открытые вопросы по effect IDs и anti-pirate механизму.
+- [Spell Damage](spell-damage.md) — формула zzdocs, подтверждённая по оригинальному EXE; открытые вопросы по Behavior Type IDs и классификации anti-pirate ветвей.
 - [Trigger behaviors](trigger-behaviors.md) — бинарная структура Trigger, enum типов и параметры.
 - [Savegame: структура сохранения](savegame-format.md) — модель сохранения в zzio, ZZVersion, инвентарные записи и открытые вопросы.
 - [zzdocs Internal](zzdocs-internal.md) — карта всего раздела Internal и ссылки на подробные тематические документы.
