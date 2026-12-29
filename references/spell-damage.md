@@ -2,7 +2,7 @@
 
 > **Источник:** [zzdocs / Internal / Spell Damage](https://helco.github.io/zzdocs/internal/Spell%20Damage/), дата обращения 2026-12-29.  
 > **Связанные источники:** [FBS Spells](https://helco.github.io/zzdocs/resources/FBS/fb0x03/), `zzio/db/SpellRow.cs`, `zzio/db/FairyRow.cs`, commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`.  
-> **Статус:** структура формулы итогового урона zzdocs подтверждена статическим анализом оригинального EXE; остаются открытыми точные назначения нескольких effect IDs и anti-pirate механизм. Сама страница zzdocs помечена автором как «To be extended/simplified». Подробный отчёт: [spell-damage-formula.md](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md).
+> **Статус:** структура формулы и ветвление anti-piracy scaling с множителями ×10/×0.1 подтверждены статическим анализом оригинального EXE. Открыты точные назначения нескольких Behavior Type IDs, смысл global flag и соответствие значения поля actor object типу NPC/player. Сама страница zzdocs помечена автором как «To be extended/simplified». Сама страница zzdocs помечена автором как «To be extended/simplified». Подробный отчёт: [spell-damage-formula.md](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md).
 
 ## 1. Переменные, перечисленные zzdocs
 
