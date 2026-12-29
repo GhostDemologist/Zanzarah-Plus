@@ -227,8 +227,8 @@ On-disk type codes, встречающиеся в этих файлах:
 | 19 | MovSpeed | 36 / Integer (70); 19 / Integer (9) |
 | 20 | JumpPower | 46 / Integer (5); 19 / Integer (74) |
 | 21 | CriticalHit | 47 / Integer (5); 19 / Integer (74) |
-| 22 | Sphere | 48 / Integer (4); 19 / Integer (75) |
-| 23 | Glow | 49 / Integer (4); 19 / Integer (75) |
+| 22 | Sphere | 48 (`Glow`) / Integer (4); 19 / Integer (75) |
+| 23 | Glow | 49 (`Sphere`) / Integer (4); 19 / Integer (75) |
 | 24 | Unknown24 | 50 / Integer (4); 19 / Integer (75) |
 | 25 | LevelUp (zzio accessor) | 19 / Integer (79); значение совпадает с коэффициентом из fbx0s01.csv |
 | 26 | WingSound | 19 / Integer (79) |
@@ -262,7 +262,7 @@ Position 24 содержит значения 17 (46 строк), 18 (18), 19 (8
 - Position 19 имеет ColumnIndex 36 (MovSpeed) у 70 строк. У оставшихся девяти стоит 19 (unknown).
 - Position 20 имеет ColumnIndex 46 (JumpPower) только у пяти строк: Lana (75), Liana (76), Pfoe (50) и две записи Guard/assistant (140/141).
 - Position 21 имеет ColumnIndex 47 (CriticalHit) у тех же пяти строк.
-- Position 22 и 23 имеют ColumnIndex 48 (Sphere) и 49 (Glow) соответственно только у четырёх строк: Lana, Liana и две записи Guard/assistant.
+- Position 22 и 23 имеют ColumnIndex 48 (`Glow`) и 49 (`Sphere`) соответственно только у четырёх строк: Lana, Liana и две записи Guard/assistant. Это обратный порядок относительно позиционных accessor-ов zzio (`Sphere` на 22, `Glow` на 23); raw ColumnIndex имена из FBS00 здесь не подтверждают zzio.
 - Position 24 имеет ColumnIndex 50 (LevelUp) только у четырёх строк: Lana и Liana со значением 19; Guard/assistant 140/141 со значением -1.
 - Positions 25 и 26 не имеют ни одного информативного ColumnIndex: все 79 ячеек помечены 19 (unknown).
 
