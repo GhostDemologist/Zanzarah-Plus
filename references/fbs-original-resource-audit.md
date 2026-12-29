@@ -163,6 +163,35 @@ On-disk type codes, встречающиеся в этих файлах:
 
 Поля Level0–Level9 — упакованные параметры слотов/требований заклинаний. Их не следует считать таблицами порогов EXP.
 
+### 6.1a. Позиционная карта 27 ячеек FBS01
+
+Ниже приведены позиции в массиве Row, соответствующие accessor-ам `zzio/db/FairyRow.cs`, и фактические ColumnIndex из raw-файла. Числа в скобках — количество строк из 79.
+
+| Row position | Позиционное имя в zzio | Raw ColumnIndex / тип и частота |
+|---:|---|---|
+| 0 | Mesh | 6 / String (79) |
+| 1 | Name | 3 / ForeignKey (79) |
+| 2 | Class0 | 37 / Integer (68); 7 / Integer (11) |
+| 3 | CardId | 4 / Integer (79) |
+| 4 | Unknown | 7 / Integer (68); 8 / Integer (11) — имена индекса Class1/Class2 |
+| 5–14 | Level0–Level9 | ColumnIndex 9–18 / Integer (по 79 на каждый уровень) |
+| 15 | Info | 5 / ForeignKey (75); 19 / Integer (4) |
+| 16 | MHP | 33 / Integer (75); 19 / Integer (4) |
+| 17 | EvolCId | 34 / Integer (75); 19 / Integer (4) |
+| 18 | EvolVar | 35 / Integer (75); 19 / Integer (4) |
+| 19 | MovSpeed | 36 / Integer (70); 19 / Integer (9) |
+| 20 | JumpPower | 46 / Integer (5); 19 / Integer (74) |
+| 21 | CriticalHit | 47 / Integer (5); 19 / Integer (74) |
+| 22 | Sphere | 48 / Integer (4); 19 / Integer (75) |
+| 23 | Glow | 49 / Integer (4); 19 / Integer (75) |
+| 24 | Unknown24 | 50 / Integer (4); 19 / Integer (75) |
+| 25 | LevelUp (zzio accessor) | 19 / Integer (79); значение совпадает с коэффициентом из fbx0s01.csv |
+| 26 | WingSound | 19 / Integer (79) |
+
+Эта таблица показывает, почему нельзя механически интерпретировать ColumnIndex как имя поля. Например, `FairyRow.LevelUp` читает position 25, но эта ячейка имеет raw ColumnIndex 19 (`unknown`) во всех строках. В то же время ColumnIndex 50 (`LevelUp` в `_fb0x00.fbs`) встречается в position 24 только у четырёх строк. Имя свойства zzio и имя глобального ColumnIndex в этих местах не совпадают.
+
+В 11 строках position 2 помечен ColumnIndex 7 (`Class1`), а position 4 — ColumnIndex 8 (`Class2`); в остальных 68 строках position 2 имеет ColumnIndex 37 (`Class0`), а position 4 — ColumnIndex 7 (`Class1`). Позиционный accessor zzio всё равно трактует position 2 как Class0, position 4 как Unknown. Семантика этого варианта данных требует отдельного анализа; не переименовывать поля автоматически.
+
 ### 6.2. Значение, соответствующее «Уровневой группе»
 
 В каждой из 79 строк FBS01 position 25 содержит целое значение, которое совпадает с полем `Уровневая группа` в `research-temp/tables/fbx0s01.csv` (столбец с индексом 275, считая от нуля):
