@@ -3,6 +3,10 @@
 > **Источники:** [zzdocs / Script language](https://helco.github.io/zzdocs/internal/Scripts/), дата обращения 2026-12-29; исходники zzio commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`.  
 > **Статус:** внешний технический справочник. Таблицы команд и поведение zzio не доказывают полную идентичность оригинальному EXE.
 
+## Подробный каталог команд
+
+Полная таблица opcode, max args, Stops, отдельные описания команд, семантика modifyWizform/wizform/spell/fight и расхождения между zzdocs и zzio вынесены в [script-command-catalog.md](script-command-catalog.md). Этот документ ниже сохраняет архитектуру исполнения и сопоставление с кодом.
+
 ## 1. Где хранятся скрипты
 
 zzdocs указывает шесть мест хранения:
