@@ -8,7 +8,8 @@
 - [zzdocs](zzdocs.md) — документация проекта zzio.
 - [FBS: формат бинарных таблиц](fbs-format.md) — структура индексного и data-файлов, ячеек и реализация чтения/записи.
 - [FBS: схемы модулей](fbs-schema.md) — полная карта полей Fairy, Text, Spell, Item, NPC и Dialog с расхождениями между zzdocs и zzio.
-- [Script language](script-language.md) — форматы инструкций, контексты, opcode, аргументы и flow-control.
+- [Script language](script-language.md) — форматы инструкций, контексты исполнения и архитектура.
+- [Script command catalog](script-command-catalog.md) — полная таблица opcode, аргументов и остановки исполнения, семантика основных команд и расхождения источников.
 - [Random Fairy Selection](random-fairy-selection.md) — группы диких фей, диапазоны уровней, колоды и выбор заклинаний.
 - [Spell Damage](spell-damage.md) — формула zzdocs, поведенческие индексы FBS и план поиска в EXE.
 - [Trigger behaviors](trigger-behaviors.md) — бинарная структура Trigger, enum типов и параметры.
