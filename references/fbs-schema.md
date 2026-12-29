@@ -234,7 +234,7 @@ zzdocs приводит порядок предметов, начиная с Sma
 | 4 | Script4 / Victory | Игрок выиграл бой; implementation 3 |
 | 5 | Script5 / Defeat | Игрок проиграл бой; implementation 3 |
 
-В zzio `NpcRow` дополнительно читает ячейку 6 как `InternalName`. В таблице zzdocs это поле не описано. Не считать отсутствие в документации доказательством отсутствия поля в FBS.
+В zzio `NpcRow` дополнительно читает ячейку 6 как `InternalName`. В таблице zzdocs это поле не описано. Есть также расхождение назначения cells[4]/cells[5]: zzdocs указывает Script4=Victory и Script5=Defeat, тогда как `NpcRow.cs` и `DialogScript.GetScriptSource.cs` в zzio используют cells[4] как DefeatedScript, cells[5] как VictoriousScript. Это зафиксировано подробнее в [script-language.md](script-language.md). Не считать отсутствие поля в документации доказательством отсутствия поля в FBS.
 
 ## 7. Dialog — `_fb0x06.fbs`
 
