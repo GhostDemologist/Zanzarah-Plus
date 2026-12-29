@@ -34,30 +34,25 @@
 | 2 | Class0 | Класс феи, 0–12 | `Class0` — Integer → ZZClass |
 | 3 | CardId | Общий ID карты | `CardId` |
 | 4 | unknown | Всегда 0, вероятно не используется | `Unknown` |
-| 5–14 | Level0–Level9 | Упакованные данные требований заклинаний | `Levels`, `Level0`…`Level9` |
-| 15 | Info | Foreign key UID в Text | `Info` — `foreignText(15)` |
-| 16 | MHP | Базовые hit points | `MHP` |
-| 17 | EvolCId | -1 или ID феи эволюции | `EvolCId` |
-| 18 | EvolVar | -1 или уровень эволюции | `EvolVar` |
-| 19 | MovSpeed | Базовый параметр скорости | `MovSpeed` |
-| 20 | JumpPower | Базовый параметр прыжка | `JumpPower` |
-| 21 | CriticalHit | Параметр критического удара | `CriticalHit` |
-| 22 | Sphere | Неизвестно | `Sphere` |
-| 23 | LevelUp | Неизвестно | `Glow` в zzio |
-| 24 | Voice | ID для формирования некоторых имён звуков | `Unknown24` в zzio |
-| 25 | Class1 | Неизвестный класс 0–6 | `LevelUp` в zzio |
-| 26 | — | — | `WingSound` в zzio |
+| 5–15 (как написано в zzdocs) | Level0–Level9 | Упакованные данные требований заклинаний; диапазон индексов содержит 11 позиций при десяти именах Level0–Level9 | `Levels` использует cells[5]…cells[14] |
+| 16 (zzdocs) / 15 (zzio) | Info | Foreign key UID в Text | `Info` — `foreignText(15)` |
+| 17 (zzdocs) / 16 (zzio) | MHP | Базовые hit points | `MHP` |
+| 18 (zzdocs) / 17 (zzio) | EvolCId | -1 или ID феи эволюции | `EvolCId` |
+| 19 (zzdocs) / 18 (zzio) | EvolVar | -1 или уровень эволюции | `EvolVar` |
+| 20 (zzdocs) / 19 (zzio) | MovSpeed | Базовый параметр скорости | `MovSpeed` |
+| 21 (zzdocs) / 20 (zzio) | JumpPower | Базовый параметр прыжка | `JumpPower` |
+| 22 (zzdocs) / 21 (zzio) | CriticalHit | Параметр критического удара | `CriticalHit` |
+| 23 (zzdocs) / 22 (zzio) | Sphere | Неизвестно | `Sphere` |
+| 24 (zzdocs) | LevelUp | Неизвестно | в zzio cells[24] = `Unknown24` |
+| 25 (zzdocs) | Voice | ID для формирования некоторых имён звуков | в zzio cells[25] = `LevelUp` |
+| 26 (zzdocs) | Class1 | Неизвестный класс 0–6 | в zzio cells[26] = `WingSound`; отдельного Class1 property нет |
+| 23 (zzio) | — | — | `Glow` — отсутствует в таблице zzdocs |
 
 ### Существенное расхождение FairyRow
 
-zzdocs описывает столбцы 23–25 как LevelUp, Voice, Class1. Но `FairyRow.cs` на зафиксированном commit читает:
-- 22 → Sphere;
-- 23 → Glow;
-- 24 → Unknown24;
-- 25 → LevelUp;
-- 26 → WingSound.
+В zzdocs указаны Level0–Level9 для индексов 5–15, то есть одиннадцати позиций, а следующая колонка Info имеет индекс 16. В `FairyRow.cs` массив Levels читает только cells[5]…cells[14] (десять значений), а Info находится в cells[15]. Далее все поля до Sphere смещены на одну позицию относительно индексов zzdocs. Кроме того, zzio имеет `Glow` в cells[23], `Unknown24` в cells[24] и `WingSound` в cells[26]; zzdocs называет cells[24] LevelUp, cells[25] Voice и cells[26] Class1. Отдельного `Class1` property в FairyRow нет.
 
-Это не косметическая разница: сдвиг влияет на интерпретацию данных и на любые поиски полей в EXE. Не использовать одну из схем без проверки реального `fb0x01.fbs` и типизированного CSV/дампа. Возможно, zzdocs и zzio отражают разные ревизии таблицы либо документация устарела; причина пока не установлена.
+Это не косметическая разница: сдвиг влияет на интерпретацию данных и любые поиски полей в EXE. Возможные объяснения — ошибка индексации в zzdocs, другая ревизия схемы или отличие реального файла. Причина не установлена. Не использовать одну из схем без проверки реального `fb0x01.fbs` и raw cell dump.
 
 ### Упаковка Level0–Level9
 
@@ -154,7 +149,58 @@ zzdocs отдельно отмечает особое использование
 
 zzdocs описывает Behavior как индекс внутреннего массива, выбор интерпретации зависит от Type. Для support-поведения перечислены индексы 0–54: отсутствие эффекта; уменьшение/увеличение урона; критические бонусы; ускорение зарядки; шанс критического удара; скорость движения; скорость зарядки прыжка; лечение; иммунитеты к состояниям, отражение урона и другие специальные эффекты. Для critical-hit поведения перечислены индексы 0–42: бонус урона, восстановление HP, замедление движения/зарядки, снижение прыжка/маны, запрет типов заклинаний/прыжка, наложение состояний, instant burst, self-damage, invert control, teleport enemy и no view.
 
-Полные таблицы индексов приведены на странице [zzdocs Spells](https://helco.github.io/zzdocs/resources/FBS/fb0x03/), разделы Support Behavior и Critical hit Behavior. При поиске в EXE приоритетны индексы 0–54 и 0–42, но их соответствие конкретным обработчикам нужно устанавливать по таблицам переходов/диспетчера и экспериментам.
+Полные таблицы индексов приведены ниже. Это описания zzdocs; семантика каждого индекса в оригинальном EXE требует проверки по коду и игровому поведению.
+
+**Support Behavior (0–54):**
+
+| Index | Описание zzdocs |
+|---:|---|
+| 0 | no support Behavior |
+| 1–3 | 20/50/80% less damage |
+| 4 | no damage |
+| 5–9 | 20/40/60/80/100% more damage |
+| 10–14 | 20/40/60/80/100% more damage on critical hit |
+| 15–19 | повторная шкала 20/40/60/80/100% more damage on critical hit |
+| 20–24 | 20/40/60/80/100% faster spell loadup |
+| 25–29 | 20/40/60/80/100% more critical-hit probability |
+| 30–34 | 15/30/45/60/75% faster movement |
+| 35–39 | 20/40/60/80/100% faster jump-power loadup |
+| 40–44 | heal 1/5/10/20/50 hitpoints |
+| 45 | Critical hits have no effect |
+| 46 | Convert enemy damage points into own puppet hitpoints |
+| 47 | Reflect damage |
+| 48 | Use support spell instead of jump power |
+| 49 | Can't be poison |
+| 50 | Can't be frozen |
+| 51 | Can't be silent |
+| 52 | Can't be curse |
+| 53 | Can't be burn |
+| 54 | No conditions |
+
+**Critical hit Behavior (0–42):**
+
+| Index | Описание zzdocs |
+|---:|---|
+| 0 | No critical hit Behavior |
+| 1–5 | 20/40/60/80/100% more damage at enemy |
+| 6–10 | Produce 5/10/25/30/50 hitpoints |
+| 11–15 | 20/40/60/80/100% slower movement |
+| 16–20 | 20/40/60/80/100% slower spell loadup |
+| 21–22 | 50/100% less jump power |
+| 23–27 | 20/40/60/80/100% less mana |
+| 28 | No attack spells |
+| 29 | No support spell |
+| 30 | Disable jumping |
+| 31 | Spin |
+| 32–36 | Set condition: poison, burn, curse, frozen, silent |
+| 37 | No critical hits |
+| 38 | Instant spell burst |
+| 39 | Enemy takes own damage |
+| 40 | Invert control |
+| 41 | Teleport enemy |
+| 42 | No view |
+
+При поиске в EXE приоритетны индексы 0–54 и 0–42, но их соответствие конкретным обработчикам нужно устанавливать по таблицам переходов/диспетчера и экспериментам.
 
 ### Damage
 
