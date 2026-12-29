@@ -6,8 +6,12 @@ zzdocs следует рассматривать как документацию
 
 ## Локальные конспекты
 
-- [FBS — формат таблиц](fbs-format.md): сопоставление страницы Resources / FBS / Basic information с реализацией zzio.
-- [Internal — справочник игровых механизмов](zzdocs-internal.md): карта и тематический конспект всего раздела Internal.
+- [FBS — формат бинарных таблиц](fbs-format.md) и [схемы модулей](fbs-schema.md): базовый формат и подробные поля всех шести таблиц.
+- [Script language](script-language.md): синтаксис, типы скриптов, контексты и команды.
+- [Random Fairy Selection](random-fairy-selection.md): группы, диапазоны, выбор заклинаний.
+- [Spell Damage](spell-damage.md): гипотетическая формула урона и anti-pirate механизм.
+- [Trigger behaviors](trigger-behaviors.md): типы триггеров и параметры.
+- [Internal — карта раздела](zzdocs-internal.md): индекс всех тем Internal и краткие описания.
 
 ## Правила использования
 
@@ -21,7 +25,12 @@ zzdocs следует рассматривать как документацию
 
 | Вопрос | Страница / раздел | Дата доступа | Локальный конспект |
 |---|---|---|---|
-| FBS: индекс, строки и типы ячеек | [Resources / FBS / Basic information](https://helco.github.io/zzdocs/resources/FBS/) | 2026-12-29 | [fbs-format.md](fbs-format.md) |
+| FBS: индекс, строки и типы ячеек | [Resources / FBS / Basic information](https://helco.github.io/zzdocs/resources/FBS/) | 2026-12-29 | [fbs-format.md](fbs-format.md), [fbs-schema.md](fbs-schema.md) |
+| Схемы шести FBS модулей | [Resources / FBS](https://helco.github.io/zzdocs/resources/FBS/) и дочерние страницы fb0x01–fb0x06 | 2026-12-29 | [fbs-schema.md](fbs-schema.md) |
+| Язык скриптов | [Internal / Script language](https://helco.github.io/zzdocs/internal/Scripts/) | 2026-12-29 | [script-language.md](script-language.md) |
+| Выбор случайных фей | [Internal / Random Fairy Selection](https://helco.github.io/zzdocs/internal/randomFairySelection/) | 2026-12-29 | [random-fairy-selection.md](random-fairy-selection.md) |
+| Формула урона заклинаний | [Internal / Spell Damage](https://helco.github.io/zzdocs/internal/Spell%20Damage/) | 2026-12-29 | [spell-damage.md](spell-damage.md) |
+| Типы триггеров и параметры | [Internal / Trigger behaviors](https://helco.github.io/zzdocs/internal/Triggers/) | 2026-12-29 | [trigger-behaviors.md](trigger-behaviors.md) |
 | Внутренние игровые механизмы | [Internal](https://helco.github.io/zzdocs/) и вложенные страницы Internal | 2026-12-29 | [zzdocs-internal.md](zzdocs-internal.md) |
 | Структура версии и её применение в save-файлах | [Internal / ZZVersion](https://helco.github.io/zzdocs/internal/ZZVersion/) | 2026-12-29 | [savegame-format.md](savegame-format.md) |
 | Глобальные переменные и save-файл | [Internal / Global variables](https://helco.github.io/zzdocs/internal/GlobalVars/) | 2026-12-29 | [savegame-format.md](savegame-format.md) |
