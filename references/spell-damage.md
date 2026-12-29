@@ -84,6 +84,6 @@ FBS Spells имеет поле Behavior (column 13). zzdocs описывает �
 - **Подтверждено кодом zzio:** структура SpellRow/FairyRow и наличие полей Damage, Behavior, Class0, CriticalHit.
 - **Подтверждено оригинальным EXE:** mapping Damage 0–4 → 50/65/70/95/110 и Mana 0–5 → 5/15/30/40/55/1000.
 - **Подтверждено оригинальным EXE:** формула SpellF/FinalF/Damage, множитель -1, LevelF=level/60, ChargeF-нормализация, ClassF 14×14 matrix, BaseDmg mapping.
-- **Частично подтверждено:** два support effect lookup (IDs 5 и 1), critical branch (ID 6) и critical multipliers (IDs 7 и 8); точные семантические имена этих ID ещё не доказаны.
-- **Не подтверждено:** anti-pirate условие и множитель ×10; точное назначение effect ID 11.
+- **Частично подтверждено:** Support Behavior lookup по Type IDs 5 и 1 (support multiplier), Type ID 6 в critical chance path и Type IDs 7/8 в CritF; точные семантические имена Type IDs ещё не доказаны.
+- **Не подтверждено:** anti-pirate условие и множитель ×10; точное назначение дополнительного Behavior Type ID 11.
 - **Отдельный проектный ориентир:** ранее найденные значения и патч Spell Damage 3 должны оставаться в документации EXE-модификаций со своими сигнатурами/байтами, а не подменяться формулой zzdocs.
