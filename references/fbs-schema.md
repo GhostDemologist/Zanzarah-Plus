@@ -1,0 +1,240 @@
+# FBS — схемы таблиц и семантика полей
+
+> **Происхождение:** внешний референс zzdocs + сопоставление с реализацией zzio.  
+> **zzdocs:** [FBS Basic information](https://helco.github.io/zzdocs/resources/FBS/), [Fairies](https://helco.github.io/zzdocs/resources/FBS/fb0x01/), [Strings](https://helco.github.io/zzdocs/resources/FBS/fb0x02/), [Spells](https://helco.github.io/zzdocs/resources/FBS/fb0x03/), [Items](https://helco.github.io/zzdocs/resources/FBS/fb0x04/), [NPCs](https://helco.github.io/zzdocs/resources/FBS/fb0x05/), [Dialogs](https://helco.github.io/zzdocs/resources/FBS/fb0x06/). Дата обращения: 2026-12-29.  
+> **zzio:** commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`.  
+> **Ограничение:** таблицы ниже — описание внешнего источника и его сопоставление с кодом zzio. Совместимость с конкретной версией оригинальных FBS пока требует независимой проверки.
+
+## 1. Общая модель
+
+Набор содержит индекс `_fb0x00.fbs` и шесть таблиц данных:
+
+| Файл | ModuleType в zzio | Содержимое |
+|---|---:|---|
+| `_fb0x00.fbs` | — | Индекс имён столбцов и их числовых значений |
+| `_fb0x01.fbs` | Fairy = 0 | Феи |
+| `_fb0x02.fbs` | Text = 1 | Локализованные строки, кроме диалогов |
+| `_fb0x03.fbs` | Spell = 2 | Заклинания |
+| `_fb0x04.fbs` | Item = 3 | Предметы и скрипты использования |
+| `_fb0x05.fbs` | Npc = 4 | NPC и пять типов скриптов |
+| `_fb0x06.fbs` | Dialog = 5 | Диалоговые строки и ссылка на NPC |
+
+Источник типов модуля: `zzio/db/Module.cs`. Типы — enum проекта zzio; не следует автоматически считать их значениями, хранящимися в заголовках файлов.
+
+Общая бинарная структура описана в [fbs-format.md](fbs-format.md). Важная особенность по zzdocs: каждая строка имеет собственный массив заполненных ячеек, а UID строки не включён в индекс столбцов. Индексы столбцов в данных, по наблюдению автора zzdocs, могут быть некорректными; порядок ячеек в конкретной базе при этом сохраняется.
+
+## 2. Fairy — `_fb0x01.fbs`
+
+Источник: zzdocs / Fairies; реализация: `zzio/db/FairyRow.cs`.
+
+| Индекс | Поле zzdocs | Содержание по zzdocs | Представление в FairyRow |
+|---:|---|---|---|
+| 0 | Mesh | Имя mesh-файла | `Mesh` — String |
+| 1 | Name | Foreign key UID в Text | `Name` — `foreignText(1)` |
+| 2 | Class0 | Класс феи, 0–12 | `Class0` — Integer → ZZClass |
+| 3 | CardId | Общий ID карты | `CardId` |
+| 4 | unknown | Всегда 0, вероятно не используется | `Unknown` |
+| 5–14 | Level0–Level9 | Упакованные данные требований заклинаний | `Levels`, `Level0`…`Level9` |
+| 15 | Info | Foreign key UID в Text | `Info` — `foreignText(15)` |
+| 16 | MHP | Базовые hit points | `MHP` |
+| 17 | EvolCId | -1 или ID феи эволюции | `EvolCId` |
+| 18 | EvolVar | -1 или уровень эволюции | `EvolVar` |
+| 19 | MovSpeed | Базовый параметр скорости | `MovSpeed` |
+| 20 | JumpPower | Базовый параметр прыжка | `JumpPower` |
+| 21 | CriticalHit | Параметр критического удара | `CriticalHit` |
+| 22 | Sphere | Неизвестно | `Sphere` |
+| 23 | LevelUp | Неизвестно | `Glow` в zzio |
+| 24 | Voice | ID для формирования некоторых имён звуков | `Unknown24` в zzio |
+| 25 | Class1 | Неизвестный класс 0–6 | `LevelUp` в zzio |
+| 26 | — | — | `WingSound` в zzio |
+
+### Существенное расхождение FairyRow
+
+zzdocs описывает столбцы 23–25 как LevelUp, Voice, Class1. Но `FairyRow.cs` на зафиксированном commit читает:
+- 22 → Sphere;
+- 23 → Glow;
+- 24 → Unknown24;
+- 25 → LevelUp;
+- 26 → WingSound.
+
+Это не косметическая разница: сдвиг влияет на интерпретацию данных и на любые поиски полей в EXE. Не использовать одну из схем без проверки реального `fb0x01.fbs` и типизированного CSV/дампа. Возможно, zzdocs и zzio отражают разные ревизии таблицы либо документация устарела; причина пока не установлена.
+
+### Упаковка Level0–Level9
+
+zzdocs описывает 32-битное значение каждого поля:
+- bits 0–3: первый класс требования;
+- bits 4–7: второй класс;
+- bits 8–11: третий класс;
+- bits 12–14: индекс spell slot;
+- bits 16–31: уровень, с которого действует запись.
+
+В zzio это структура `FairyLevelData` в `FairyRow.cs`:
+- `Class0` читает bits 8–11;
+- `Class1` читает bits 4–7;
+- `Class2` читает bits 0–3;
+- `SpellSlot` читает bits 12–13 (2 бита);
+- `StartLevel` читает bits 16–31.
+
+Следовательно, описание порядка классов в zzdocs не совпадает с порядком свойств в zzio. Биты 14–15 не используются этими свойствами. В zzdocs указано, что требование 13 означает joker (подходит любой класс), 0 — отсутствие требования. Требуется проверить на исходных данных, в каком порядке движок оригинала применяет три ниббла.
+
+В zzio также присутствуют производные преобразования параметров:
+- MovSpeed: 0→0.8, 1→0.95, 2→1.1, 3→1.25, 4→1.35, затем ×0.9;
+- JumpPower: 0→0.5, 1→0.8, 2→1.2, 3→1.3, 4→1.6, затем ×1.2;
+- CriticalHit: 0→1.0, 1→1.15, 2→1.3, 3→1.45, 4→1.6.
+
+Это значения/преобразования из zzio, а не доказанные формулы оригинального EXE.
+
+## 3. Text — `_fb0x02.fbs`
+
+Источник: zzdocs / Strings; реализация: `zzio/db/TextRow.cs`.
+
+| Индекс | Поле | Описание |
+|---:|---|---|
+| 0 | Text | Локализованный текст |
+| 1 | Group | Категория 0–15 |
+| 2 | Define | Строковый идентификатор/описание; zzdocs предполагает, что игра его не использует |
+
+Группы:
+| Значение | Категория |
+|---:|---|
+| 0 | WizForm names |
+| 1 | Spell names |
+| 2 | Item names |
+| 3 | Credits |
+| 4 | Menus |
+| 5 | NPC names |
+| 6 | Unused |
+| 7 | Scene names |
+| 8 | Signs |
+| 9 | Item descriptions |
+| 10 | Spell descriptions |
+| 11 | WizForm descriptions |
+| 12 | Help |
+| 13 | Dance descriptions |
+| 14 | Start Dialog |
+| 15 | Class Group |
+
+zzdocs отдельно отмечает особое использование группы 3 (Credits). zzio отображает поля как `Text`, `Group`, `Define`.
+
+## 4. Spell — `_fb0x03.fbs`
+
+Источник: zzdocs / Spells; реализация: `zzio/db/SpellRow.cs`.
+
+| Индекс | Поле | Содержание по zzdocs | Представление в SpellRow |
+|---:|---|---|---|
+| 0 | Name | Foreign key UID в Text | `Name` |
+| 1 | Type | 0 attack, 1 support | `Type` |
+| 2 | CardId | Общий ID карты | `CardId` |
+| 3 | PriceA | Первое классовое требование | `PriceA` — Byte → ZZClass |
+| 4 | PriceB | Второе требование | `PriceB` |
+| 5 | PriceC | Третье требование | `PriceC` |
+| 6 | Info | Foreign key UID в Text | `Info` |
+| 7 | Mana | Индекс шкалы расхода маны | `Mana` |
+| 8 | Loadup | Индекс скорости зарядки 0–4 | `Loadup` |
+| 9 | unknown | По zzdocs всегда 0 | `Unknown` |
+| 10 | MissileEffect | -1 или часть имени файла эффекта | `MissileEffect` |
+| 11 | ImpactEffect | -1 или часть имени файла эффекта | `ImpactEffect` |
+| 12 | Damage | Индекс базового урона 0–4 | `Damage` |
+| 13 | Behavior | Индекс таблицы поведения | `Behavior` |
+
+### Mana
+
+| Значение поля | zzdocs | zzio SpellRow.MaxMana |
+|---:|---:|---:|
+| 0 | 5 | 5 |
+| 1 | 15 | 15 |
+| 2 | 30 | 30 |
+| 3 | 40 | 40 |
+| 4 | 50 | **55** |
+| 5 | Unlimited | **1000** |
+
+Это прямое расхождение внешней документации и кода zzio. Для реконструкции исходного значения следует проверить исходные FBS и фактическую игровую логику расхода маны. 1000 в zzio может быть sentinel-значением, а не реальным пределом.
+
+### Behavior
+
+zzdocs описывает Behavior как индекс внутреннего массива, выбор интерпретации зависит от Type. Для support-поведения перечислены индексы 0–54: отсутствие эффекта; уменьшение/увеличение урона; критические бонусы; ускорение зарядки; шанс критического удара; скорость движения; скорость зарядки прыжка; лечение; иммунитеты к состояниям, отражение урона и другие специальные эффекты. Для critical-hit поведения перечислены индексы 0–42: бонус урона, восстановление HP, замедление движения/зарядки, снижение прыжка/маны, запрет типов заклинаний/прыжка, наложение состояний, instant burst, self-damage, invert control, teleport enemy и no view.
+
+Полные таблицы индексов приведены на странице [zzdocs Spells](https://helco.github.io/zzdocs/resources/FBS/fb0x03/), разделы Support Behavior и Critical hit Behavior. При поиске в EXE приоритетны индексы 0–54 и 0–42, но их соответствие конкретным обработчикам нужно устанавливать по таблицам переходов/диспетчера и экспериментам.
+
+### Damage
+
+Поле Damage — индекс 0–4, а не обязательно готовое количество HP. zzdocs не приводит точное преобразование каждого индекса в урон. Страница Internal / Spell Damage предлагает набор BaseDmg 50, 65, 70, 95, 110, но это другая таблица и требует сопоставления. Не подменять индекс поля Damage итоговым значением без проверки.
+
+## 5. Item — `_fb0x04.fbs`
+
+Источник: zzdocs / Items; реализация: `zzio/db/ItemRow.cs`.
+
+| Индекс | Поле | Описание |
+|---:|---|---|
+| 0 | Name | Foreign key UID в Text |
+| 1 | CardId | Общий ID карты |
+| 2 | Info | Foreign key UID в Text |
+| 3 | Special | Byte; zzdocs предполагает флаг, но отмечает, что в таблице он равен 1 для всех предметов |
+| 4 | Script | Скрипт использования на фее; implementation 2 |
+| 5 | unknown | Необязательное поле; в zzio отсутствует у части строк |
+
+zzdocs приводит порядок предметов, начиная с Small Health, Medium Health, Large Health, Healing Leaf, Fairy Coin, Medicine, Golden Carrot, Resurrection spheres и ключей/рун. Порядок — это не гарантия, что ID равен номеру строки; для идентификации использовать CardId и UID.
+
+## 6. NPC — `_fb0x05.fbs`
+
+Источник: zzdocs / NPCs; реализация: `zzio/db/NpcRow.cs`.
+
+| Индекс | Поле zzdocs | Назначение |
+|---:|---|---|
+| 0 | Name | Foreign key UID в Text |
+| 1 | Script1 / Trigger | NPC активирован, обычно диалог; implementation 3 |
+| 2 | Script2 / Init | NPC развёрнут, обычно setModel; implementation 1 |
+| 3 | Script3 / Update | Циклическое обновление, точные детали неизвестны; implementation 1 |
+| 4 | Script4 / Victory | Игрок выиграл бой; implementation 3 |
+| 5 | Script5 / Defeat | Игрок проиграл бой; implementation 3 |
+
+В zzio `NpcRow` дополнительно читает ячейку 6 как `InternalName`. В таблице zzdocs это поле не описано. Не считать отсутствие в документации доказательством отсутствия поля в FBS.
+
+## 7. Dialog — `_fb0x06.fbs`
+
+Источник: zzdocs / Dialogs; реализация: `zzio/db/DialogRow.cs`.
+
+| Индекс | Поле | Описание |
+|---:|---|---|
+| 0 | Text | Диалоговый текст |
+| 1 | Npc | Ссылка на NPC; не всегда действительна, поскольку есть неиспользуемые строки |
+| 2 | Voice | По zzdocs всегда пустое и не используется |
+
+zzio отображает Npc как Integer, а не ForeignKey; это различие модели и требует проверки на бинарных данных.
+
+## 8. CardId и связи таблиц
+
+В `zzio/primitives/CardId.cs` 32-битное значение разбирается так:
+- bits 0–7: `UnknownValidation`;
+- bits 8–15: `CardType` (Item=0, Spell=1, Fairy=2);
+- bits 16–31: `EntityId`.
+
+Конструктор `CardId(CardType, entityId)` формирует значение как `type << 8 | entityId << 16`, то есть оставляет младший байт нулевым. Это не совпадает с гипотезой zzdocs о младшем байте 0xFF. Само свойство `UnknownValidation` в zzio показывает, что байт выделен, но не доказывает его семантику.
+
+Связи:
+- Fairy.Name и Fairy.Info → Text UID;
+- Spell.Name и Spell.Info → Text UID;
+- Item.Name и Item.Info → Text UID;
+- NPC.Name → Text UID;
+- Dialog.Npc → NPC UID/ID (интерпретация в zzio как integer).
+
+## 9. Используемые исходники zzio
+
+Зафиксированный commit: `16a1aa90e818e8b568727f7480d5835c22b5ad35`.
+
+- `zzio/db/Module.cs` — ModuleType.
+- `zzio/db/IndexTable.cs` — индекс столбцов.
+- `zzio/db/Table.cs`, `Row.cs`, `Cell.cs` — бинарные таблицы.
+- `zzio/db/FairyRow.cs`, `SpellRow.cs`, `ItemRow.cs`, `NpcRow.cs`, `TextRow.cs`, `DialogRow.cs` — типизированные представления.
+- `zzio/db/MappedDB.cs` — связывание модулей и получение строк.
+- `zzio/primitives/CardId.cs` — структура общего ID.
+- `zzio_cli/converters/toCSV.cs` — CSV-заголовки и порядок полей.
+
+## 10. Практический порядок анализа оригинала
+
+1. Сначала получить оригинальные `_fb0x00.fbs`–`_fb0x06.fbs` и их SHA-256.
+2. Разобрать индекс и строки без предположения, что ColumnIndex всегда корректен.
+3. Сохранить raw cell type, column index, размер и исходные байты каждой ячейки.
+4. Сопоставить типизированные модели zzio с фактическими позициями столбцов.
+5. Особое внимание уделить расхождениям Fairy 23–26, FairyLevelData bit order, Spell Mana=4/5, Dialog.Npc и CardId low byte.
+6. Только после этого составлять проверенную схему оригинальных таблиц в `docs/reverse-engineering/data-structures/` или `file-formats/`.
