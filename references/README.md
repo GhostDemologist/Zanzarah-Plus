@@ -11,13 +11,14 @@
 - [Script language](script-language.md) — форматы инструкций, контексты исполнения и архитектура.
 - [Script command catalog](script-command-catalog.md) — полная таблица opcode, аргументов и остановки исполнения, семантика основных команд и расхождения источников.
 - [Random Fairy Selection](random-fairy-selection.md) — группы диких фей, диапазоны уровней, колоды и выбор заклинаний.
-- [Spell Damage](spell-damage.md) — формула zzdocs, поведенческие индексы FBS и разделение подтверждённого BaseDamage от неподтверждённой итоговой формулы.
+- [Spell Damage](spell-damage.md) — формула zzdocs, теперь подтверждённая по оригинальному EXE; открытые вопросы по effect IDs и anti-pirate механизму.
 - [Trigger behaviors](trigger-behaviors.md) — бинарная структура Trigger, enum типов и параметры.
 - [Savegame: структура сохранения](savegame-format.md) — модель сохранения в zzio, ZZVersion, инвентарные записи и открытые вопросы.
 - [zzdocs Internal](zzdocs-internal.md) — карта всего раздела Internal и ссылки на подробные тематические документы.
 
 - [Строковые таблицы команд оригинального EXE](../docs/reverse-engineering/exe-analysis/script-command-name-table.md) — найденные имена команд, code references и хеши пяти проверенных EXE.
 - [Преобразование Spell.Mana / Spell.Damage в оригинальном EXE](../docs/reverse-engineering/exe-analysis/spell-data-mapping.md) — подтверждённые таблицы значений для FBS columns 7 и 12.
+- [Формула урона заклинаний в оригинальном EXE](../docs/reverse-engineering/exe-analysis/spell-damage-formula.md) — подтверждённая формула, классовая матрица и открытые внутренние effect IDs.
 
 ## Правила происхождения и достоверности
 
