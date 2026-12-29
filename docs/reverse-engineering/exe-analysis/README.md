@@ -5,7 +5,8 @@
 ## Документы
 
 - [Идентификация исследуемых EXE](executable-samples.md) — SHA-256 и назначение полученных образцов.
-- [Строковая таблица скриптовых команд](script-command-name-table.md) — ASCII-имена команд в оригинальном EXE, точные offsets и сопоставление с zzdocs/zzio; cross-reference анализ ещё не выполнен.
+- [Строковые таблицы скриптовых команд](script-command-name-table.md) — ASCII-имена команд, первичные code references и сопоставление с zzdocs/zzio; полная opcode-диспетчеризация ещё не восстановлена.
+- [Преобразование FBS Spell.Mana и Spell.Damage](spell-data-mapping.md) — подтверждённые функции чтения столбцов 7/12 и таблицы значений в оригинальном EXE.
 - [Анализ небольших исправлений в clear candidate](clear-candidate-analysis.md) — полная карта четырёх малых модулей в `clear.exe`: сворачивание, значение Spell Damage 3, XP60 и номер заклинания для технических стихий.
 - [Сравнение оригинала и itemfx candidate](original-vs-itemfx-candidate.md) — PE-структура и бинарные диапазоны, отличающиеся между двумя образцами.
 - [Первичный анализ секции .itemfx](itemfx-section-analysis.md) — дизассемблирование трёх участков кода и найденные ссылки из `.text`.
