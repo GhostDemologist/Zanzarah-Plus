@@ -213,8 +213,8 @@ FinalF = SpellF * 0.95 * LevelF + SpellF * 0.05
 - Level-like field умножается на 1/60.
 - Charge-like ratio нормализуется через 100 и 0.01, с верхним ограничением 100%.
 - ClassF выбирается из 14×14 float matrix по Spell.PriceA и Fairy.Class0.
-- В формуле перемножаются два support effect values, default 1.0.
-- Есть отдельный critical chance branch; при его срабатывании два effect values перемножаются как CritF.
+- В формуле перемножаются два Support Behavior values (Type IDs 5 и 1), default 1.0.
+- Есть отдельный critical chance branch; при его срабатывании два Support Behavior values (Type IDs 7 и 8) перемножаются как CritF, а Type ID 6 участвует в critical chance path.
 - SpellF умножается на -1.
 - FinalF использует коэффициенты 0.95 и 0.05.
 - FinalF умножается на BaseDmg и поступает в боевой путь.
