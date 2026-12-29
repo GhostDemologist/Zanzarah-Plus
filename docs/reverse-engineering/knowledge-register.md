@@ -152,7 +152,7 @@
 
 - **Статус:** подтверждено разбором raw-ресурсов в `research-temp/fbs/`; семантика отдельных полей и работа reader оригинального EXE остаются частично открытыми.
 - **Основной документ:** [fbs-original-resource-audit.md](../../references/fbs-original-resource-audit.md).
-- **Производная FBS01:** [`research-temp/tables/fb0x001_fairies_raw_cells.csv`](../../research-temp/tables/fb0x001_fairies_raw_cells.csv) — 2 133 ячейки с row UID, row position, raw ColumnIndex, type, decoded value и исходными байтами значения.
+- **Производная FBS01:** [`research-temp/tables/fb0x001_fairies_raw_cells.csv`](../../research-temp/tables/fb0x001_fairies_raw_cells.csv) — 2 133 ячейки с row UID, row position, raw ColumnIndex, type, decoded value и исходными байтами; [`fairy_xp_coefficient_map.csv`](../../research-temp/tables/fairy_xp_coefficient_map.csv) — компактный crosswalk 79 фей, CardId.EntityId и коэффициента.
 - **Производная FBS06:** [`research-temp/tables/fb0x006_dialogs.csv`](../../research-temp/tables/fb0x006_dialogs.csv) — 1 140 диалоговых строк с UID, NPC reference, текстом и флагом сопоставления с FBS05; строки декодированы по Latin1, как в `zzio/utils/BinaryIOExtension.cs`.
 - **Формат:** все шесть data-файлов структурно разобраны по модели `zzio/db/Cell.cs`, `Row.cs` и `IndexTable.cs` до EOF. Счётчики строк: FBS01 79, FBS02 943, FBS03 120, FBS04 74, FBS05 211, FBS06 1140. `_fb0x00.fbs` содержит 51 имя столбца; все значения `columnNumbers` равны `0xCCCCCCCC`.
 - **Важное правило декодирования:** row position и raw ColumnIndex — разные вещи. В нескольких модулях ColumnIndex имеет значение 19 (`unknown`) или расходится с ожидаемым именем, хотя позиционный массив стабилен. Сохранять оба значения.
