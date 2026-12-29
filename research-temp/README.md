@@ -22,3 +22,23 @@ Preserve original filenames and byte contents. Do not edit source FBS files in p
 ## Cleanup
 
 After a research task is complete, move durable findings into the appropriate `docs/` or `references/` document. Record the source filename and SHA-256 for important findings, plus any decoding steps needed to reproduce them. Then remove no-longer-needed temporary samples from this directory.
+
+## Exporting XLSX tables for analysis
+
+A helper script is available at `tools/export_research_xlsx.py`. It exports every worksheet from the workbooks in `research-temp/tables/` into separate UTF-8 CSV files under `research-temp/tables/csv/`. It also writes a `manifest.json` per workbook with the source SHA-256 and worksheet metadata. Original XLSX files are not modified.
+
+On Windows, open a terminal in the repository folder and run:
+
+```powershell
+py -m pip install openpyxl
+py tools/export_research_xlsx.py
+```
+
+By default, formulas are exported as formula expressions. To export cached formula results instead, run:
+
+```powershell
+py tools/export_research_xlsx.py --data-only
+```
+
+CSV does not preserve Excel formatting, column widths, images, or the visual layout of merged cells. The manifest records merged ranges and other structural metadata. Keep the XLSX originals as the authoritative copy of the prior workbook annotations.
+
