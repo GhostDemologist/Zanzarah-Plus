@@ -112,7 +112,7 @@ Damage = FinalF * BaseDmg
 
 ### 5.1 Оригинальный диспетчер
 
-**Источник:** [modify-wizform-effects.md](../../../modifications/items/modify-wizform-effects.md).  
+**Источник:** [modify-wizform-effects.md](../../modifications/items/modify-wizform-effects.md).  
 **Образец:** оригинальный `zanthp.exe`, SHA-256 из заголовка.
 
 | VA | Операция | Ограничения |
