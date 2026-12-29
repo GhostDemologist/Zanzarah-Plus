@@ -135,7 +135,7 @@ On-disk type codes, встречающиеся в этих файлах:
 - position 1: Integer — значение NPC;
 - position 2: String — Voice.
 
-Все 1 140 Voice-строк пустые (пустая zstring). Создана производная таблица `research-temp/tables/fb0x006_dialogs.csv`; она сохраняет UID и NPC reference как 8-значные hex-значения, прочитанные little-endian, текст в декодировке Latin1 по zzio и флаг совпадения с UID FBS05. Значения NPC сопоставлены с UID строк FBS05:
+Все 1 140 Voice-строк пустые (пустая zstring). Создана производная таблица `research-temp/tables/fb0x006_dialogs.csv`; она сохраняет UID и NPC reference как 8-значные hex-значения, прочитанные little-endian, имя NPC из FBS05 для совпавших ссылок, текст в декодировке Latin1 по zzio и флаг совпадения с UID FBS05. Значения NPC сопоставлены с UID строк FBS05:
 - 1 052 из 1 140 записей указывают на UID, существующий в FBS05;
 - 88 записей содержат 24 различных значения, которые не найдены среди 211 UID FBS05.
 
