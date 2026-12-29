@@ -14,7 +14,11 @@ zzio — независимый проект реимплементации Zanz
 ## Зафиксированный срез исходников
 
 Первые локальные конспекты подготовлены по commit 16a1aa90e818e8b568727f7480d5835c22b5ad35 (2026-12-29):
-- [FBS: формат таблиц](fbs-format.md) — zzio/db/IndexTable.cs, Table.cs, Row.cs, Cell.cs, Module.cs; конвертеры zzio_cli/converters/toJSON.cs и toCSV.cs; zzio_dbsqlite/DBSqliteCLI.cs; тесты zzio.tests/zzio/db/TestCell.cs и TestRow.cs.
+- [FBS: формат бинарных таблиц](fbs-format.md) и [схемы модулей](fbs-schema.md) — zzio/db/IndexTable.cs, Table.cs, Row.cs, Cell.cs, Module.cs, FairyRow.cs, SpellRow.cs, ItemRow.cs, NpcRow.cs, TextRow.cs, DialogRow.cs, CardId.cs.
+- [Script language](script-language.md) — zzio/script/RawInstruction.cs, zzre/game/systems/BaseScript.cs, NPCScript.Execute.cs, DialogScript.Execute.cs, DialogScript.GetScriptSource.cs.
+- [Random Fairy Selection](random-fairy-selection.md) — zzre/game/StdFairyId.cs, StdSpellId.cs, NPCScript.cs.
+- [Trigger behaviors](trigger-behaviors.md) — zzio/scn/Trigger.cs и TriggerType.cs.
+- [Spell Damage](spell-damage.md) — SpellRow/FairyRow поля и проверка отсутствия найденной формулы в изученном срезе zzio.
 - [Savegame: структура сохранения](savegame-format.md) — zzio/Savegame.cs, ZZVersion.cs и InventoryCard.cs.
 
 ## Ограничения
@@ -26,6 +30,8 @@ zzio — независимый проект реимплементации Zanz
 - При обнаружении различий между чтением и записью, документацией и кодом, или между версиями исходников, расхождения нужно документировать отдельно.
 
 ## Реестр использованных фрагментов
+
+Подробные тематические разборы содержат точные имена полей, методов и открытые расхождения; таблица ниже служит кратким указателем.
 
 | Вопрос | Файл / класс / метод | Commit | Что непосредственно найдено в zzio | Гипотеза об оригинале | Независимая проверка |
 |---|---|---|---|---|---|
