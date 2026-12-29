@@ -20,6 +20,21 @@ This directory contains temporary original game resources and readable derivativ
 
 Preserve original filenames and byte contents. Do not edit source FBS files in place. If a TOML or workbook is corrected, record what was changed and why; do not silently present a correction as original source data.
 
+
+## Current FBS coverage
+
+The seven raw FBS files are retained unchanged in `fbs/`. Their current row counts and binary parsing results are documented in [`references/fbs-original-resource-audit.md`](../references/fbs-original-resource-audit.md).
+
+Readable derivatives currently present:
+- FBS01: `tables/fbx0s01.csv` is an expanded annotation table, not a normalized raw export. Its 79 fairy records have been cross-matched to the raw FBS01 Mesh/model and the level-group/coefficient field.
+- FBS02: `tables/fb0x002_rasshifrovka.csv`.
+- FBS03: `tables/fb0x003_rasshifrovka.csv`.
+- FBS04: `tables/fb0x004_rasshifrovka.csv`.
+- FBS05: `tables/fb0x05.csv` plus 211 TOML records in `scripts/`.
+- FBS06: raw binary only; a decoded CSV export has not yet been created.
+
+The raw FBS audit distinguishes row-cell position from the stored ColumnIndex. Preserve both in any future export. Do not infer a field's meaning from ColumnIndex alone.
+
 ## Cleanup
 
 After a research task is complete, move durable findings into the appropriate `docs/` or `references/` document. Record the source filename and SHA-256 for important findings, plus any decoding steps needed to reproduce them. Then remove no-longer-needed temporary samples from this directory.
