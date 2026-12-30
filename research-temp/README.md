@@ -1,6 +1,6 @@
 # Temporary research resources
 
-This directory contains temporary original game resources and readable derivatives used during reverse-engineering. It is a working area, not a permanent project dependency. Samples may be removed after the relevant findings have been extracted and documented.
+This directory is a temporary research area, not a permanent project dependency. It currently contains original game resources and derivatives that may reproduce game data or script content. The project owner has stated that original FBS resources should eventually be removed from GitHub; decoded material may remain only to the extent that it does not amount to retaining game content. No deletion should be performed until the per-file retention review is complete and recorded.
 
 ## Layout
 
@@ -13,12 +13,25 @@ This directory contains temporary original game resources and readable derivativ
 
 ## Source priority and handling
 
-1. Original binary FBS samples are the primary data source.
-2. TOML files are human-readable decoded representations. Their mapping back to the FBS row, field, and script slot must be checked where relevant.
-3. XLSX workbooks are prior analysis/annotations. They may contain incomplete, outdated, or inaccurate interpretations; verify claims against the FBS bytes, TOML, and original EXE where appropriate.
+1. Original binary FBS samples are primary research inputs, but are temporary and scheduled for removal from GitHub after the review described below.
+2. TOML files are human-readable decoded representations. Because they can reproduce NPC script content, do not automatically classify them as safe merely because they are text files.
+3. CSV/XLSX files vary: some contain row-level game data, dialogue text, or extracted strings; others may be neutral aggregate/crosswalk data or annotations. Classify each file by its actual contents, not by extension.
 4. External references such as zzdocs and zzio are comparison material, not proof of identical original-game behavior.
 
-Preserve original filenames and byte contents. Do not edit source FBS files in place. If a TOML or workbook is corrected, record what was changed and why; do not silently present a correction as original source data.
+Do not edit source FBS files in place. If a TOML or workbook is corrected, record what was changed and why; do not silently present a correction as original source data.
+
+## Retention review (2026-12-30)
+
+A repository-tree inventory found 236 files under this directory: 7 original FBS files, 211 TOML script representations, and 17 CSV/XLSX research tables, plus this README. This is a path/count inventory, not yet a full content-level retention classification.
+
+| Group | Current treatment | Reason / next action |
+|---|---|---|
+| `fbs/*.fbs` (7) | Remove in a separate cleanup commit after preserving permitted hashes/metadata and checking documentation dependencies | Original game resources; owner explicitly requested eventual removal |
+| `scripts/**/*.toml` (211) | Pending per-file review; default to removal unless a file can be reduced to neutral structural information without reproducing script content | Decoded NPC/shared/trigger scripts may still reproduce game content |
+| `tables/*` (17) | Pending per-file review | CSV/XLSX may contain extracted text, row-level data, or annotations; extension alone does not determine retention |
+| `README.md` | Retain | Neutral inventory and handling policy |
+
+Do not delete files as part of this inventory update. Before cleanup, record each file's path, size, Git blob SHA, content category, documentation references, and decision (`remove`, `retain as neutral methodology/aggregate`, or `replace with a sanitized aggregate`). Preserve only information the owner has approved. If a derivative's status is genuinely unclear, ask before retaining it. After removal, update links and counts and make a dedicated commit listing all deleted paths.
 
 
 ## Current FBS coverage
