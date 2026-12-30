@@ -219,6 +219,25 @@ zzio DialogScript.Inventory.IfPlayerHasSpecials реализует все чет
 Параметры: UID Dialog row и silent flag. Текст выводится постепенно в letterbox; silent flag влияет на мигающий индикатор после вывода и воспроизведение voice sample. Внешняя страница предполагает, что Voice может браться из Dialog.Voice, но поле в оригинальной базе не используется; альтернативно к имени модели добавляется случайный суффикс 1–3 для выбора звука.
 
 
+
+### setTalkLabels — режим диалога (zzio)
+
+Источник: `zzre/game/systems/dialog/DialogScript.cs`, enum `DialogScript.TalkMode` и метод `SetTalkLabels` (commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`).
+
+| Третий аргумент | Enum zzio | Действие в zzio |
+|---:|---|---|
+| 0 | Exit | устанавливает `DialogTalkLabels.Exit` |
+| 1 | YesNo | устанавливает пару меток `labelYes` / `labelNo` |
+| 2 | Continue | устанавливает `DialogTalkLabels.Continue` |
+
+Это объясняет частые TOML-шаблоны:
+- `setTalkLabels.-1.-1.0` — Exit mode;
+- `setTalkLabels.10.11.1` — YesNo mode с метками 10 и 11;
+- `setTalkLabels.-1.-1.2` — Continue mode.
+
+Таблица описывает именно enum и поведение zzio. Она согласуется с наблюдаемым употреблением TOML, но не является отдельным подтверждением оригинального EXE. Значения первых двух аргументов имеют смысл для YesNo; в режимах Exit/Continue в TOML часто передаётся `-1`.
+
+
 ### TOML-представление say, talk и choice
 
 Каталог zzdocs описывает `say` как команду с UID строки Dialog из FBS06 и silent flag; строка общей таблицы также задаёт для `choice` UID текста, а для `talk` — UID и дополнительный аргумент. Однако в декодированном TOML-корпусе непосредственно наблюдаются другие формы:
