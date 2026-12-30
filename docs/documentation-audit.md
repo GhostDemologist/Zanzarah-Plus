@@ -1689,3 +1689,17 @@ The previously open question remains open. GitHub code search for the command sp
 - В TOML видны последовательные conditional blocks, но полное исследование вложенных условий не заявляется.
 
 Изменение не расширяет ревизию: оно уточняет границы доказательности текущего описания языка.
+
+
+## 10.52. Примеры использования команд по script slots
+
+**Дата:** 2026-12-30
+
+В `references/script-language.md` добавлена выборочная таблица содержимого `InitScript`, `UpdateScript`, `TriggerScript`, `DefeatedScript` и `VictoriousScript`. Она основана на конкретных TOML-примерах и показывает типичные, но не исключительные группы команд:
+- Init: настройка типа/модели NPC, deck/fairy/spell, collision и скорости;
+- Update: циклы, idle/lookAtPlayer, waypoint/movement, проверки proximity/trigger;
+- Trigger: диалоги, меню, условия, камеры, бой, карты, триггеры и смена database row;
+- Defeated: диалог, эффекты, награды, waypoint и удаление;
+- Victorious: в проверенных примерах `killPlayer`.
+
+Отдельно оговорено, что наличие команды в конкретном slot не устанавливает её исключительный контекст или полный список допустимых контекстов.
