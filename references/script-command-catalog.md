@@ -308,3 +308,14 @@ zzdocs перечисляет встроенные scripts:
 | moveSystem (:) | да | Pause | совпадает |
 
 Не считать zzio authoritative для оригинала: это сравнение двух внешних описаний. Если оригинальный EXE ведёт себя иначе, в первую очередь проверять различие implementation 1/2/3 и контекст вызова.
+
+
+## 6.1. Имена команд: приоритет оригинального EXE
+
+Предыдущая таблица сохраняет имена и opcode, опубликованные zzdocs. Она является внешним справочником, а не авторитетным источником написания имён оригинальной игры.
+
+В загруженном оригинальном `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) обнаружена null-terminated ASCII-таблица/последовательность имён команд около FO `0x1C4A00`. Среди строк есть `beginIf_globalHasValue`, `beginIf_playerHasCards`, `beginIf_playerHasSpecials`, `beginIf_triggerIsActive`, `beginIf_triggerIsEnabled`, `beginIf_isWizform`, `beginIf_closeToWaypoint`, `beginIf_numberOfNpcsIs`, `beginIf_playerIsClose`, `beginIf_npcModifierHasValue`, `goToRandomLabel`, `fightInArena`, `removeNPC`, `removeBehaviour`, `trading_Currency`, `trading_Wizform`, `trading_Spell`, `trading_Item`, `deployAtTrigger` и `removeWizFormsFromPool`.
+
+Поэтому имена в основной таблице следует считать именами zzdocs, пока они не сверены с EXE. Подробное сопоставление и правило приоритета приведены в [описании языка скриптов](script-language.md#имена-команд-в-оригинальном-exe).
+
+Важно: наличие ASCII-строки в EXE доказывает наличие этой строки в бинарном файле, но не доказывает достижимость команды, её opcode или runtime-семантику. Строки `NOP` и `doNotUseThisCommand!` в той же области дополнительно показывают, что нельзя считать каждую найденную строку обычной рабочей командой.
