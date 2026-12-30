@@ -80,7 +80,9 @@
 
 ## Архив предреорганизационной версии
 
-docs/archive/pre-restructure-2026-12-30/reverse-engineering/exe-analysis/ содержит побайтно идентичные копии всех файлов, которые находились в docs/reverse-engineering/exe-analysis/ до первого прохода реорганизации.\n\ndocs/archive/pre-restructure-2026-12-30/reverse-engineering/game-mechanics/ содержит побайтно идентичные копии двух исходных документов из game-mechanics перед вторым проходом. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
+docs/archive/pre-restructure-2026-12-30/reverse-engineering/exe-analysis/ содержит побайтно идентичные копии всех файлов, которые находились в docs/reverse-engineering/exe-analysis/ до первого прохода реорганизации.
+
+docs/archive/pre-restructure-2026-12-30/reverse-engineering/game-mechanics/ содержит побайтно идентичные копии двух исходных документов из game-mechanics перед вторым проходом. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
 
 - BACKUP-MANIFEST.md содержит исходные пути и Git blob SHA.
 - Архив нужен для восстановления исходного текста и сравнения изменений.
