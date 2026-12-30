@@ -4,7 +4,7 @@
 
 ## Разделы
 
-- `exe-analysis/` — дампы и исследовательские журналы статического/динамического анализа EXE. Текущий материал: [BookFix — журнал анализа секции .zbook](exe-analysis/bookfix-section-analysis.md).
+- `exe-analysis/` — исследовательские журналы и диагностические материалы анализа EXE. Материалы: [BookFix — журнал анализа секции .zbook](exe-analysis/bookfix-section-analysis.md), [SMALL_ENEMY_ICONS — журнал исследования](exe-analysis/small-enemy-icons-investigation-log.md).
 - `launcher/` — запуск и диагностика Launcher.
 - `experiments/` — отдельные экспериментальные запуски и проверки.
 
