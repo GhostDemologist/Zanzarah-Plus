@@ -34,6 +34,8 @@
 | docs/reverse-engineering/ | Исследование оригинальной игры: EXE, механики, структуры и ресурсы. |
 | docs/reverse-engineering/knowledge-register.md | Краткий реестр утверждений, доказательств, гипотез и открытых вопросов со ссылками на основные отчёты. |
 | docs/reverse-engineering/script-corpus-analysis.md | Навигация по отдельным материалам исследования корпуса скриптов. |
+| docs/reverse-engineering/fbs-original-resource-audit.md | Непосредственный аудит raw FBS-ресурсов проекта. |
+| docs/reverse-engineering/fbs-cross-resource-map.md | Исследование межресурсных ссылок и crosswalk FBS. |
 | docs/reverse-engineering/script-corpus-inventory.md | Инвентаризация 211 TOML-записей и межресурсные UID-сопоставления. |
 | docs/reverse-engineering/script-patterns.md | Наблюдаемые структуры сценариев, синтаксис и границы сопоставления с zzio. |
 | docs/reverse-engineering/script-command-observations.md | Проектные примеры и пользовательские уточнения по отдельным командам. |
@@ -70,7 +72,7 @@
 |---|---|
 | references/README.md | Навигация и правила происхождения внешних сведений. |
 | references/zzio.md, references/zzdocs.md, references/zzdocs-internal.md | Описание источников и указатели на их материалы. |
-| references/fbs-*.md | Внешняя модель FBS, схемы и результаты чтения исходных игровых ресурсов; отдельно отмечать, что подтверждено raw-файлами, а что основано на zzio/zzdocs. |
+| references/fbs-format.md, references/fbs-schema.md | Внешнее описание формата и схем FBS по zzdocs/zzio. Проверку реальных ресурсов проекта хранить в docs/reverse-engineering/. |
 | references/script-*.md | Внешнее описание языка и команд скриптов, с явным разделением от анализа opcode оригинального EXE. |
 | references/random-fairy-selection.md, references/spell-damage.md, references/trigger-behaviors.md, references/savegame-format.md | Тематические внешние референсы; гипотезы об оригинале требуют независимой проверки. |
 

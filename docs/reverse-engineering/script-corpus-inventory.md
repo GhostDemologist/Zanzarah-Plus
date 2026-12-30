@@ -4,7 +4,7 @@
 
 **Граница доказательств:** данные ниже описывают конкретные исходные ресурсы и их производные представления. Они не доказывают побайтную обратимость декодирования или семантику интерпретатора оригинального EXE.
 
-**Связанные материалы:** [исследование шаблонов скриптов](script-patterns.md), [FBS schema](../../references/fbs-schema.md), [аудит исходных FBS](../../references/fbs-original-resource-audit.md), [реестр знаний](knowledge-register.md).
+**Связанные материалы:** [исследование шаблонов скриптов](script-patterns.md), [FBS schema](../../references/fbs-schema.md), [аудит исходных FBS](fbs-original-resource-audit.md), [реестр знаний](knowledge-register.md).
 
 ## 1. Связь FBS05 и TOML
 
