@@ -1381,9 +1381,9 @@ SHA-256: `1e90cb72ab83c88c74bf348d8c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
 ### 28.1 Источники и границы доказательства
 
 Сопоставлены:
-- raw FBS01 `research-temp/fbs/_fb0x01.fbs`, аудит в `references/fbs-original-resource-audit.md`;
+- исследованный raw FBS01 (временный ресурс `research-temp/fbs/_fb0x01.fbs`, запланированный к удалению); структурные результаты сохранены в `references/fbs-original-resource-audit.md`;
 - позиционная схема FBS01 в `references/fbs-schema.md`;
-- производная таблица `research-temp/tables/fairy_xp_coefficient_map.csv`;
+- временный производный crosswalk `research-temp/tables/fairy_xp_coefficient_map.csv` (классифицирован на удаление; используемые агрегированные выводы сохранены в документации);
 - внешний референс `zzio/primitives/CardId.cs` и `zzio/db/FairyRow.cs`, commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`;
 - ранее проверенные участки оригинального EXE: `0x4CF9E0`, `0x438B66`, `0x498F81`, `0x481525`, draw path `0x4CBE39–0x4CBEF1`.
 
