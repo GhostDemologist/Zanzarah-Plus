@@ -32,7 +32,7 @@
 - [ItemFix + Enemy XP prototype](itemfx-enemyxp-prototype-analysis.md) — уникальная новая функция прототипа и гипотеза о послебоевом EXP.
 - [Resurrection candidate](resurrection-candidate-analysis.md) — предварительный вызов ID 16 и HP-wrapper для выбранных эффектов.
 - [XP60 candidate](xp60-fix-candidate-analysis.md) — двухчастный патч ограничения уровня.
-- [Патч фиксированного разрешения в ItemFix candidate](resolution-patch-in-itemfx-candidate.md) — обнаруженные изменения графического режима в конкретном образце.
+- [Историческая правка фиксированного разрешения в ItemFix candidate](resolution-patch-in-itemfx-candidate.md) — промежуточные изменения конкретного EXE-образца; не спецификация полноценного механизма разрешения или будущей реализации Launcher.
 
 ### Отчёты, зарегистрированные отдельно
 
