@@ -1872,3 +1872,8 @@ The previously open question remains open. GitHub code search for the command sp
 ## 10.68. Обновление ссылок на FBS-аудит в документе уровней и EXP
 
 Две ссылки в `level-xp-and-fairy-roster.md` обновлены после перемещения raw-аудита FBS из `references/` в `docs/reverse-engineering/`. Другие ссылки в документе проверены на существование целевых файлов.
+
+
+## 10.70. Исправление последней ссылки на FBS-аудит в схеме
+
+В разделе FBS01 evolution в `references/fbs-schema.md` исправлена ещё одна ссылка на аудит ресурсов, которая сохраняла прежнюю относительную директорию. Текстовый путь в заключительном пункте также уточнён.
