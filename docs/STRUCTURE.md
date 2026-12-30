@@ -57,7 +57,7 @@
 | docs/modifications/registry.md | Текущий каталог изменений, их классов, статусов и ссылок на основные документы. |
 | docs/modifications/catalog-v0.2.md | Историческая версия каталога; не использовать как актуальную спецификацию. |
 | docs/modifications/items/ | Функциональные спецификации изменений предметов; локальный README задаёт границы между требованиями, EXE-исследованиями и тестами. |
-| docs/modifications/graphics/ | Функциональные/исторические описания графических изменений. |
+
 
 ## Внешние источники: references/
 
@@ -75,7 +75,7 @@
 |---|---|
 | logs/README.md | Правила оформления журналов и диагностики. |
 | logs/exe-analysis/ | Пошаговые журналы статического анализа и трассировок EXE, включая BookFix и SMALL_ENEMY_ICONS. |
-| logs/experiments/ | Материалы отдельных экспериментов с условиями и версиями сборок. |
+| logs/experiments/ | Материалы отдельных экспериментов с условиями и версиями сборок; исторический DLL-прототип AspectMode v10 находится в `logs/experiments/aspect-mode-v10/` и не описывает текущую реализацию Launcher. |
 | logs/launcher/ | Диагностика Launcher; не пересматривалась в рамках текущей реорганизации. |
 
 ## Архив предреорганизационной версии
@@ -84,7 +84,7 @@ docs/archive/pre-restructure-2026-12-30/reverse-engineering/exe-analysis/ сод
 
 docs/archive/pre-restructure-2026-12-30/reverse-engineering/game-mechanics/ содержит побайтно идентичные копии двух исходных документов из game-mechanics перед вторым проходом.
 
-docs/archive/pre-restructure-2026-12-30/modifications/items/ содержит побайтно идентичную копию исходной спецификации modifyWizform перед третьим проходом. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
+docs/archive/pre-restructure-2026-12-30/modifications/items/ содержит побайтно идентичную копию исходной спецификации modifyWizform перед третьим проходом. `docs/archive/pre-restructure-2026-12-30/modifications/graphics/` содержит исходную копию документа AspectMode v10 до переноса в журнал исторических экспериментов. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
 
 - BACKUP-MANIFEST.md содержит исходные пути и Git blob SHA.
 - Архив нужен для восстановления исходного текста и сравнения изменений.
@@ -92,4 +92,4 @@ docs/archive/pre-restructure-2026-12-30/modifications/items/ содержит п
 
 ## Порядок дальнейшей ревизии
 
-Папки пересматриваются по одной. Пока не проверенная папка сохраняет существующую структуру; её роль в этой карте является предварительной. В текущем проходе подробно пересмотрены docs/reverse-engineering/exe-analysis/, docs/reverse-engineering/game-mechanics/ и docs/modifications/items/. Остальные разделы пока не пересматривались; Launcher/ и research-temp/ намеренно отложены.
+Папки пересматриваются по одной. Пока не проверенная папка сохраняет существующую структуру; её роль в этой карте является предварительной. В текущем проходе подробно пересмотрены docs/reverse-engineering/exe-analysis/, docs/reverse-engineering/game-mechanics/ и docs/modifications/items/, а материал AspectMode v10 классифицирован как исторический эксперимент и выведен из активных спецификаций. Остальные разделы пока не пересматривались; Launcher/ и research-temp/ намеренно отложены.
