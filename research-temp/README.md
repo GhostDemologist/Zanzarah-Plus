@@ -28,7 +28,7 @@ A repository-tree inventory found 236 files under this directory: 7 original FBS
 |---|---|---|
 | `fbs/*.fbs` (7) | Remove in a separate cleanup commit after preserving permitted hashes/metadata and checking documentation dependencies | Original game resources; owner explicitly requested eventual removal |
 | `scripts/**/*.toml` (211) | Pending per-file review; default to removal unless a file can be reduced to neutral structural information without reproducing script content | Decoded NPC/shared/trigger scripts may still reproduce game content |
-| `tables/*` (17) | Pending per-file review | CSV/XLSX may contain extracted text, row-level data, or annotations; extension alone does not determine retention |
+| `tables/*` (17) | Classified for removal in a later cleanup commit; no files deleted yet | Content review found row-level resource data, extracted strings/dialogue, script payloads or record-level annotations across all tables; see `docs/documentation-audit.md` §10.42 |
 | `README.md` | Retain | Neutral inventory and handling policy |
 
 Do not delete files as part of this inventory update. Before cleanup, record each file's path, size, Git blob SHA, content category, documentation references, and decision (`remove`, `retain as neutral methodology/aggregate`, or `replace with a sanitized aggregate`). Preserve only information the owner has approved. If a derivative's status is genuinely unclear, ask before retaining it. After removal, update links and counts and make a dedicated commit listing all deleted paths.
