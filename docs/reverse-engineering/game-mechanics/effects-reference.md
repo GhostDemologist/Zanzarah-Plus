@@ -95,7 +95,7 @@
 
 ## Связанные материалы
 
-- [Каталог модификаций v0.2](../catalog-v0.2.md)
+- [Каталог модификаций v0.2](../../modifications/catalog-v0.2.md)
 - [Исследование EXE](../../reverse-engineering/exe-analysis/README.md)
 - [Первичный анализ секции .itemfx](../../reverse-engineering/exe-analysis/itemfx-section-analysis.md)
 
