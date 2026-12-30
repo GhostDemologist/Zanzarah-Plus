@@ -84,7 +84,7 @@ docs/archive/pre-restructure-2026-12-30/reverse-engineering/exe-analysis/ сод
 
 docs/archive/pre-restructure-2026-12-30/reverse-engineering/game-mechanics/ содержит побайтно идентичные копии двух исходных документов из game-mechanics перед вторым проходом.
 
-docs/archive/pre-restructure-2026-12-30/modifications/items/ содержит побайтно идентичную копию исходной спецификации modifyWizform перед третьим проходом. `docs/archive/pre-restructure-2026-12-30/modifications/graphics/` содержит исходную копию документа AspectMode v10 до переноса в журнал исторических экспериментов. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
+docs/archive/pre-restructure-2026-12-30/modifications/items/ содержит побайтно идентичную копию исходной спецификации modifyWizform перед третьим проходом. `docs/archive/pre-restructure-2026-12-30/modifications/graphics/` содержит исходную копию документа AspectMode v10 до переноса в журнал исторических экспериментов. `docs/archive/pre-restructure-2026-12-30/references/` содержит побайтно идентичные копии двух справочников языка скриптов до структурной правки. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
 
 - BACKUP-MANIFEST.md содержит исходные пути и Git blob SHA.
 - Архив нужен для восстановления исходного текста и сравнения изменений.
