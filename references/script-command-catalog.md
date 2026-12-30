@@ -9,92 +9,92 @@
 
 Колонка Stops — утверждение zzdocs о приостановке/остановке исполнения. Реальное поведение может зависеть от контекста реализации.
 
-| Char | Max args | Stops | Имя | Примечание |
+| Char | Max args | Stops | Имя в zzdocs/Helco | Вариант имени в EXE | Назначение / примечание Helco |
 |---|---:|---|---|---|
-| ! | 2 | нет | say | UID Dialog + silent flag |
-| C | 1 | нет | setModel | имя AED |
-| " | 2 | нет | choice | target label + UID текста |
-| # | 0 | да | waitForUser | ожидание ввода |
-| $ | 1 | нет | label | номер метки |
-| & | 1 | нет | setCamera | индекс CameraPosition trigger |
-| % | 0 | да | exit | завершение скрипта |
-| ' | 3 | нет | wizform | NPC: deck slot, Fairy ID, level |
-| ( | 3 | нет | spell | NPC: fairy slot, spell slot, Spell ID |
-| 8 | 0 | нет | else | условная ветвь; в zzdocs также отмечено старое обозначение item |
-| ) | 2 | да | changeWaypoint | from waypoint, to waypoint |
-| * | 2 | да | fight | arena scene ID/-1, single/multiple flag |
-| + | 2 | да | lookAtPlayer | duration, rotation mode |
-| , | 1 | нет | changeDatabase | NPC FBS UID; постоянная смена database row |
-| - | 0 | нет | removeNpc | удаление NPC |
-| . | 0 | да | catchWizform | поймать фею |
-| 0 | 0 | да | killPlayer | убить игрока |
-| 5 | 1 | нет | tradingCurrency | UID валютного Item |
-| 2 | 2 | нет | tradingItem | цена, Item UID |
-| 3 | 2 | нет | tradingSpell | цена, Spell UID |
-| 4 | 2 | нет | tradingWizform | цена, Fairy UID |
-| 1 | 3 | нет | givePlayerCards | count, CardType, card ID |
-| B | 3 | нет | setupGambling | count, CardType/3=blank, card ID |
-| 6 | 3 | нет | ifPlayerHasCards | count, CardType, card ID |
-| @ | 2 | нет | ifPlayerHasSpecials | condition type, argument |
-| = | 1 | нет | ifTriggerIsActive | trigger index |
-| 9 | 3 | нет | removePlayerCards | count, CardType, card ID |
-| : | 2 | да | moveSystem | waypoint mode, category |
-| ? | 1 | нет | movementSpeed | скорость = параметр × 0.1 |
-| ; | 2 | нет | modifyWizform | item use: category, value |
-| < | 1 | нет | lockUserInput | mode |
-| > | 3 | нет | modifyTrigger | enable, ID, trigger index |
-| A | 2 | да | playAnimation | animation, second argument |
-| D | 1 | нет | ifIsWizform | Item Use condition |
-| E | 0 | да | startPrelude | NPC prelude |
-| F | 0 | да | npcWizFormEscapes | NPC fairy escapes |
-| G | 1 | нет | dance | unused rhythm minigame |
-| H | 2 | нет | setGlobal | global variable operation |
-| I | 2 | нет | beginIf_global | global variable condition |
-| J | 2 | нет | talk | UID + unused argument in zzio |
-| K | 1 | нет | goto | label ID |
-| L | 2 | нет | gotoRandomLabel | range, start |
-| M | 3 | нет | ask | command exists in zzdocs/EXE string list; no handler in current zzio DialogScript.Execute |
-| N | 3 | нет | chafferWizForms | three UIDs |
-| O | 1 | нет | setNpcType | NPC type |
-| P | 2 | нет | deployNpcAtTrigger | trigger, selector/UID |
-| Q | 1 | да | delay | duration |
-| R | 2 | нет | gotoLabelByRandom | percentage, label |
-| S | 1 | нет | ifCloseToWaypoint | waypoint index |
-| T | 0 | нет | removeWizForms | remove NPC deck |
-| U | 1 | нет | ifNpcModifierHasValue | value |
-| V | 3 | нет | setNpcModifier | scene, trigger, value |
-| W | 3 | нет | defaultWizForm | fairy ID or group, slot/group, level |
-| X | 0 | да | idle | NPC idle state |
-| Y | 1 | нет | ifPlayerIsClose | max distance squared |
-| Z | 2 | нет | ifNumberOfNpcsIs | count, NPC UID |
-| [ | 2 | нет | startEffect | effect type, trigger |
-| \ | 3 | нет | setTalkLabels | yes label, no label, mode |
-| ] | 1 | нет | setCollision | solid flag |
-| ^ | 1 | нет | tradeWizform | ID |
-| _ | 3 | нет | createDynamicItems | item ID, count, trigger |
-| (backtick) | 1 | да | playVideo | video ID |
-| a | 1 | нет | removeNpcAtTrigger | trigger index |
-| b | 0 | нет | revive | в zzio DialogScript заполняет mana игрока |
-| c | 2 | нет | lookAtTrigger | duration, trigger |
-| d | 1 | нет | ifTriggerIsEnabled | trigger index |
-| e | 1 | нет | playSound | sound ID |
-| f | 2 | да | playInArena | arena argument, second unused in zzio |
-| g | 1 | нет | startActorEffect | effect index |
-| h | 0 | нет | endActorEffect | no arguments |
-| i | 1 | да | createSceneObjects | SceneObjectType |
-| j | 1 | нет | evolveWizForm | command in zzdocs; not implemented in current NPC/Dialog handlers |
-| k | 1 | нет | removeBehavior | behavior ID |
-| l | 2 | нет | unlockDoor | door ID, metal door flag |
-| m | 0 | нет | endGame | end game |
-| n | 3 | нет | defaultDeck | group ID, level range; third arg unused in zzio |
-| o | 3 | нет | subGame | type, size, exit label |
-| p | 3 | нет | modifyEffect | zzio treats as no-op |
-| q | 2 | нет | playPlayerAnimation | animation; second arg unused in zzio |
-| s | 1 | нет | playAmyVoice | string argument |
-| r | 3 | нет | createDynamicModel | zzio ignores all three args |
-| t | 2 | нет | deploySound | sound ID, trigger index |
-| u | 1 | нет | givePlayerPresent | zzio ignores argument |
-| 7 | 0 | нет | endIf | structural marker |
+| ! | 2 | нет | say | — | UID Dialog + silent flag |
+| C | 1 | нет | setModel | — | имя AED |
+| " | 2 | нет | choice | — | target label + UID текста |
+| # | 0 | да | waitForUser | — | ожидание ввода |
+| $ | 1 | нет | label | — | номер метки |
+| & | 1 | нет | setCamera | — | индекс CameraPosition trigger |
+| % | 0 | да | exit | — | завершение скрипта |
+| ' | 3 | нет | wizform | — | NPC: deck slot, Fairy ID, level |
+| ( | 3 | нет | spell | — | NPC: fairy slot, spell slot, Spell ID |
+| 8 | 0 | нет | else | — | условная ветвь; в zzdocs также отмечено старое обозначение item |
+| ) | 2 | да | changeWaypoint | — | from waypoint, to waypoint |
+| * | 2 | да | fight | `fightInArena` | arena scene ID/-1, single/multiple flag |
+| + | 2 | да | lookAtPlayer | — | duration, rotation mode |
+| , | 1 | нет | changeDatabase | — | NPC FBS UID; постоянная смена database row |
+| - | 0 | нет | removeNpc | `removeNPC` | удаление NPC |
+| . | 0 | да | catchWizform | — | поймать фею |
+| 0 | 0 | да | killPlayer | — | убить игрока |
+| 5 | 1 | нет | tradingCurrency | `trading_Currency` | UID валютного Item |
+| 2 | 2 | нет | tradingItem | `trading_Item` | цена, Item UID |
+| 3 | 2 | нет | tradingSpell | `trading_Spell` | цена, Spell UID |
+| 4 | 2 | нет | tradingWizform | `trading_Wizform` | цена, Fairy UID |
+| 1 | 3 | нет | givePlayerCards | — | count, CardType, card ID |
+| B | 3 | нет | setupGambling | — | count, CardType/3=blank, card ID |
+| 6 | 3 | нет | ifPlayerHasCards | `beginIf_playerHasCards` | count, CardType, card ID |
+| @ | 2 | нет | ifPlayerHasSpecials | `beginIf_playerHasSpecials` | condition type, argument |
+| = | 1 | нет | ifTriggerIsActive | `beginIf_triggerIsActive` | trigger index |
+| 9 | 3 | нет | removePlayerCards | — | count, CardType, card ID |
+| : | 2 | да | moveSystem | — | waypoint mode, category |
+| ? | 1 | нет | movementSpeed | — | скорость = параметр × 0.1 |
+| ; | 2 | нет | modifyWizform | — | item use: category, value |
+| < | 1 | нет | lockUserInput | — | mode |
+| > | 3 | нет | modifyTrigger | — | enable, ID, trigger index |
+| A | 2 | да | playAnimation | — | animation, second argument |
+| D | 1 | нет | ifIsWizform | `beginIf_isWizform` | Item Use condition |
+| E | 0 | да | startPrelude | — | NPC prelude |
+| F | 0 | да | npcWizFormEscapes | — | NPC fairy escapes |
+| G | 1 | нет | dance | — | unused rhythm minigame |
+| H | 2 | нет | setGlobal | — | global variable operation |
+| I | 2 | нет | beginIf_global | `beginIf_globalHasValue` | global variable condition |
+| J | 2 | нет | talk | — | UID + unused argument in zzio |
+| K | 1 | нет | goto | — | label ID |
+| L | 2 | нет | gotoRandomLabel | `goToRandomLabel` | range, start |
+| M | 3 | нет | ask | — | command exists in zzdocs/EXE string list; no handler in current zzio DialogScript.Execute |
+| N | 3 | нет | chafferWizForms | — | three UIDs |
+| O | 1 | нет | setNpcType | — | NPC type |
+| P | 2 | нет | deployNpcAtTrigger | `deployAtTrigger` | trigger, selector/UID |
+| Q | 1 | да | delay | — | duration |
+| R | 2 | нет | gotoLabelByRandom | — | percentage, label |
+| S | 1 | нет | ifCloseToWaypoint | `beginIf_closeToWaypoint` | waypoint index |
+| T | 0 | нет | removeWizForms | `removeWizFormsFromPool` | remove NPC deck |
+| U | 1 | нет | ifNpcModifierHasValue | `beginIf_npcModifierHasValue` | value |
+| V | 3 | нет | setNpcModifier | — | scene, trigger, value |
+| W | 3 | нет | defaultWizForm | — | fairy ID or group, slot/group, level |
+| X | 0 | да | idle | — | NPC idle state |
+| Y | 1 | нет | ifPlayerIsClose | `beginIf_playerIsClose` | max distance squared |
+| Z | 2 | нет | ifNumberOfNpcsIs | `beginIf_numberOfNpcsIs` | count, NPC UID |
+| [ | 2 | нет | startEffect | — | effect type, trigger |
+| \ | 3 | нет | setTalkLabels | — | yes label, no label, mode |
+| ] | 1 | нет | setCollision | — | solid flag |
+| ^ | 1 | нет | tradeWizform | — | ID |
+| _ | 3 | нет | createDynamicItems | — | item ID, count, trigger |
+| (backtick) | 1 | да | playVideo | — | video ID |
+| a | 1 | нет | removeNpcAtTrigger | — | trigger index |
+| b | 0 | нет | revive | — | в zzio DialogScript заполняет mana игрока |
+| c | 2 | нет | lookAtTrigger | — | duration, trigger |
+| d | 1 | нет | ifTriggerIsEnabled | `beginIf_triggerIsEnabled` | trigger index |
+| e | 1 | нет | playSound | — | sound ID |
+| f | 2 | да | playInArena | — | arena argument, second unused in zzio |
+| g | 1 | нет | startActorEffect | — | effect index |
+| h | 0 | нет | endActorEffect | — | no arguments |
+| i | 1 | да | createSceneObjects | — | SceneObjectType |
+| j | 1 | нет | evolveWizForm | — | command in zzdocs; not implemented in current NPC/Dialog handlers |
+| k | 1 | нет | removeBehavior | `removeBehaviour` | behavior ID |
+| l | 2 | нет | unlockDoor | — | door ID, metal door flag |
+| m | 0 | нет | endGame | — | end game |
+| n | 3 | нет | defaultDeck | — | group ID, level range; third arg unused in zzio |
+| o | 3 | нет | subGame | — | type, size, exit label |
+| p | 3 | нет | modifyEffect | — | zzio treats as no-op |
+| q | 2 | нет | playPlayerAnimation | — | animation; second arg unused in zzio |
+| s | 1 | нет | playAmyVoice | — | string argument |
+| r | 3 | нет | createDynamicModel | — | zzio ignores all three args |
+| t | 2 | нет | deploySound | — | sound ID, trigger index |
+| u | 1 | нет | givePlayerPresent | — | zzio ignores argument |
+| 7 | 0 | нет | endIf | — | structural marker |
 
 ## 2. Конфликт opcode у modifyWizform
 
