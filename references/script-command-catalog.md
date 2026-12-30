@@ -110,7 +110,7 @@
 ## 3. Семантика отдельных команд
 
 ### setNpcType — изменение типа NPC
-Наблюдаемые числовые значения, пользовательские уточнения и сопоставление с `NPCType` в zzio вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#11-setnpctype-и-числовые-типы-npc).
+В zzio команда разбирает единственный аргумент как `components.NPCType`; `NPCScript.SetNPCType` присваивает этот тип сущности NPC. Имена и числовой порядок enum относятся к zzio. Сопоставление значений с наблюдаемыми типами оригинальной игры вынесено в [исследование корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#setnpctype-и-числовые-типы-npc).
 
 ### setupGambling — проектное сопоставление с FBS03
 Сверка аргументов конкретных скриптов торговцев с ID заклинаний FBS03 описана в [исследовании корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#6-проектные-сопоставления-команд-и-ресурсов).
@@ -204,16 +204,16 @@ zzio DialogScript.Inventory.IfPlayerHasSpecials реализует все чет
 Параметры: count, CardType, ID. Для фей: первая фея в deck получает level 9 и стартовое заклинание по классу (Nature→0 Small Quake, Water→10 Small Waves, Stone→30 Small Stone); последующие получают level 3 и один случайный attack spell, выбираемый с использованием random level 3–9. В zzio DialogScript.Inventory.GivePlayerCards реализует ту же схему. Внешняя страница указывает базу игры v1.010.
 
 ### say
-Внешнее описание аргументов — см. zzdocs. Наблюдения об отображении и фактических TOML-примерах вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#12-проектные-наблюдения-по-say-talk-и-choice).
+zzdocs описывает первый аргумент как UID строки Dialog из FBS06, второй — как silent flag. Наблюдаемое поведение второго аргумента в оригинальной игре и inline-текст в TOML вынесены в [проектные наблюдения по командам](../docs/reverse-engineering/script-command-observations.md#проектные-наблюдения-по-say-talk-и-choice).
 
 ### talk — реплика в обычном диалоге
-Внешняя реализация zzio описана в исходном разделе каталога; проектные примеры и пользовательские уточнения вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#12-проектные-наблюдения-по-say-talk-и-choice).
+В `DialogScript.Execute.cs` zzio обработчик `CmdTalk` читает UID первого аргумента, вызывает `Talk` и приостанавливает скрипт; второй аргумент помечен как неиспользуемый. `DialogScript.Talk` передаёт реплику системе диалогов. Проектные примеры вынесены в [наблюдения по командам](../docs/reverse-engineering/script-command-observations.md#проектные-наблюдения-по-say-talk-и-choice).
 
 ### choice — вариант ответа в диалоге
-Внешняя реализация zzio описана в исходном разделе каталога; пример оригинального TOML и его ограничения вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#12-проектные-наблюдения-по-say-talk-и-choice).
+В zzio `CmdChoice` читает целевую метку и UID текста варианта, вызывает `Choice` и продолжает исполнение; `DialogScript.Choice` публикует `DialogAddChoice`. Пример оригинального TOML и его ограничения вынесены в [наблюдения по командам](../docs/reverse-engineering/script-command-observations.md#проектные-наблюдения-по-say-talk-и-choice).
 
 ### setTalkLabels — режим диалога
-Сопоставление enum zzio с пользовательским наблюдением об оригинальном окне диалога вынесено в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#8-settalklabels-и-режимы-диалога).
+В `DialogScript.TalkMode` zzio значения 0, 1 и 2 соответствуют `Exit`, `YesNo` и `Continue`; `SetTalkLabels` записывает выбранный режим и пару меток. Это описание zzio, а не доказательство идентичной семантики оригинала. Пользовательское уточнение о закрытии окна и звуке вынесено в [проектные наблюдения](../docs/reverse-engineering/script-command-observations.md#8-settalklabels-и-режимы-диалога).
 
 ### Естественное завершение скрипта и exit
 
