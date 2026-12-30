@@ -66,7 +66,7 @@
 | W | 3 | нет | defaultWizForm | — | fairy ID or group, slot/group, level |
 | X | 0 | да | idle | — | NPC idle state |
 | Y | 1 | нет | ifPlayerIsClose | `beginIf_playerIsClose` | проверка расстояния до NPC по его радиусу взаимодействия; в zzio аргумент трактуется как max distance squared |
-| Z | 2 | нет | ifNumberOfNpcsIs | `beginIf_numberOfNpcsIs` | count, NPC UID |
+| Z | 2 | нет | ifNumberOfNpcsIs | `beginIf_numberOfNpcsIs` | count, NPC UID; по уточнению пользователя — проверяет количество NPC с указанным ID из FBS05 на текущей локации |
 | [ | 2 | нет | startEffect | — | effect type, trigger |
 | \ | 3 | нет | setTalkLabels | — | yes label, no label, mode |
 | ] | 1 | нет | setCollision | — | solid flag |
