@@ -56,7 +56,7 @@
 | docs/modifications/README.md | Правила классификации bug/feature/mod и требования к функциональным спецификациям. |
 | docs/modifications/registry.md | Текущий каталог изменений, их классов, статусов и ссылок на основные документы. |
 | docs/modifications/catalog-v0.2.md | Историческая версия каталога; не использовать как актуальную спецификацию. |
-| docs/modifications/items/ | Функциональные описания изменений предметов. |
+| docs/modifications/items/ | Функциональные спецификации изменений предметов; локальный README задаёт границы между требованиями, EXE-исследованиями и тестами. |
 | docs/modifications/graphics/ | Функциональные/исторические описания графических изменений. |
 
 ## Внешние источники: references/
@@ -82,7 +82,9 @@
 
 docs/archive/pre-restructure-2026-12-30/reverse-engineering/exe-analysis/ содержит побайтно идентичные копии всех файлов, которые находились в docs/reverse-engineering/exe-analysis/ до первого прохода реорганизации.
 
-docs/archive/pre-restructure-2026-12-30/reverse-engineering/game-mechanics/ содержит побайтно идентичные копии двух исходных документов из game-mechanics перед вторым проходом. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
+docs/archive/pre-restructure-2026-12-30/reverse-engineering/game-mechanics/ содержит побайтно идентичные копии двух исходных документов из game-mechanics перед вторым проходом.
+
+docs/archive/pre-restructure-2026-12-30/modifications/items/ содержит побайтно идентичную копию исходной спецификации modifyWizform перед третьим проходом. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
 
 - BACKUP-MANIFEST.md содержит исходные пути и Git blob SHA.
 - Архив нужен для восстановления исходного текста и сравнения изменений.
@@ -90,4 +92,4 @@ docs/archive/pre-restructure-2026-12-30/reverse-engineering/game-mechanics/ со
 
 ## Порядок дальнейшей ревизии
 
-Папки пересматриваются по одной. Пока не проверенная папка сохраняет существующую структуру; её роль в этой карте является предварительной. В текущем проходе подробно пересмотрены docs/reverse-engineering/exe-analysis/ и docs/reverse-engineering/game-mechanics/. Остальные разделы пока не пересматривались; Launcher/ и research-temp/ намеренно отложены.
+Папки пересматриваются по одной. Пока не проверенная папка сохраняет существующую структуру; её роль в этой карте является предварительной. В текущем проходе подробно пересмотрены docs/reverse-engineering/exe-analysis/, docs/reverse-engineering/game-mechanics/ и docs/modifications/items/. Остальные разделы пока не пересматривались; Launcher/ и research-temp/ намеренно отложены.
