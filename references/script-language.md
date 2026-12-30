@@ -459,6 +459,26 @@ goto.0
 
 Поиск GitHub Code Search по основному репозиторию для точной строки `ifTriggerIsEnabled` не вернул совпадений. Это результат поиска по индексу GitHub, а не исчерпывающий просмотр всех TOML-файлов; поэтому пока нельзя утверждать, что команда отсутствует в TOML-корпусе. Семантика различия «enabled» и «active» в оригинальной игре также остаётся неустановленной. Не следует переносить реализацию `IfTriggerIsActive` из zzio на `ifTriggerIsEnabled` по аналогии.
 
+
+#### `ifPlayerIsClose` в NPC UpdateScript
+
+В `research-temp/scripts/shared/_TradingFaery.toml`, SHA `8c2640c9fdf64688a46968aef0eb278ba5044023`, условие встречается в цикле:
+
+```text
+label.0
+lookAtPlayer.1.0
+ifPlayerIsClose.8
+startPrelude
+endIf
+goto.0
+```
+
+По структуре сценария NPC непрерывно смотрит на игрока; при истинном условии запускает прелюдию диалога, после чего цикл повторяется. Аргумент `.8` зафиксирован как значение из TOML; его игровую шкалу нельзя надёжно определить только по этому примеру.
+
+В `zzre/game/systems/npc/NPCScript.cs`, метод `IfPlayerIsClose`, zzio получает локальные позиции NPC и игрока и проверяет условие `Vector3.DistanceSquared(...) < maxDistSqr`. Следовательно, в этой реимплементации аргумент сравнивается с квадратом расстояния, а не с линейным радиусом; сравнение строгое (`<`). Это описание алгоритма zzio, а не подтверждение идентичной формулы в оригинальном EXE.
+
+В `zzre/game/systems/dialog/DialogScript.cs`, метод `IfPlayerIsClose`, инструкция не реализована: выводится предупреждение и возвращается `false`. Поэтому для данного TOML-примера, находящегося в `UpdateScript`, релевантен NPCScript. Проверка того, встречается ли эта инструкция в диалоговых слотах оригинальных TOML, требует отдельного поиска по корпусу.
+
 #### Уточнение по полному скрипту сундука `npc/cxxx.toml`
 
 Пользователь проверил логику полного `TriggerScript` этого NPC и уточнил следующие моменты:
@@ -647,7 +667,7 @@ zzdocs предполагает четыре контекстные реализ
 | Slot | Наблюдаемые команды/конструкции | Примеры |
 |---|---|---|
 | InitScript | `setNpcType`, `setModel`, `setCollision`, `defaultWizForm`, `defaultDeck`, `wizform`, `spell`, `movementSpeed`, `startActorEffect` | `npc/f00a.toml`, `shared/_ShadowElf.toml`, `shared/_PixieOutdoor.toml` |
-| UpdateScript | `label`, `goto`, `gotoRandomLabel`, `idle`, `lookAtPlayer`, `moveSystem`, `changeWaypoint`, `ifPlayerIsClose`, `ifTriggerIsActive`, `startPrelude` | `npc/cumis_0.toml`, `npc/ns3103.toml`, `shared/_TradingFaery.toml`, `shared/_PixieOutdoor.toml` |
+| UpdateScript | `label`, `goto`, `gotoRandomLabel`, `idle`, `lookAtPlayer`, `moveSystem`, `changeWaypoint`, `ifPlayerIsClose`, `ifTriggerIsActive`, `startPrelude` | `shared/_TradingFaery.toml` (`ifPlayerIsClose`), `npc/nq0001.toml` и `npc/ns3103.toml` (`ifTriggerIsActive`), `shared/_PixieOutdoor.toml` (циклы и движение) |
 | TriggerScript | диалоги/меню, условия, переходы, камеры, анимации, бой, выдача/удаление карт, триггеры и смена database row | `npc/b000.toml`, `npc/nq3003.toml`, `npc/ns9101.toml`, `npc/ng3200.toml` |
 | DefeatedScript | диалог, эффекты, изменение waypoint, выдача наград, удаление фей/NPC | `npc/ns3300.toml`, `shared/_TradingFaery.toml`, `shared/_ShadowElf.toml` |
 | VictoriousScript | в проверенных примерах встречается короткая команда `killPlayer` | `npc/ns3300.toml`, `npc/ns3301.toml` |
