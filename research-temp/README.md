@@ -22,13 +22,13 @@ Do not edit source FBS files in place. If a TOML or workbook is corrected, recor
 
 ## Retention review (2026-12-30)
 
-A repository-tree inventory found 236 files under this directory: 7 original FBS files, 211 TOML script representations, and 17 CSV/XLSX research tables, plus this README. This is a path/count inventory, not yet a full content-level retention classification.
+A repository-tree inventory found 236 files under this directory: 7 original FBS files, 211 TOML script representations, and 15 CSV/XLSX research tables, plus this README. This is a path/count inventory, not yet a full content-level retention classification.
 
 | Group | Current treatment | Reason / next action |
 |---|---|---|
 | `fbs/*.fbs` (7) | Remove in a separate cleanup commit after preserving permitted hashes/metadata and checking documentation dependencies | Original game resources; owner explicitly requested eventual removal |
 | `scripts/**/*.toml` (211) | Retain pending a separate corpus-level content/necessity review; no blanket removal decision | Created specifically as a decoded research corpus to study script organization, slots, instruction/argument forms and execution contexts; see `references/script-language.md` |
-| `tables/*` (17) | Classified for removal in a later cleanup commit; no files deleted yet | Content review found row-level resource data, extracted strings/dialogue, script payloads or record-level annotations across all tables; see `docs/documentation-audit.md` §10.42 |
+| `tables/*` (15 remaining) | Classified for removal in a later cleanup commit | Content review found row-level resource data, extracted strings/dialogue, script payloads or record-level annotations across the remaining tables; see `docs/documentation-audit.md` §10.42. The reconciled `Таблица скриптов.csv/.xlsx` pair was removed on 2026-12-30 after its command-language notes were transferred to `references/script-command-catalog.md`. |
 | `README.md` | Retain | Neutral inventory and handling policy |
 
 Do not delete files as part of this inventory update. Before cleanup, record each file's path, size, Git blob SHA, content category, documentation references, and decision (`remove`, `retain as neutral methodology/aggregate`, or `replace with a sanitized aggregate`). Preserve only information the owner has approved. If a derivative's status is genuinely unclear, ask before retaining it. After removal, update links and counts and make a dedicated commit listing all deleted paths.
@@ -36,7 +36,7 @@ Do not delete files as part of this inventory update. Before cleanup, record eac
 
 ## Historical FBS coverage and retained findings
 
-The seven raw FBS files and their derivatives were present during the research audit. The raw files are scheduled for removal in a separate cleanup commit; all 17 CSV/XLSX tables have been classified for removal. The 211 TOML files are a distinct research corpus, not merely disposable text exports: they were created to derive a working description of the script language and understand how scripts are organized and may execute. The earlier blanket default-to-removal treatment is withdrawn. Keep the corpus pending a separate assessment of content and research value; do not delete it as part of the raw-FBS/table cleanup.
+The seven raw FBS files and their derivatives were present during the research audit. The raw files are scheduled for removal in a separate cleanup commit; all 17 CSV/XLSX tables were classified for removal, and the reconciled `Таблица скриптов.csv/.xlsx` pair has since been deleted. The 211 TOML files are a distinct research corpus, not merely disposable text exports: they were created to derive a working description of the script language and understand how scripts are organized and may execute. The earlier blanket default-to-removal treatment is withdrawn. Keep the corpus pending a separate assessment of content and research value; do not delete it as part of the raw-FBS/table cleanup.
 
 Their aggregate row counts, parsing results, cross-resource findings and limitations are documented in [the FBS original-resource audit](../references/fbs-original-resource-audit.md). The durable documentation preserves the distinction between row-cell position and stored ColumnIndex. Do not infer a field's meaning from ColumnIndex alone.
 
