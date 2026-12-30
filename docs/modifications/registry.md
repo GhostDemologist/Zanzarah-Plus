@@ -52,7 +52,7 @@
 
 | ID / область | Назначение | Основной источник функциональных сведений | Техническое исследование | Подтверждение и ограничения |
 |---|---|---|---|---|
-| Функциональные изменения `modifyWizform` | Диспетчер ID 0–18, обработчики и поля объекта феи | [Функциональная спецификация modifyWizform](items/modify-wizform-effects.md) | [Анализ .itemfx](../reverse-engineering/exe-analysis/itemfx-section-analysis.md); [Resurrection candidate](../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) | Функциональные статусы и открытые вопросы сведены в спецификации; статические адреса и обработчики описаны в EXE-отчётах. Это исследовательская основа, а не отдельная пользовательская модификация. |
+| Функциональные изменения `modifyWizform` | Функциональные статусы, ограничения, открытые вопросы и тесты для изменений эффектов предметов | [Функциональная спецификация modifyWizform](items/modify-wizform-effects.md) | [Анализ .itemfx](../reverse-engineering/exe-analysis/itemfx-section-analysis.md); [Resurrection candidate](../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) | Функциональные статусы и открытые вопросы сведены в спецификации; статические адреса и обработчики описаны в EXE-отчётах. Это исследовательская основа, а не отдельная пользовательская модификация. |
 
 ## 3. Что не следует считать готовыми модулями
 
@@ -85,7 +85,7 @@
 ## 6. Источники и границы
 
 - [Каталог модификаций v0.2](catalog-v0.2.md) — первоначальные описания четырёх игровых модулей, байтовые решения, ограничения и ранние проектные требования.
-- [modifyWizform: эффекты предметов и изменения itemfx](items/modify-wizform-effects.md) — функциональные статусы, ожидаемое поведение и открытые тесты; машинный анализ вынесен в профильные EXE-отчёты.
+- [modifyWizform: функциональные изменения эффектов предметов](items/modify-wizform-effects.md) — функциональные статусы, ожидаемое поведение и открытые тесты; машинный анализ вынесен в профильные EXE-отчёты.
 - [Анализ секции .itemfx](../reverse-engineering/exe-analysis/itemfx-section-analysis.md) — статический анализ itemfx candidate.
 - [Анализ resurrection candidate](../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) — статический анализ отдельного механизма предварительного ID 16 и HP-wrapper.
 - [Анализ XP60 candidate](../reverse-engineering/exe-analysis/xp60-fix-candidate-analysis.md) — две части патча уровня 60.
