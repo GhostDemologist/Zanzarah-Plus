@@ -265,6 +265,23 @@ zzio DialogScript.Inventory.IfPlayerHasSpecials реализует все чет
 
 Форма inline-текста в декодированном TOML — наблюдение корпуса; zzdocs описывает первый аргумент как UID строки Dialog из FBS06. Механизм преобразования UID в текстовое представление TOML здесь не установлен.
 
+### talk — реплика в обычном диалоге
+
+Команда `talk` выводит реплику в системе обычного диалога NPC. В исследуемом `research-temp/scripts/npc/nq0001.toml` (SHA `164f95e40d95e85b30b0525c84c36a5364625369`) после вступительных реплик через `say` сценарий переходит к последовательности `setTalkLabels` и `talk`:
+
+- `setTalkLabels.-1.-1.2` перед несколькими последовательными `talk` задаёт режим Continue; реплики Рафы идут как обычный разговор с ожиданием `waitForUser` между ними.
+- `setTalkLabels.10.11.1` перед вопросом задаёт режим Yes/No с переходами на `label.10` и `label.11`; сам текст вопроса выводится следующей командой `talk`.
+- `setTalkLabels.-1.-1.0` перед заключительной репликой задаёт режим Exit.
+
+Таким образом, команды выполняют разные роли: `talk` передаёт/показывает реплику, а `setTalkLabels` задаёт режим диалога и, для Yes/No, метки переходов. `setTalkLabels` не заменяет вывод текста.
+
+Внешняя реализация zzio:
+- `zzre/game/systems/dialog/DialogScript.Execute.cs`: `CmdTalk` (`J`) читает UID первого аргумента, вызывает `Talk` и возвращает `OpReturn.Pause`; второй аргумент в этом обработчике помечен как неиспользуемый.
+- `zzre/game/systems/dialog/DialogScript.cs`, метод `Talk`, устанавливает `messages.DialogTalk` для сущности диалога.
+- В том же файле `SetTalkLabels` записывает один из режимов `Exit`, `Continue` или `YesNo`.
+
+Это подтверждает разделение обязанностей в zzio и согласуется с формой оригинального TOML. Точная внутренняя реализация оригинального EXE отдельно не проверялась.
+
 ### setTalkLabels — режим диалога (zzio)
 
 Источник: `zzre/game/systems/dialog/DialogScript.cs`, enum `DialogScript.TalkMode` и метод `SetTalkLabels` (commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`).
