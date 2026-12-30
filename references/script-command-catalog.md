@@ -128,7 +128,7 @@
 
 В `zzre/game/systems/npc/NPCScript.Execute.cs` команда разбирает единственный аргумент как `components.NPCType`, а `NPCScript.cs`, метод `SetNPCType`, присваивает полученный тип сущности NPC. Это описание механизма zzio; подтверждение соответствия значений оригинальной игре получено отдельно от пользователя.
 
-### setupGambling — lottery semantics по zzdocs — crosswalk скриптов торговцев с FBS03
+### setupGambling — crosswalk скриптов торговцев с FBS03
 
 По описанию zzdocs команда принимает три аргумента: количество записей, тип карты и ID карты. Внешняя таблица отмечает значение CardType=3 как пустую карту (blank). Для конкретных NPC-скриптов торговцев заклинаниями `ng3200` и `ng3201` установлено дополнительное соответствие: третий аргумент в командах `setupGambling.1.1.N` — Spell ID из FBS03. Все 35 таких аргументов в двух TOML-файлах сопоставлены со значениями поля `ID` таблицы FBS03.
 
@@ -349,7 +349,7 @@ label.1
 
 NPC играет Idle0 во время команды.
 
-### setupGambling
+### setupGambling — lottery semantics по zzdocs
 
 Источник: https://helco.github.io/zzdocs/internal/script%20commands/setupGambling/
 
