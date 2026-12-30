@@ -6,7 +6,7 @@
 
 - `exe-analysis/` — исследовательские журналы и диагностические материалы анализа EXE. Материалы: [BookFix — журнал анализа секции .zbook](exe-analysis/bookfix-section-analysis.md), [SMALL_ENEMY_ICONS — журнал исследования](exe-analysis/small-enemy-icons-investigation-log.md).
 - `launcher/` — запуск и диагностика Launcher.
-- `experiments/` — отдельные экспериментальные запуски и проверки.
+- `experiments/` — отдельные экспериментальные запуски и проверки. В частности, [AspectMode v10](experiments/aspect-mode-v10/README.md) — архивный DLL-прототип с тестом геометрии, не описывающий текущую реализацию Launcher.
 
 ## Сопроводительная информация
 
