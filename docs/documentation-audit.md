@@ -1452,3 +1452,37 @@ research-temp/ содержит README, исходные FBS00–FBS06, извл
 - Полный поиск фактических UID-аргументов `say` по 211 TOML не выполнен; иллюстративный пример из zzdocs не заменяет проверку реальных скриптов.
 - 17 таблиц ещё не классифицированы по содержимому индивидуально. До этой проверки нельзя решать, какие CSV/XLSX можно оставить.
 - Синхронизация статусов других разделов knowledge-register продолжается; данный проход исправил DATA-F-004, но не является заявлением о полном отсутствии устаревших формулировок во всём реестре.
+
+
+## 10.42. Content-level review of research tables and limits of script scan
+
+**Date:** 2026-12-30
+
+### Tables: content classification
+
+The 17 files under research-temp/tables/ were checked against their actual CSV content (including headers and representative data rows), not classified by extension alone. The paired XLSX files are workbook versions of the corresponding tables and are treated as the same content category; they are not presumed safe merely because the format differs.
+
+| File(s) | Observed content | Retention decision |
+|---|---|---|
+| fairy_xp_coefficient_map.csv | 79-row fairy crosswalk with names, meshes, resource UIDs, CardIds and XP coefficients | Remove; row-level game data |
+| fb0x001_fairies_raw_cells.csv | Normalized FBS01 cells, values, names/foreign keys and raw bytes | Remove; detailed resource dump |
+| fb0x002_rasshifrovka.csv/.xlsx | FBS02 records with labels and textual contents, including spell/effect descriptions | Remove; extracted strings and row-level resource data |
+| fb0x003_rasshifrovka.csv/.xlsx | FBS03 spell records, names, descriptions and gameplay parameters | Remove; extracted strings and row-level resource data |
+| fb0x004_rasshifrovka.csv/.xlsx | FBS04 item records, names, descriptions and functional parameters | Remove; extracted strings and row-level resource data |
+| fb0x006_dialogs.csv | 1,140 dialogue records, including actual dialogue text and NPC references | Remove; direct reproduction of game dialogue |
+| fb0x05.csv/.xlsx | FBS05 script records; CSV includes binary/script payloads and descriptive annotations | Remove; script content and associated game data |
+| fbx0s01.csv/.xlsx | Expanded fairy/gameplay annotation with names, model references, attributes and slot/level data | Remove; row-level game data and extracted annotations |
+| Таблица скриптов.csv/.xlsx | Script identifiers, NPC categories, locations and descriptive script summaries | Remove; record-level descriptions of game scripts |
+| Таблица эффектов заклинаний.csv/.xlsx | 97 effect-code entries with interpreted effect descriptions and notes | Remove as a standalone table; retain only independently documented, necessary aggregate conclusions in technical docs |
+
+This review does not authorize deleting files immediately. It establishes the proposed disposition for the later dedicated cleanup commit. No table is currently approved for full retention. The neutral README and technical documentation remain the appropriate place for methodology, aggregate counts and conclusions that do not reproduce the underlying game data.
+
+### say UID scan
+
+The previously open question remains open. GitHub code search for the command spelling did not return indexed matches, which is not evidence that the command is absent. An attempted bulk fetch of all 211 TOML files exceeded the connector's per-execution tool-call limit before a complete scan could be produced. Therefore no claim is made about the presence, absence, or complete set of UID arguments to say. A future pass must use a bounded, reproducible batch strategy (or a local archive/clone) and record scanned paths and exact matches.
+
+### Updated disposition
+
+- All 17 table files are classified for removal in the future cleanup; no table deletion was performed in this pass.
+- The 211 TOML files remain pending individual review, with removal as the default. The say scan is a separate unresolved technical task and must not be conflated with the FBS06 missing-NPC limitation.
+- The seven raw FBS files remain scheduled for a separate cleanup commit.
