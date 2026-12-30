@@ -6,7 +6,7 @@
 > **Уточнение:** отдельная страница zzdocs, обозначающая `modifyWizform` как `:`, содержит явную ошибку; корректный opcode — `;`. `:` относится к `moveSystem`.
 
 ## Сверка с локальной таблицей
-Проектные заметки из XLSX и результаты их сопоставления с внешним каталогом вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#5-сверка-с-локальной-таблицей-команд).
+Проектные заметки из XLSX и результаты их сопоставления с внешним каталогом вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#5-сверка-с-локальной-таблицей-команд).
 
 ## 1. Полная таблица opcode по zzdocs
 
@@ -110,10 +110,10 @@
 ## 3. Семантика отдельных команд
 
 ### setNpcType — изменение типа NPC
-В zzio команда разбирает единственный аргумент как `components.NPCType`; `NPCScript.SetNPCType` присваивает этот тип сущности NPC. Имена и числовой порядок enum относятся к zzio. Сопоставление значений с наблюдаемыми типами оригинальной игры вынесено в [исследование корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#setnpctype-и-числовые-типы-npc).
+В zzio команда разбирает единственный аргумент как `components.NPCType`; `NPCScript.SetNPCType` присваивает этот тип сущности NPC. Имена и числовой порядок enum относятся к zzio. Сопоставление значений с наблюдаемыми типами оригинальной игры вынесено в [исследование корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#11-setnpctype-и-числовые-типы-npc).
 
 ### setupGambling — проектное сопоставление с FBS03
-Сверка аргументов конкретных скриптов торговцев с ID заклинаний FBS03 описана в [исследовании корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#6-проектные-сопоставления-команд-и-ресурсов).
+Сверка аргументов конкретных скриптов торговцев с ID заклинаний FBS03 описана в [исследовании корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#6-проектные-сопоставления-команд-и-ресурсов).
 
 ### modifyWizform — Item Use (implementation 2)
 
@@ -137,7 +137,7 @@
 Сопоставление с оригинальным EXE уже есть в [modify-wizform-effects.md](../docs/modifications/items/modify-wizform-effects.md): там подтверждены диспетчер ID 0–18 и машинные обработчики. ID 3, 4–6, 15 направляются в общий handler; ID 8 вычисляет EXP до следующего уровня; ID 14 изменяет поле [object+0x54]; ID 18 выставляет код результата 3, а не напрямую пишет имя. Для оригинала машинный анализ сильнее внешней таблицы zzdocs.
 
 ### Наблюдаемые формы `modifyWizform` в проектных скриптах
-Примеры вызовов и ограничения их интерпретации вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#6-проектные-сопоставления-команд-и-ресурсов).
+Примеры вызовов и ограничения их интерпретации вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#6-проектные-сопоставления-команд-и-ресурсов).
 
 ### wizform и spell — NPC Init/Update
 
@@ -196,7 +196,7 @@ spell:
 
 zzio DialogScript.Inventory.IfPlayerHasSpecials реализует все четыре случая, включая расходование пяти pixies в condition 0.
 
-Подробные примеры вызовов из TOML-корпуса вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#7-наблюдения-по-ifplayerhasspecials).
+Подробные примеры вызовов из TOML-корпуса вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#7-наблюдения-по-ifplayerhasspecials).
 ### givePlayerCards
 
 Источник: https://helco.github.io/zzdocs/internal/script%20commands/givePlayerCards/
@@ -204,7 +204,7 @@ zzio DialogScript.Inventory.IfPlayerHasSpecials реализует все чет
 Параметры: count, CardType, ID. Для фей: первая фея в deck получает level 9 и стартовое заклинание по классу (Nature→0 Small Quake, Water→10 Small Waves, Stone→30 Small Stone); последующие получают level 3 и один случайный attack spell, выбираемый с использованием random level 3–9. В zzio DialogScript.Inventory.GivePlayerCards реализует ту же схему. Внешняя страница указывает базу игры v1.010.
 
 ### say
-zzdocs описывает первый аргумент как UID строки Dialog из FBS06, второй — как silent flag. Наблюдаемое поведение второго аргумента в оригинальной игре и inline-текст в TOML вынесены в [проектные наблюдения по командам](../docs/reverse-engineering/script-command-observations.md#проектные-наблюдения-по-say-talk-и-choice).
+zzdocs описывает первый аргумент как UID строки Dialog из FBS06, второй — как silent flag. Наблюдаемое поведение второго аргумента в оригинальной игре и inline-текст в TOML вынесены в [проектные наблюдения по командам](../docs/reverse-engineering/script-command-observations.md#12-проектные-наблюдения-по-say-talk-и-choice).
 
 ### talk — реплика в обычном диалоге
 В `DialogScript.Execute.cs` zzio обработчик `CmdTalk` читает UID первого аргумента, вызывает `Talk` и приостанавливает скрипт; второй аргумент помечен как неиспользуемый. `DialogScript.Talk` передаёт реплику системе диалогов. Проектные примеры вынесены в [наблюдения по командам](../docs/reverse-engineering/script-command-observations.md#проектные-наблюдения-по-say-talk-и-choice).
@@ -223,7 +223,7 @@ zzdocs описывает первый аргумент как UID строки 
 
 
 ### TOML-представление `say`, `talk` и `choice`
-Различие между описанием zzdocs и фактической формой декодированного TOML-корпуса рассматривается в [исследовании корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#9-текстовые-команды-в-toml).
+Различие между описанием zzdocs и фактической формой декодированного TOML-корпуса рассматривается в [исследовании корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#9-текстовые-команды-в-toml).
 
 ### lookAtPlayer
 
@@ -268,7 +268,7 @@ NPC играет Idle0 во время команды.
 
 По zzdocs команда разрешена для script system implementations 1 и 3, то есть в контекстах, где есть NPC, относительно которого задаётся ракурс.
 
-Примеры фактического использования режимов в TOML-корпусе вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-corpus-analysis.md#10-примеры-setcamera).
+Примеры фактического использования режимов в TOML-корпусе вынесены в [исследование корпуса скриптов](../docs/reverse-engineering/script-command-observations.md#10-примеры-setcamera).
 Таблица и трактовка числовых режимов приведены по внешней документации Helco/zzdocs. TOML-примеры подтверждают использование отдельных значений в оригинальном скриптовом корпусе, но не являются самостоятельным доказательством внутренней реализации камеры в оригинальном EXE. Названия режимов и их точная геометрия здесь не выводятся из zzio.
 
 ### lookAtPlayer — поворот NPC к игроку
