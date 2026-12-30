@@ -1703,3 +1703,15 @@ The previously open question remains open. GitHub code search for the command sp
 - Victorious: в проверенных примерах `killPlayer`.
 
 Отдельно оговорено, что наличие команды в конкретном slot не устанавливает её исключительный контекст или полный список допустимых контекстов.
+
+
+## 10.53. Уточнение setTalkLabels по DialogScript.TalkMode
+
+**Дата:** 2026-12-30
+
+В исходнике zzio `zzre/game/systems/dialog/DialogScript.cs` (commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`) проверены enum `TalkMode` и метод `SetTalkLabels`:
+- 0 = Exit;
+- 1 = YesNo;
+- 2 = Continue.
+
+Это согласуется с распространёнными TOML-вызовами `setTalkLabels.-1.-1.0`, `setTalkLabels.10.11.1`, `setTalkLabels.-1.-1.2`. Значения документированы в `references/script-command-catalog.md` и кратко отражены в `references/script-language.md`. Источник — реимплементация zzio, не подтверждение идентичного enum оригинального EXE.
