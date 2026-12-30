@@ -1657,3 +1657,23 @@ The previously open question remains open. GitHub code search for the command sp
 - Не установлено, как TOML-декодер преобразует Dialog UID в inline-текст или почему в представлении наблюдаются обе формы.
 - Наблюдаемые TOML slots не разрешают сами по себе расхождение zzdocs/zzio и не доказывают идентичную диспетчеризацию оригинального EXE.
 
+
+
+## 10.50. Разделение синтаксиса TOML и RawInstruction zzio
+
+**Дата:** 2026-12-30
+
+Проверены исходники zzio на commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`:
+- `zzio/script/RawInstruction.cs`;
+- `zzio.tests/zzio/script/TestRawInstruction.cs`;
+- `zzre/game/systems/BaseScript.cs`;
+- `zzre/game/systems/npc/NPCScript.Execute.cs`;
+- `zzre/game/systems/dialog/DialogScript.Execute.cs`.
+
+Уточнено:
+- `RawInstruction` разбирает простые аргументы через точку и строковые аргументы в двойных кавычках; точки внутри quoted argument не разделяют следующие аргументы.
+- TOML-корпус проекта показывает inline-тексты в угловых скобках и внешние TOML-строки вокруг всего script slot. Эти формы не тождественны синтаксису `RawInstruction`.
+- `RawInstruction` может синтаксически разобрать длинное имя команды, но NPC/Dialog dispatchers в указанном commit сопоставляют `instruction.Command` с короткими opcode-константами. Значит, parser и dispatcher — разные уровни; длинное имя, принимаемое парсером, не означает его исполняемость без преобразования.
+- Документированы отдельные наблюдаемые формы TOML и границы, за которыми нельзя делать выводы об оригинальном EXE.
+
+Обновлён `references/script-language.md`, добавлен §2.10. Это описание внешней реимплементации zzio и исследовательского TOML-корпуса; оно не является доказательством идентичной архитектуры оригинального EXE.
