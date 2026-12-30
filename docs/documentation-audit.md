@@ -1867,3 +1867,8 @@ The previously open question remains open. GitHub code search for the command sp
 ## 10.67. Синхронизация внешней FBS-схемы с новым расположением raw-аудита
 
 Четыре ссылки из `references/fbs-schema.md` на непосредственный аудит исходных ресурсов обновлены на `docs/reverse-engineering/fbs-original-resource-audit.md`. Внешняя схема остаётся в references; фактические результаты чтения ресурсов проекта — в reverse engineering.
+
+
+## 10.68. Обновление ссылок на FBS-аудит в документе уровней и EXP
+
+Две ссылки в `level-xp-and-fairy-roster.md` обновлены после перемещения raw-аудита FBS из `references/` в `docs/reverse-engineering/`. Другие ссылки в документе проверены на существование целевых файлов.
