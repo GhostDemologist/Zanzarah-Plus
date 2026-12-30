@@ -87,7 +87,8 @@
 - [Анализ секции .itemfx](../reverse-engineering/exe-analysis/itemfx-section-analysis.md) — статический анализ itemfx candidate.
 - [Анализ resurrection candidate](../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) — статический анализ отдельного механизма предварительного ID 16 и HP-wrapper.
 - [Анализ XP60 candidate](../reverse-engineering/exe-analysis/xp60-fix-candidate-analysis.md) — две части патча уровня 60.
-- [Анализ Clear candidate](../reverse-engineering/exe-analysis/clear-candidate-analysis.md) — наличие четырёх малых модулей в Clear.\n- [Инвентаризация текущих EXE](../reverse-engineering/exe-analysis/current-executable-inventory.md) — побайтовое сопоставление оригинала и четырёх переданных модифицированных образцов.
+- [Анализ Clear candidate](../reverse-engineering/exe-analysis/clear-candidate-analysis.md) — наличие четырёх малых модулей в Clear.
+- [Инвентаризация текущих EXE](../reverse-engineering/exe-analysis/current-executable-inventory.md) — побайтовое сопоставление оригинала и четырёх переданных рабочих 1366x768-образцов.
 
 ## 7. Эффекты и боевые параметры: пока вне реестра модификаций
 
