@@ -471,8 +471,8 @@ ForeignKey в данных имеет 8 байт. В проверенных сс
 
 ## Связанные материалы
 
-- [Общий формат FBS и реализация zzio](fbs-format.md)
-- [Схемы FBS по zzdocs/zzio](fbs-schema.md)
-- [Язык скриптов и FBS05/TOML](script-language.md)
-- [Реестр знаний проекта](../docs/reverse-engineering/knowledge-register.md)
-- [Временные исходники и производные](../research-temp/README.md)
+- [Общий формат FBS и реализация zzio](../../references/fbs-format.md)
+- [Схемы FBS по zzdocs/zzio](../../references/fbs-schema.md)
+- [Язык скриптов и FBS05/TOML](../../references/script-language.md)
+- [Реестр знаний проекта](knowledge-register.md)
+- Исходные бинарные FBS и временные построчные выгрузки удалены из рабочего дерева; этот документ сохраняет агрегированные результаты и методику.

@@ -85,7 +85,7 @@
 
 ### 3.3 FBS05 → FBS06 через say
 
-Внешняя документация zzdocs описывает UID-аргумент команды say как ссылку на Dialog из FBS06. Пример say.2627D615.1 из references/script-language.md разрешается в UID FBS06 2627D615, текст «Would you like to catch this fairy?»; NPC reference этой диалоговой строки B303D124 существует среди UID FBS05.
+Внешняя документация zzdocs описывает UID-аргумент команды say как ссылку на Dialog из FBS06. Пример say.2627D615.1 из ../../references/script-language.md разрешается в UID FBS06 2627D615, текст «Would you like to catch this fairy?»; NPC reference этой диалоговой строки B303D124 существует среди UID FBS05.
 
 Ограничения:
 - пример взят из документации синтаксиса, а не из доказанно извлечённой команды конкретного NPC;
@@ -112,7 +112,7 @@ setupGambling.20.3.0 рассматривается отдельно: вероя
 - ;.16.-1 — пример, связанный с воскрешением;
 - ;.18.-1 — пример переименования.
 
-Короткие символы и аргументы являются данными скрипта; длинные имена команд — человекочитаемые обозначения из документации/каталога. Не подменять короткие opcode длинными именами и не считать отдельный пример полной спецификацией аргументов. См. references/script-language.md, references/script-command-catalog.md и docs/modifications/items/modify-wizform-effects.md.
+Короткие символы и аргументы являются данными скрипта; длинные имена команд — человекочитаемые обозначения из документации/каталога. Не подменять короткие opcode длинными именами и не считать отдельный пример полной спецификацией аргументов. См. references/script-language.md, ../../references/script-command-catalog.md и docs/modifications/items/modify-wizform-effects.md.
 
 ### 4.3 FBS02 Name/Info → текст
 
@@ -166,9 +166,9 @@ Raw FBS01 position 25 совпадает со столбцом 275 («Уровн
 
 ## 8. Источники и связанные материалы
 
-- references/fbs-original-resource-audit.md — методика и статистика raw FBS, ForeignKey, FBS06 → FBS05.
-- references/fbs-schema.md — позиционные схемы таблиц и расхождения zzdocs/zzio.
+- fbs-original-resource-audit.md — методика и статистика raw FBS, ForeignKey, FBS06 → FBS05.
+- ../../references/fbs-schema.md — позиционные схемы таблиц и расхождения zzdocs/zzio.
 - references/script-language.md — формат скриптов, TOML, контексты исполнения и say.
 - references/script-command-catalog.md — каталог команд и аргументов.
-- research-temp/README.md — состав исходников и производных выгрузок.
+- Исходные бинарные FBS и временные выгрузки удалены из рабочего дерева; агрегированные результаты и ограничения сохранены в этом документе и аудите ресурсов.
 - Внешний референс: zzio/primitives/UID.cs, CardId.cs, zzio/db/*Row.cs; использовать как независимую модель, не как доказательство reader оригинального EXE.
