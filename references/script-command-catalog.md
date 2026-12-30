@@ -106,6 +106,28 @@
 
 ## 3. Семантика отдельных команд
 
+### setNpcType — изменение типа NPC
+
+В исследовательских TOML встречаются числовые аргументы команды:
+- `research-temp/scripts/shared/_Guardian.toml`, SHA `d77db31f7733f9d3c9a188e2268c8fec79085ff4`: `setNpcType.3`;
+- `research-temp/scripts/npc/cxxx.toml`, SHA `effb75ee8bce37dc846da1ecd3cb1349bae76430`: `setNpcType.4`;
+- `research-temp/scripts/shared/_Gobal.toml`, SHA `f79f26ddfce725cbec9ee85a1a17c269e7a51a96`: `setNpcType.4`;
+- `research-temp/scripts/triggers/_trigger0.toml`, SHA `fd00c05cebce52fbab2555a205eb4b357b09b3b6`: `setNpcType.4`.
+
+Внешняя реализация zzio даёт такое соответствие числовых значений enum из `zzre/game/components/npc/NPCType.cs` (порядок элементов enum):
+| Значение | Имя enum zzio |
+|---:|---|
+| 0 | Biped |
+| 1 | Pixie |
+| 2 | PlantBlocker |
+| 3 | Flying |
+| 4 | Item |
+| 5 | Dead |
+
+В `zzre/game/systems/npc/NPCScript.Execute.cs` команда разбирает единственный аргумент как `components.NPCType`, а `NPCScript.cs`, метод `SetNPCType`, присваивает полученный тип сущности NPC. Это описание zzio, не доказательство того, что оригинальный EXE использует идентичные числовые значения или названия типов.
+
+Таким образом, примеры `.3` и `.4` соответствовали бы в zzio типам Flying и Item соответственно. Особенно согласуется с контекстом `cxxx.toml`: это сценарий сундука, которому задаётся тип Item. Смысл остальных значений и точное соответствие оригинальной игре требуют отдельной проверки.
+
 ### setupGambling — заполнение предложений торговца
 
 По описанию zzdocs команда принимает три аргумента: количество записей, тип карты и ID карты. Внешняя таблица отмечает значение CardType=3 как пустую карту (blank). Для конкретных NPC-скриптов торговцев заклинаниями `ng3200` и `ng3201` установлено дополнительное соответствие: третий аргумент в командах `setupGambling.1.1.N` — Spell ID из FBS03. Все 35 таких аргументов в двух TOML-файлах сопоставлены со значениями поля `ID` таблицы FBS03.
