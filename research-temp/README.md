@@ -34,19 +34,13 @@ A repository-tree inventory found 236 files under this directory: 7 original FBS
 Do not delete files as part of this inventory update. Before cleanup, record each file's path, size, Git blob SHA, content category, documentation references, and decision (`remove`, `retain as neutral methodology/aggregate`, or `replace with a sanitized aggregate`). Preserve only information the owner has approved. If a derivative's status is genuinely unclear, ask before retaining it. After removal, update links and counts and make a dedicated commit listing all deleted paths.
 
 
-## Current FBS coverage
+## Historical FBS coverage and retained findings
 
-The seven raw FBS files are retained unchanged in `fbs/`. Their current row counts and binary parsing results are documented in [`references/fbs-original-resource-audit.md`](../references/fbs-original-resource-audit.md).
+The seven raw FBS files and their derivatives were present during the research audit. The raw files are scheduled for removal in a separate cleanup commit; all 17 CSV/XLSX tables have been classified for removal. The 211 TOML files remain under individual review, with removal as the default. Do not interpret this section as a promise that these files will remain in the repository.
 
-Readable derivatives currently present:
-- FBS01: `tables/fb0x001_fairies_raw_cells.csv` is a normalized cell-level export (2,133 cells) preserving row UID, row position, raw ColumnIndex, type, decoded value and raw value bytes. `tables/fairy_xp_coefficient_map.csv` is a compact 79-row crosswalk of CardId.EntityId, fairy name, Mesh, row UID, CardId and XP coefficient. `tables/fbx0s01.csv` is the expanded annotation table used for the cross-check.
-- FBS02: `tables/fb0x002_rasshifrovka.csv`.
-- FBS03: `tables/fb0x003_rasshifrovka.csv`.
-- FBS04: `tables/fb0x004_rasshifrovka.csv`.
-- FBS05: `tables/fb0x05.csv` and `tables/fb0x05.xlsx`, plus 211 TOML records in `scripts/`.
-- FBS06: `tables/fb0x006_dialogs.csv` is a decoded 1,140-row export with dialog UID, NPC reference, match flag, matched NPC internal name from FBS05, text and voice field. It is a derivative, not an original resource.
+Their aggregate row counts, parsing results, cross-resource findings and limitations are documented in [the FBS original-resource audit](../references/fbs-original-resource-audit.md). The durable documentation preserves the distinction between row-cell position and stored ColumnIndex. Do not infer a field's meaning from ColumnIndex alone.
 
-The raw FBS audit distinguishes row-cell position from the stored ColumnIndex. Preserve both in any future export. Do not infer a field's meaning from ColumnIndex alone.
+The detailed list of derivative filenames is intentionally not repeated here: the corresponding post-row exports are temporary research artifacts, not permanent project dependencies.
 
 ## Cleanup
 
