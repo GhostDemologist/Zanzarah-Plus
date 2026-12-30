@@ -44,7 +44,7 @@
 | < | 1 | нет | lockUserInput | — | mode |
 | > | 3 | нет | modifyTrigger | — | enable, ID, trigger index |
 | A | 2 | да | playAnimation | — | animation, second argument |
-| D | 1 | нет | ifIsWizform | `beginIf_isWizform` | Item Use condition |
+| D | 1 | нет | ifIsWizform | `beginIf_isWizform` | условие скрипта предмета; по уточнению пользователя используется исключительно в скриптах предметов |
 | E | 0 | да | startPrelude | — | NPC prelude |
 | F | 0 | да | npcWizFormEscapes | — | NPC fairy escapes |
 | G | 1 | нет | dance | — | unused rhythm minigame |
@@ -65,7 +65,7 @@
 | V | 3 | нет | setNpcModifier | — | scene, trigger, value |
 | W | 3 | нет | defaultWizForm | — | fairy ID or group, slot/group, level |
 | X | 0 | да | idle | — | NPC idle state |
-| Y | 1 | нет | ifPlayerIsClose | `beginIf_playerIsClose` | max distance squared |
+| Y | 1 | нет | ifPlayerIsClose | `beginIf_playerIsClose` | проверка расстояния до NPC по его радиусу взаимодействия; в zzio аргумент трактуется как max distance squared |
 | Z | 2 | нет | ifNumberOfNpcsIs | `beginIf_numberOfNpcsIs` | count, NPC UID |
 | [ | 2 | нет | startEffect | — | effect type, trigger |
 | \ | 3 | нет | setTalkLabels | — | yes label, no label, mode |
@@ -77,6 +77,8 @@
 | b | 0 | нет | revive | — | в zzio DialogScript заполняет mana игрока |
 | c | 2 | нет | lookAtTrigger | — | duration, trigger |
 | d | 1 | нет | ifTriggerIsEnabled | `beginIf_triggerIsEnabled` | trigger index |
+
+Примечание: назначение `ifTriggerIsEnabled` в оригинальной игре пока не установлено. Пользователь предположил, что условие может проверять наличие NPC в игровом мире, но это остаётся гипотезой; обработчик zzio не реализован.
 | e | 1 | нет | playSound | — | sound ID |
 | f | 2 | да | playInArena | — | arena argument, second unused in zzio |
 | g | 1 | нет | startActorEffect | — | effect index |
