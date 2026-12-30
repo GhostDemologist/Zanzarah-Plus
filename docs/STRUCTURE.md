@@ -67,7 +67,7 @@
 | references/zzio.md, references/zzdocs.md, references/zzdocs-internal.md | Описание источников и указатели на их материалы. |
 | references/fbs-*.md | Внешняя модель FBS, схемы и результаты чтения исходных игровых ресурсов; отдельно отмечать, что подтверждено raw-файлами, а что основано на zzio/zzdocs. |
 | references/script-*.md | Внешнее описание языка и команд скриптов, с явным разделением от анализа opcode оригинального EXE. |
-| references/random-fairy-selection.md, spell-damage.md, trigger-behaviors.md, savegame-format.md | Тематические внешние референсы; гипотезы об оригинале требуют независимой проверки. |
+| references/random-fairy-selection.md, references/spell-damage.md, references/trigger-behaviors.md, references/savegame-format.md | Тематические внешние референсы; гипотезы об оригинале требуют независимой проверки. |
 
 ## Журналы: logs/
 
