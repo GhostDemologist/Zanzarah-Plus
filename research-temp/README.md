@@ -9,7 +9,7 @@ This directory contains temporary original game resources and readable derivativ
 - `scripts/` — a small number of additional decoded records kept at the root of this directory; see the script-language reference for the current inventory and their identifiers.
 - `scripts/shared/` — shared/system TOML records (for example Guardian, Player, Pixie, and other common definitions).
 - `scripts/triggers/` — TOML representations of trigger-related records.
-- `tables/` — XLSX workbooks and CSV representations used for searching and comparing extracted/annotated data. Treat workbook contents and annotations as secondary research notes, not unquestionable ground truth. The legacy pair `Таблица эффектов заклинаний.csv/.xlsx` contains 97 annotated entries; its provenance and mapping to FBS03 Behavior records or original EXE structures are not yet established.
+- `tables/` — XLSX workbooks and CSV representations used for searching and comparing extracted/annotated data. Treat workbook contents and annotations as secondary research notes, not unquestionable ground truth. The legacy pair `Таблица эффектов заклинаний.csv/.xlsx` contains 97 annotated entries: 43 A entries with codes 0–42 and 54 P entries with codes 1–54. These ranges structurally match the 43-entry critical-hit and nonzero 54-entry support Behavior ranges described by zzdocs, but the table's provenance and the correctness of its descriptions are not yet established.
 
 ## Source priority and handling
 
