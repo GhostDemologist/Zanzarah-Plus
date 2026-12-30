@@ -45,7 +45,7 @@
 |---|---|
 | docs/reverse-engineering/README.md | Навигация по исследованиям оригинальной игры и правила доказательности. |
 | docs/reverse-engineering/exe-analysis/ | Итоговые технические отчёты по оригинальному EXE и конкретным кандидатам. Подробная роль файлов описана в [README папки](reverse-engineering/exe-analysis/README.md). |
-| docs/reverse-engineering/game-mechanics/ | Описание исследуемого поведения игровых систем. Здесь должны находиться выводы о механике, а не байтовые инструкции для конкретного EXE. |
+| docs/reverse-engineering/game-mechanics/ | Сводные исследования поведения игровых систем. Не каталог реализованных модификаций и не место для пошаговых журналов; назначение документов описано в локальном README. |
 | docs/reverse-engineering/data-structures/ | Зарезервированное направление для структур данных; отдельная структура пока не выделена. |
 | docs/reverse-engineering/file-formats/ | Зарезервированное направление для форматов ресурсов; отдельная структура пока не выделена. |
 
@@ -80,7 +80,7 @@
 
 ## Архив предреорганизационной версии
 
-docs/archive/pre-restructure-2026-12-30/reverse-engineering/exe-analysis/ содержит побайтно идентичные копии всех файлов, которые находились в docs/reverse-engineering/exe-analysis/ до первого прохода реорганизации.
+docs/archive/pre-restructure-2026-12-30/reverse-engineering/exe-analysis/ содержит побайтно идентичные копии всех файлов, которые находились в docs/reverse-engineering/exe-analysis/ до первого прохода реорганизации.\n\ndocs/archive/pre-restructure-2026-12-30/reverse-engineering/game-mechanics/ содержит побайтно идентичные копии двух исходных документов из game-mechanics перед вторым проходом. Для каждого подраздела есть отдельный BACKUP-MANIFEST.md с исходными Git blob SHA.
 
 - BACKUP-MANIFEST.md содержит исходные пути и Git blob SHA.
 - Архив нужен для восстановления исходного текста и сравнения изменений.
@@ -88,4 +88,4 @@ docs/archive/pre-restructure-2026-12-30/reverse-engineering/exe-analysis/ сод
 
 ## Порядок дальнейшей ревизии
 
-Папки пересматриваются по одной. Пока не проверенная папка сохраняет существующую структуру; её роль в этой карте является предварительной. В текущем проходе подробно пересматривается только docs/reverse-engineering/exe-analysis/. Launcher/ и research-temp/ намеренно отложены.
+Папки пересматриваются по одной. Пока не проверенная папка сохраняет существующую структуру; её роль в этой карте является предварительной. В текущем проходе подробно пересмотрены docs/reverse-engineering/exe-analysis/ и docs/reverse-engineering/game-mechanics/. Остальные разделы пока не пересматривались; Launcher/ и research-temp/ намеренно отложены.
