@@ -1627,3 +1627,33 @@ The previously open question remains open. GitHub code search for the command sp
 - перейти к содержательному описанию языка скриптов на основании TOML.
 
 Дальнейшие исследования перечисленных вопросов выполнять только тогда, когда они понадобятся для конкретной задачи, а не в рамках бесконечного «завершения аудита».
+
+
+## 10.49. Уточнение описания языка скриптов по TOML-корпусу
+
+**Дата:** 2026-12-30
+
+Продолжена работа по описанию языка скриптов. Проверены дополнительные TOML-записи из NPC, shared и trigger категорий: `c000`, `cumis_0`, `f00a`, `nq2001`, `nq3003`, `ns3103`, `ns3300`, `ns3301`, `ns9101`, `ns9102`, `ng3203`, `cxxx`, `cyyy`, `nqD001`, `nqD002`, `ns3200a`, `o001`, `_Gobal`, `_Guardian_Support`, `_TradingFaery`, `_ShadowElf`, `_PixieOutdoor`, `_trigger1`, `_trigger7`. Это выборка примеров, а не исчерпывающий анализ всех 211 файлов.
+
+### Новые/уточнённые наблюдения
+
+- Исправлено прежнее утверждение, что `VictoriousScript` не показан в рассмотренных примерах: он присутствует, например, в `npc/ns3300.toml` и `npc/ns3301.toml`, со значением `killPlayer`.
+- В `npc/ns3300.toml` `DefeatedScript` содержит реплику “So you've beaten me” и дальнейшие действия NPC. Это наблюдение по содержимому; оно не разрешает полностью расхождение zzdocs/zzio по Script4/Script5 и runtime dispatcher mapping.
+- Подтверждена форма TOML-контейнера: верхнеуровневые присваивания `UID`, `Name` и script slots; короткие scripts могут быть обычными quoted strings, длинные — triple-quoted multiline strings. Командный текст внутри slot — отдельный уровень от TOML.
+- Дополнены наблюдения по inline-тексту `say`, `talk`, `choice`, маркерам вида `{4*...}`, позиционным аргументам, resource keys (`setModel`), voice cue (`playAmyVoice`) и UID-подобным аргументам (`changeDatabase`).
+- Зафиксированы шаблоны меню `say/choice/waitForUser/label`, диалога `setTalkLabels/talk/waitForUser/label`, условных блоков `if.../else/endIf`, прямых переходов `goto`, циклов и `gotoRandomLabel`.
+- В `npc/ns9101.toml` и `shared/_PixieOutdoor.toml` реально наблюдается `gotoRandomLabel`; это подтверждает использование команды в TOML, но не её точный алгоритм.
+- Примеры показывают, что NPC scripts включают не только диалог, но и инициализацию, фоновое поведение, движение, камеры, триггеры, бой, награды и outcome scripts.
+
+### Обновлённые документы
+
+- `references/script-language.md`: уточнены slot examples, добавлены TOML/container grammar, command-specific argument examples и реальные шаблоны управления потоком.
+- `references/script-command-catalog.md`: добавлено отдельное замечание о различии runtime/resource signature в zzdocs и inline text в TOML для `say`, `talk`, `choice`.
+
+### Ограничения
+
+- Выборка не является полной статистикой всех 211 файлов.
+- Грамматика вложенного текста дана как рабочая модель, не как формальная спецификация; правила escaping, вложенных угловых скобок и точек внутри аргументов не восстановлены.
+- Не установлено, как TOML-декодер преобразует Dialog UID в inline-текст или почему в представлении наблюдаются обе формы.
+- Наблюдаемые TOML slots не разрешают сами по себе расхождение zzdocs/zzio и не доказывают идентичную диспетчеризацию оригинального EXE.
+
