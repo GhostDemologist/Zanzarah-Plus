@@ -1486,3 +1486,18 @@ The previously open question remains open. GitHub code search for the command sp
 - All 17 table files are classified for removal in the future cleanup; no table deletion was performed in this pass.
 - The 211 TOML files remain pending individual review, with removal as the default. The say scan is a separate unresolved technical task and must not be conflated with the FBS06 missing-NPC limitation.
 - The seven raw FBS files remain scheduled for a separate cleanup commit.
+
+
+## 10.43. Удаление неподтверждённой интерпретации исторических ID 149/150
+
+**Дата:** 2026-12-30
+
+При чтении knowledge-register обнаружена формулировка, допускавшая, что исторические значения 149/150 могли относиться к script ordinal или иному пространству ID. Пользователь сообщил, что не знает происхождения этих чисел. Такая версия не имеет установленного первичного источника и не должна сохраняться как рабочее объяснение.
+
+Формулировка в RESEARCH-F-002 заменена на нейтральную:
+- текущий FBS01 содержит CardId.EntityId 0–76, 140 и 141;
+- историческое упоминание 149/150 не объяснено и не соответствует EntityId текущего FBS01;
+- связывать его со script ordinal или другим пространством ID без конкретного исходного файла/строки/лога нельзя;
+- вопрос не является активной задачей до появления конкретного источника.
+
+Изменение knowledge-register сохранено в commit c7a57ae32f713aca2cd67c4e662ddfeb29e7c709.
