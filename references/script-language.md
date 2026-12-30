@@ -512,6 +512,22 @@ zzdocs предполагает четыре контекстные реализ
 
 В zzio/zzre соответствующие основные исполнители — `NPCScript` и `DialogScript`, оба наследуют `BaseScript<T>`. В этом commit не найден отдельный исполнитель Item Use, эквивалентный заявленному zzdocs Implementation 2; наличие ItemRow.Script и обработчика в оригинальной игре не следует путать с полнотой поддержки в zzre.
 
+
+### Контексты, видимые непосредственно в TOML
+
+В исследованных примерах можно описать не только названия slots, но и типичное содержимое каждого из них. Это примеры использования, не исчерпывающий список разрешённых команд:
+
+| Slot | Наблюдаемые команды/конструкции | Примеры |
+|---|---|---|
+| InitScript | `setNpcType`, `setModel`, `setCollision`, `defaultWizForm`, `defaultDeck`, `wizform`, `spell`, `movementSpeed`, `startActorEffect` | `npc/f00a.toml`, `shared/_ShadowElf.toml`, `shared/_PixieOutdoor.toml` |
+| UpdateScript | `label`, `goto`, `gotoRandomLabel`, `idle`, `lookAtPlayer`, `moveSystem`, `changeWaypoint`, `ifPlayerIsClose`, `ifTriggerIsActive`, `startPrelude` | `npc/cumis_0.toml`, `npc/ns3103.toml`, `shared/_TradingFaery.toml`, `shared/_PixieOutdoor.toml` |
+| TriggerScript | диалоги/меню, условия, переходы, камеры, анимации, бой, выдача/удаление карт, триггеры и смена database row | `npc/b000.toml`, `npc/nq3003.toml`, `npc/ns9101.toml`, `npc/ng3200.toml` |
+| DefeatedScript | диалог, эффекты, изменение waypoint, выдача наград, удаление фей/NPC | `npc/ns3300.toml`, `shared/_TradingFaery.toml`, `shared/_ShadowElf.toml` |
+| VictoriousScript | в проверенных примерах встречается короткая команда `killPlayer` | `npc/ns3300.toml`, `npc/ns3301.toml` |
+
+Наличие команды в одном slot не означает, что она разрешена только там. Например, `setCamera`, `say`, `talk`, `waitForUser` и другие команды встречаются в разных сценариях. Точные контекстные ограничения нужно брать из каталога команд/обработчиков, а не выводить из типичных примеров.
+
+
 ## 4. Структурные команды BaseScript
 
 Источник: `zzre/game/systems/BaseScript.cs`.
