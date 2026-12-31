@@ -2004,3 +2004,15 @@ This confirms the navigation model is a left/right hit band aligned with the two
 - 0x0047037D и 0x00470547 обходят этот массив с шагом 4 и используют хранимые pointers для поиска/обработки соответствующих records. В 0x00470547 элемент передаётся через virtual slot +0x04, затем результат используется для извлечения WORD по смещению +2 у возвращённой структуры; в 0x0047037D читается WORD по смещению +6 у связанного объекта и при совпадении вызывается 0x00487EDC.
 
 Подтверждённое назначение на уровне структуры: динамический массив DWORD pointers, который наполняется из parent data structure [parent+0x7C] через 0x0043870E и затем используется Book object methods. Более точное доменное имя элементов (fairy records, UI records или другой объектный тип) пока не фиксируется: их происхождение связано с parent+0x7C, но точная схема этой структуры и критерии фильтрации требуют отдельного data-flow прохода.
+
+
+### Parent sibling dependency for Book entry vector
+
+Связанная часть parent constructor уточняет источник данных для Book vector:
+
+- Parent constructor 0x00426835 выделяет для [parent+0x7C] объект размером 0x160 и инициализирует его через 0x004620AF.
+- 0x004620AF устанавливает vtable 0x005A6CB8; object хранит parent pointer в своём base layout и строит внутреннее состояние, используя parent resources/размеры и вложенные helpers. Полная доменная семантика этого sibling object пока не установлена.
+- Book method 0x0047072A–0x00470872 получает parent pointer через [book+0x0C], вычисляет parent+0x7C и передаёт этот sibling object в 0x0043870E вместе с адресом Book vector [book+0x170].
+- Следовательно, динамический массив Book entries не является автономным источником данных: он формируется из sibling component [parent+0x7C], создаваемого parent constructor. Это подтверждённая object dependency, важная для DLL port: при вызове обновления списка Book должен существовать корректно инициализированный parent+0x7C object.
+
+Не следует называть parent+0x7C inventory/fairy collection без анализа vtable 0x005A6CB8 и его data records. На текущем уровне доказан только размер/constructor/vtable и факт передачи в Book vector-population helper.
