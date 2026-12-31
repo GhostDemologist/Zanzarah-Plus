@@ -2004,3 +2004,74 @@ call dword ptr [edx+0x1C]
 - связь этого event/update payload с Fairy CardId и пятью индексными слотами.
 
 Следующий шаг — установить caller `0x4BC370` по vtable/dispatch и проследить происхождение аргумента. Отдельно проверить, где читается `manager+0x3C0`: это может дать дополнительный путь к типу/источнику события, но не следует заранее считать поле идентификатором Fairy.
+
+
+## 40. Vtable and constructor path for 0x4BC370
+
+**Sample:** zanthp.1366x768.exe  
+**SHA-256:** b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456  
+**Method:** static analysis of the exact sample above. No runtime claim is made.
+
+### 40.1 Vtable identity
+
+The pointer 0x004BC370 is present in the vtable beginning at VA 0x005A7960:
+- file offset 0x1A7960 contains the vtable entry sequence;
+- slot +0x4C is VA 0x005A79AC;
+- the DWORD at that slot is 0x004BC370.
+
+Thus 0x4BC370 is a virtual method at offset +0x4C for the class whose vtable is 0x5A7960. This does not identify the class's semantic name.
+
+### 40.2 Constructor and ownership path
+
+At 0x004BA0F0, the constructor:
+- receives this in ECX and keeps it in ESI;
+- initializes fields at +0x36018, +0x3601C and +0x36020;
+- calls 0x004C1360 with the address this+0x36020 and size 0x7D0;
+- writes 0x005A7960 to [this] at 0x004BA165;
+- returns this in EAX.
+
+The vtable is also written in the destructor at 0x004BA1BD.
+
+A parent constructor at 0x004A1BD5 calls 0x004BA0F0 at 0x004A1CCB and stores the returned pointer at [parent+0x78C0] at 0x004A1CDB. The parent object has vtable 0x005A783C. This establishes a static construction/ownership path for an instance of the 0x5A7960 class, but does not establish that this instance is the exact receiver in every event-dispatch call.
+
+### 40.3 Argument propagation inside 0x4BC370
+
+The method 0x4BC370:
+- reads its stack argument pointer from [esp+0xC0] after its prologue;
+- reads the first DWORD at [arg] and stores it in [this+0x3C0] at 0x4BC39D;
+- checks [this+0x228] and proceeds through its state-dependent logic;
+- in its collection-processing path, obtains a child object and calls the child object's vtable slot +0x1C at 0x4BC551.
+
+For the child class whose vtable is 0x5A7C10:
+- slot +0x1C points to 0x4C85C0;
+- 0x4C85C0 eventually calls its own vtable slot +0x0C at 0x4C8948;
+- slot +0x0C points to 0x4C9C60;
+- in state 5, 0x4C9C60 reads [arg] and stores it to [child+0x168] at 0x4C9CE7.
+
+This confirms a propagation chain from the 0x4BC370 method argument into a child object's +0x168 field. The semantic meaning of that field and the argument's first DWORD is still not established by this static chain alone.
+
+### 40.4 Candidate callers and unresolved receiver identity
+
+A scan of the exact sample found 12 instructions that call a virtual slot +0x4C:
+- 0x004298E2
+- 0x00468B66
+- 0x00478FA6
+- 0x0048867E
+- 0x0048FB39
+- 0x004F34D4
+- 0x004F5789
+- 0x0054A314
+- 0x0056E676
+- 0x00580336
+- 0x00583BDE
+- 0x00589990
+
+0x00468B66 is a candidate for further tracing: its receiver is loaded from [eax+4], where eax was loaded from [esi+0xB7C]. The same receiver is immediately used for another virtual call at slot +0x38. However, the static analysis has not proved that this receiver's vtable is 0x5A7960; therefore 0x468B66 is not yet a confirmed caller of 0x4BC370.
+
+### 40.5 Status and next step
+
+**Confirmed statically:** vtable slot, constructor address, vtable assignment, parent ownership field, and argument propagation through the child method chain.
+
+**Not confirmed:** semantic class name, exact runtime caller, whether 0x468B66 is the callsite that reaches 0x4BC370, and the meaning of the event argument / child+0x168 field in the Fairy Book or battle UI path.
+
+Next step: trace the object stored in parent+0x78C0 and the object loaded from [esi+0xB7C]+4 through a concrete caller path. If static provenance cannot establish identity, use a targeted runtime trace that logs the receiver pointer and its first DWORD (vtable) at the +0x4C callsites. Do not infer identity solely from the shared virtual slot offset.
