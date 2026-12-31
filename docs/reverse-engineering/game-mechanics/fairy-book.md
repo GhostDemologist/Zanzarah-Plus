@@ -447,3 +447,12 @@ Vanilla `zanthp.exe` contains a separate parent-screen state path that uses FBS0
 - [Fairy roster, уровни и EXP](level-xp-and-fairy-roster.md) — фактические диапазоны FBS01 EntityId и сопутствующие исследования.
 - [Аудит исходных FBS](../../../references/fbs-original-resource-audit.md) и [FBS schema](../../../references/fbs-schema.md) — raw data и ограничения позиционной схемы.
 - [zzio reference](../../../references/zzio.md) — внешний cross-check, не доказательство идентичной реализации оригинала.
+
+
+#### Manager dispatch loop and possible controller context rebinding
+
+Server manager vtable `0x005A7990` slot `+0x1C` is `0x4BC370`. This handler receives an ESI payload pointer and iterates the dynamic pointer collection at manager+0x08 via `0x4BCFE0`, `0x4BCFF0), and `0x4BD020`. At `0x4BC4A5)/`0x4BC551` it calls each element's virtual slot `+0x1C`, passing the same ESI payload. A client-side loop contains a corresponding virtual slot `+0x1C` call at `0x4BE41A`.
+
+The server/client controller vtables `0x005A7BA8`/`0x005A7CF8` have slot `+0x1C` targets `0x4C7F00`/`0x4CCCE0`. These methods can replace controller+0x74 with the pointer stored at their argument address, under state guards. If manager+0x08 collection elements have those controller vtables, the manager loop is a route for rebinding the controller context wrapper; however, the dynamic vtable of the iterated elements is not established, so this target mapping remains conditional.
+
+The manager+0x08 pointer collection is distinct from the manager+0x0C indexed wrapper array. The latter is populated by `0x4BBC50)/`0x4BDD20` with wrappers constructed through `0x4C83D0)/`0x4CD0D0`; these wrappers carry a model pointer at wrapper+0x08 via `0x4CF6B0) → `0x58ED7E`. The ESI payload's relation to this wrapper array is still unknown.
