@@ -3582,3 +3582,16 @@ Function 0x00475065 copies three DWORDs starting at Book+0x1A8 into Book+0x1B4..
 **Unknown:** meaning of packed descriptor subfields, property data semantics, actual text string in runtime, relationship of +0x1BC to visible page number/level/quantity, and exact state transition controlled by 0x00475065.
 
 **Next priority:** inspect full 0x00475065 caller graph and determine whether its snapshot is used during Book open/close or text animation; map table indexed by WORD [Book+0x1AA] and contract of 0x0044794D.
+
+
+### Поправка: функция 0x00475065 не доказана как Book method
+
+Повторная проверка контекста показала, что участок 0x00475065 находится внутри функции 0x00474F3C (this сохраняется в EBX), а её caller path связан с объектом, передаваемым через поля +0x54/+0x58 и update helper 0x004750FB. Прямой data-flow от Book pointer/Book vtable к ECX/EBX этой функции не установлен.
+
+Поэтому прежнее утверждение, что 0x00475065 копирует Book+0x1A8.. в Book+0x1B4.., снимается. Это лишь совпадение offsets у пока не идентифицированного другого object type. Не использовать 0x00475065 как доказательство Book state snapshot/animation. Book-specific consumers, подтверждённые в текущем проходе, остаются:
+- 0x004629CA пишет +0x1A8/+0x1AC/+0x1BC;
+- render path 0x00462E?? читает packed fields +0x1A9/+0x1AA;
+- 0x00462EF0 возвращает DWORD [Book+0x1A8];
+- Book destructor очищает string +0x1AC.
+
+**Открыто:** идентифицировать объект 0x00474F3C/0x004750FB отдельно, если его механика окажется связанной с Book через конкретный pointer/data-flow. До этого он исключён из Book dependency graph.
