@@ -4191,3 +4191,33 @@ The initializer passes examined so far (`0x4FC720`, `0x4F3350`, `0x4F8060`) do n
 ### Porting note
 
 Before a DLL can safely call the manager's resource operations, it must verify the manager object is initialized and that the callback fields are valid for the active graphics backend. Merely finding `[0x606064] != 0` is insufficient; initialization state `[manager+0x14C]` and the callback/provider setup sequence are separate conditions.
+
+## Resource type 0x0407 handler pair and Book sprite resource construction path (2026-12-31)
+
+Проверены регистрация type `0x0407` в `0x4EF420`, handler pair `0x4EA1A0/0x4EA280`, and constructor paths `0x4FC4D0/0x4FC560`.
+
+### Registration and handler pair
+
+`0x4EF420` registers resource type `0x0407` with handler addresses `0x4EA1A0` and `0x4EA280` under registry/context `0x5D06F0`.
+
+`0x4EA1A0` stores its supplied per-type offset/index in global `[0x605ED0]`, initializes the corresponding manager subrecord, and allocates a 0x14-byte auxiliary block through `0x4F7D20` using context `0x5D0660`. The pointer is stored at `[manager + index + 0x60]`; successful initialization increments `[0x605ED4]`.
+
+`0x4EA280` retrieves that auxiliary pointer, releases it through `0x4F7CB0`, clears the manager slot, and decrements `[0x605ED4]`. This is a paired initialize/teardown handler for the manager's type-0x0407 subrecord.
+
+### Resource construction paths
+
+`0x4FC560` calls `0x4E7DD0` to obtain a resource record, reads record metadata via `0x4E7510` and `0x4E7520`, calls `0x4EA2C0` to obtain/allocate the type-specific manager object, passes the result and resource record to `0x4FC328`, and finally releases the temporary record through `0x4E7480`.
+
+`0x4FC4D0` is a related path but begins with `0x4E8160` and also reads `0x4E7530`; it then follows the same `0x4EA2C0` → `0x4FC328` → `0x4E7480` sequence.
+
+These functions are the two branches selected by `0x5637DA` based on comparison of descriptor strings. The exact resource subtype produced for the BookFix BMP assets still needs to be followed through `0x4E7DD0/0x4E8160` and the resource record fields. The fact that the `0x0407` handler pair is registered and that both paths call `0x4EA2C0` does not, by itself, prove that the Book BMPs resolve to type `0x0407`.
+
+### Confirmed vs open
+
+- Confirmed: type `0x0407` has a paired setup/teardown handler; its setup owns a 0x14-byte auxiliary block in a manager-indexed slot.
+- Confirmed: both resource construction branches invoke the shared `0x4EA2C0` manager object acquisition path.
+- Not yet confirmed: whether the BookFix page/arrow BMP records are type `0x0407`, the semantic meaning of the auxiliary block, and whether manager global counters are per-type or per-active-resource.
+
+### Porting relevance
+
+BookFix's sprite wrapper construction reaches a resource-type registry and a manager-owned auxiliary object. A DLL port must preserve the engine's registered resource handler path; bypassing it with a standalone bitmap load would not reproduce the observed ownership/manager integration.
