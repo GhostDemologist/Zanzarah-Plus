@@ -4858,3 +4858,19 @@ Several code blocks in the section are reached through internal relative branche
 - Identify and classify any indirect runtime references to ZBook globals or helpers.
 - Confirm whether launcher/patch packaging writes or relocates any `.zbook` data before execution; the supplied PE itself has no base-relocation directory.
 - Verify at runtime that all eight entrypoints execute in the expected contexts and that the internal continuation paths preserve stack/register state.
+
+
+## Синхронизация журнала с центральным реестром задач (2026-12-31)
+
+Текущий статус исследования синхронизирован с `docs/reverse-engineering/knowledge-register.md`, §10. Подробные результаты выше не пересматриваются и не дублируются.
+
+- **BKF-001 — выполнена:** карта восьми активных хуков, displaced instructions, регистровые/стековые контракты и continuation paths.
+- **BKF-002 — выполнена в пределах статического анализа:** lifecycle Book и wrapper-объектов, ресурсный менеджер, callback layout и создание ресурсов.
+- **BKF-003 — выполнена в пределах статического анализа:** paging, 9×9 grid, global/per-Book state, click handling, image cache и конфигурация.
+- **BKF-004 — выполнена для пяти имеющихся EXE:** cross-build byte contract проверен только на переданном наборе.
+- **BKF-005 — выполнена в пределах статического анализа:** PE section, relocation properties и WinAPI/INI dependency chain.
+- **BKF-006 — выполняется:** остаётся классифицировать потенциальные косвенные ссылки и происхождение глобальных указателей. Не повторять прямой xref/control-flow scan, lifecycle и resource-manager исследования, уже описанные выше.
+- **BKF-007 — не начата:** runtime-проверка; не подменять её повторным статическим анализом.
+- **BKF-008 — частично выполнена:** текущий FBS01 inventory (79 записей, EntityId 0–76, 140 и 141) уже зафиксирован в центральном реестре. Не повторять эту инвентаризацию; дополнительная проверка нужна только при практической необходимости связать runtime IDs с пределами ZBook.
+
+Ранее записанные в отдельных исторических подразделах списки «следующих задач» следует читать как состояние на дату соответствующего прохода. При конфликте текущий статус задаётся центральным реестром §10. Новая задача не создаётся, если её неизвестное и критерий завершения уже покрыты BKF-001–BKF-008.
