@@ -10,6 +10,7 @@
 - `launcher/` — запуск и диагностика Launcher.
 - `experiments/` — отдельные экспериментальные запуски и проверки.
 - `diagnostics/` — исходные runtime-логи и сопровождающие карточки условий/целей эксперимента; актуальные выводы переносить в профильные документы только после проверки.
+  - [System(1).zip / AspectMode=3 / PresentTrace](diagnostics/System1-AspectMode3-PresentTrace.md) — извлечённый исторический runtime-log с UI callsite `0x00507B42`; версия EXE/DLL не установлена.
 - `conversation-archive/` — сохранение исходных бесед, инвентаризация, топология ветвления и тематические сегментации; см. [README архива бесед](conversation-archive/README.md).
 
 ## Сопроводительная информация
