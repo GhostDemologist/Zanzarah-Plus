@@ -3152,3 +3152,35 @@ Capacity parent screen registry:
 - itemfx_enemyxp_prototype: 0x5DC.
 
 Следовательно, изменение capacity не связано непосредственно с BookFix или itemfx prototype и не является обязательной частью FairyBook logic. Оно принадлежит отдельной 1366x768/clear build lineage. Причина изменения остаётся неизвестной.
+
+
+## ActorEx .aed format cross-check and optional wings behavior
+
+В `zzio/ActorExDescription.cs` (same pinned commit) parser expects:
+- first ZString section `[ActorExDescriptionFile]`;
+- repeated named sections for Body/Wings model filenames, animation pool IDs and animation filenames;
+- each AnimationFilename section followed by a 32-bit AnimationType;
+- bone sections AttachWingsToBone, HeadBoneID, EffectBoneID;
+- terminal section `[EOS]`.
+
+Original EXE 0x560905 queries the same field names and 0x560BFE constructs separate Body/Wings animation pools from the corresponding filename lists. Это сильное структурное совпадение формата и parser semantics.
+
+Optional wings:
+- zzio `ActorExDescription.HasWings` checks whether wings.model is nonempty;
+- original Book detail code creates wrapper +0x144 only when ModelFilename_Wings resolves to a nonempty/available resource.
+Это согласуется по поведению.
+
+### Default-value discrepancy
+
+zzio ActorExDescription constructor initializes:
+- attachWingsToBone = -1;
+- headBoneID = -1;
+- effectBoneID = -1.
+
+Original EXE ActorEx manager constructor 0x560856 initializes:
+- [manager+0x04] (AttachWingsToBone) = 0;
+- [manager+0x08] (HeadBoneID) = -1;
+- [manager+0x0C] (EffectBoneID) = -1;
+- body/wings AnimationPoolID fields также инициализируются -1.
+
+Это реальное различие default state между двумя реализациями. Неизвестно, является ли оно намеренным compatibility choice или несущественно, потому что игровые .aed files всегда содержат AttachWingsToBone. При переносе нельзя автоматически копировать zzio default -1 без проверки оригинального поведения.
