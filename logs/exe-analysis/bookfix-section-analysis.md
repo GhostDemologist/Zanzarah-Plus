@@ -2269,3 +2269,15 @@ This generic-call evidence reduces confidence that the indexed-entry records are
    - 0x004785F1 обходит entries embedded collection, для каждого ненулевого child pointer [entry+0x20] вызывает его virtual slot +0x08 с deleting flag 1; после обхода вызывает 0x004787A7 для дальнейшего cleanup backing structure.
 
 Таким образом, при уничтожении parent-owned source object embedded collection this+0x1C очищается через base destructor helper 0x004785AF / 0x004785F1, а не через обычный virtual method 0x00461DA0. Не следует считать slot +0x04 обязательной частью deleting sequence. Точный контракт 0x004787A7 и нижележащего allocator cleanup ещё требует отдельного анализа.
+
+
+### Углубление teardown embedded collection: backing arrays и условное уничтожение entries
+
+Проверены 0x004787A7, 0x004787CE и 0x0040D482, вызываемые из deleting path source object:
+
+- 0x004787A7 читает count из [this], проходит index range и для каждого ненулевого указателя из массива [this+0x10] вызывает 0x004787CE. После обхода обнуляет [this+0x04].
+- 0x004787CE увеличивает [this+0x0C], уменьшает [this+0x08], удаляет указатель из массива [this+0x14] с уплотнением диапазона и записывает -1 в освободившуюся позицию. Если BYTE [this+0x20] ненулевой, извлекает payload из [this+0x10][index] и вызывает его virtual slot +0x08 с deleting flag 1; затем очищает соответствующий указатель.
+- 0x004785F1 перед вызовом 0x004787A7 отдельно проходит entries и для каждого ненулевого child pointer [entry+0x20] вызывает virtual slot +0x08 с deleting flag 1. Это может быть дополнительным уровнем владения/очистки, поэтому не следует считать все указатели из [this+0x10] и child pointers [entry+0x20] одним и тем же массивом объектов.
+- 0x0040D482 освобождает два указателя из полей +0x10 и +0x14 переданного контейнера. Он вызывается из 0x004785AF для member +0x04, то есть после child cleanup освобождается backing storage embedded collection.
+
+Подтверждённая картина: deleting path source object выполняет обход child objects, освобождает/сбрасывает index entries и backing allocations embedded collection. Не установлены точные структуры обоих уровней указателей, роль BYTE +0x20 в 0x004787CE за пределами условного вызова deleting slot, и ownership policy для всех payload types.
