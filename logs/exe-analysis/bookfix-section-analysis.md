@@ -2861,3 +2861,59 @@ Paired cleanup 0x00422774 выполняет cleanup subobject +0xC0 и collecti
 5. Какие конкретные payload types фактически попадают в Book owner collection, и кто их добавляет?
 
 **Следующий приоритет:** разобрать producer/callers Book owner collection и subobject +0xC0 lifecycle; не расширять Book-specific dependency graph generic callers без доказательства объектной идентичности.
+
+
+## Жизненный цикл второго subobject +0xC0 у reusable component 0x004226D6 (2026-12-31)
+
+### 1. Инициализация
+
+0x004226D6 после root collection +0x7C вызывает 0x0042F947 для subobject +0xC0, передавая исходный аргумент [this+0x0C] и capacity 5.
+
+0x0042F947:
+- вызывает 0x0044B71B для инициализации base object;
+- инициализирует embedded generic collection по адресу this+0x10 через 0x0055E604 с capacity 5 и byte flag 1;
+- устанавливает [subobject+0x34] = -1 и [subobject+0x38] = 0;
+- устанавливает vtable 0x005A5FE8.
+
+Base initializer 0x0044B71B:
+- очищает byte +4 и byte +0x0C;
+- сохраняет аргумент в DWORD +8;
+- устанавливает vtable 0x005A6888.
+
+Следовательно, +0xC0 — не часть root collection по +0x7C, а отдельный объект размером не менее 0x3C, содержащий ещё одну generic collection в +0x10 с capacity 5. Его byte flag +0x20 этой embedded collection установлен в 1.
+
+### 2. Очистка
+
+0x00422774 вызывает 0x0042F9AC для subobject +0xC0. Последовательность:
+
+- 0x0042F9AC восстанавливает vtable 0x005A5FE8;
+- вызывает 0x0042F9F3 для очистки содержимого;
+- вызывает 0x0040D482 с ECX=subobject+0x10, освобождая два backing arrays embedded collection;
+- вызывает 0x0044B751 для base cleanup.
+
+0x0042F9F3:
+- сбрасывает +0x28 в -1 и +0x2C в 0;
+- итерирует active entries embedded collection через 0x0042386B;
+- для entry, у которого BYTE [entry+4] != 0, очищает этот byte и вызывает virtual slot +8;
+- затем вызывает 0x004AF3D1 для полного обхода slot array;
+- устанавливает [subobject+0x34] = -1.
+
+0x004AF3D1 проходит capacity slots embedded collection; для каждого ненулевого payload pointer вызывает 0x0042FD3C. Последняя функция обновляет free/active counters, compact-ит index array, помечает последний index как 0xFFFFFFFF, и при collection flag +0x20 != 0 вызывает virtual slot +0xC у payload с аргументом 1, после чего очищает payload pointer.
+
+Таким образом, у этого embedded collection при teardown наблюдаются два отдельных callback уровня: условный virtual +8 для entries с установленным byte flag +4, затем generic slot removal с virtual +0xC для payload (поскольку collection flag +0x20 установлен). Это отличается от ранее исследованного root collection +0x7C, где 0x0056BE9B вызывает virtual slot +0 у payload.
+
+### 3. Повторное использование и границы
+
+0x0042F9F3 вызывается не только из destructor 0x0042F9AC, но и из нескольких других функций (в частности 0x00421026, 0x00422060, 0x0043837E, 0x0046CBFF, 0x004A7CC8, 0x004BD546, 0x004CF7A9, 0x004CFC08). Это подтверждает, что cleanup helper обслуживает несколько lifecycle transitions, а не только финальное уничтожение объекта.
+
+Пока не установлено, что именно хранят пять slots, каковы vtable types этих payloads и в каких состояниях выполняется промежуточный cleanup. Нельзя называть subobject +0xC0 реестром фей, ресурсов или Book pages по одной только capacity=5.
+
+### 4. Сопоставление с Book
+
+Для Book owner component, созданного в 0x0041E99D, subobject +0xC0 и root collection +0x7C инициализируются одним constructor 0x004226D6 и очищаются одним destructor 0x00422774. Это делает +0xC0 частью lifecycle dependency этого component instance, но не доказывает, что содержимое +0xC0 непосредственно требуется Book renderer. Для DLL-переноса его нельзя игнорировать до выяснения назначения и порядка callbacks.
+
+**Подтверждено статически:** separate embedded collection capacity 5, её backing arrays, два уровня callback cleanup (+8 и +0xC), paired destructor и base cleanup.
+
+**Не установлено:** payload types, смысл исходного constructor argument [this+0x0C], назначение полей +0x34/+0x38 и причины промежуточных вызовов 0x0042F9F3.
+
+**Следующий приоритет:** разобрать vtable 0x005A5FE8, callers 0x0042F9F3 и producer functions, которые помещают payload в collection +0xC0. Отдельно проверить, вызывается ли эта очистка при переключении состояний Book или только при более широком owner lifecycle.
