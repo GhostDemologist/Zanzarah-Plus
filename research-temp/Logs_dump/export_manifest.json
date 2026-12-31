@@ -1,40 +1,32 @@
 {
   "export_files": [
     {
-      "path": "conversation_asset_file_names.json",
-      "size_bytes": 4511
-    },
-    {
       "path": "conversations-zanzarah-01.json",
-      "size_bytes": 1235419
+      "size_bytes": 1643369
     },
     {
       "path": "conversations-zanzarah-02.json",
-      "size_bytes": 972190
+      "size_bytes": 1313621
     },
     {
       "path": "conversations-zanzarah-03.json",
-      "size_bytes": 1070781
+      "size_bytes": 1437366
     },
     {
       "path": "conversations-zanzarah-04.json",
-      "size_bytes": 1031491
+      "size_bytes": 1429314
     },
     {
       "path": "conversations-zanzarah-05.json",
-      "size_bytes": 1068706
+      "size_bytes": 1526955
     },
     {
       "path": "conversations-zanzarah-06.json",
-      "size_bytes": 1028208
+      "size_bytes": 1407567
     },
     {
       "path": "conversations-zanzarah-07.json",
-      "size_bytes": 254337
-    },
-    {
-      "path": "file_000000000154820a9491d108620f4f12.dat",
-      "size_bytes": 14270
+      "size_bytes": 340301
     },
     {
       "path": "file_00000000072c8243a19922b63088b338.dat",
@@ -75,10 +67,6 @@
     {
       "path": "file_000000002188822f983d68cf53471f01.dat",
       "size_bytes": 185096
-    },
-    {
-      "path": "file_00000000276491f4b41168ad2a4f3885.dat",
-      "size_bytes": 101213
     },
     {
       "path": "file_000000002960822fa450a7832bf2093e.dat",
@@ -213,28 +201,12 @@
       "size_bytes": 119013
     },
     {
-      "path": "file_000000009ba8822fa487d60b13d9a5a4.dat",
-      "size_bytes": 921666
-    },
-    {
       "path": "file_000000009dc0820a953b9684d1608d11.dat",
       "size_bytes": 15334
     },
     {
       "path": "file_00000000a0a8822fbfbf3c2a947fcc71.dat",
       "size_bytes": 41444
-    },
-    {
-      "path": "file_00000000ad3481f59592676e487e54a3.dat",
-      "size_bytes": 2773
-    },
-    {
-      "path": "file_00000000adb4820abad69587fed63b78.dat",
-      "size_bytes": 14450
-    },
-    {
-      "path": "file_00000000b1d0820a84a9b0d937cec34d.dat",
-      "size_bytes": 38368
     },
     {
       "path": "file_00000000b23881f88096caba64ca29b5.dat",
@@ -261,20 +233,12 @@
       "size_bytes": 2437120
     },
     {
-      "path": "file_00000000c53c822fb1ea4ba4d84e217a.dat",
-      "size_bytes": 2437120
-    },
-    {
       "path": "file_00000000c584822fa28a060792e17988.dat",
       "size_bytes": 2437120
     },
     {
       "path": "file_00000000cb1881f4b4a324da6227a90b.dat",
       "size_bytes": 128851
-    },
-    {
-      "path": "file_00000000cb9081f4b4ffe5eb019cbe91.dat",
-      "size_bytes": 13989962
     },
     {
       "path": "file_00000000cd94820aac29ed1ebdab7bf1.dat",
@@ -285,14 +249,6 @@
       "size_bytes": 12481
     },
     {
-      "path": "file_00000000d148822fb2c6f832649027c7.dat",
-      "size_bytes": 31232
-    },
-    {
-      "path": "file_00000000d1f481f4bab66a8df5d4733e.dat",
-      "size_bytes": 126591
-    },
-    {
       "path": "file_00000000d6b4820a9539edb0a7167f2a.dat",
       "size_bytes": 23812
     },
@@ -301,20 +257,8 @@
       "size_bytes": 2166784
     },
     {
-      "path": "file_00000000d928822fab91113a8402f58f.dat",
-      "size_bytes": 26738
-    },
-    {
       "path": "file_00000000dfec91f4aa5b6b7179895cfa.dat",
       "size_bytes": 119013
-    },
-    {
-      "path": "file_00000000e63c822f868b7f34c8dccabd.dat",
-      "size_bytes": 3142722
-    },
-    {
-      "path": "file_00000000e7d4820a941e11d9b7b892c0.dat",
-      "size_bytes": 13703
     },
     {
       "path": "file_00000000e84c81f49bd08a50a1deeb1c.dat",
@@ -327,10 +271,6 @@
     {
       "path": "file_00000000ea24822f95e3b47ecff3a9e2.dat",
       "size_bytes": 12932
-    },
-    {
-      "path": "file_00000000f08c822fa55f59ffcb9a23d0.dat",
-      "size_bytes": 34023
     },
     {
       "path": "file_00000000f2d081f4a4ef594c36209962.dat",
@@ -353,54 +293,27 @@
       "size_bytes": 192009
     },
     {
-      "path": "library_files.json",
-      "size_bytes": 50939
+      "path": "conversation_asset_file_names.json",
+      "size_bytes": 4631
     }
   ],
   "logical_files": {
-    "THIRD_PARTY_NOTICES.txt": {
+    "conversations": {
       "files": [
-        "THIRD_PARTY_NOTICES.txt"
+        "conversations-zanzarah-01.json",
+        "conversations-zanzarah-02.json",
+        "conversations-zanzarah-03.json",
+        "conversations-zanzarah-04.json",
+        "conversations-zanzarah-05.json",
+        "conversations-zanzarah-06.json",
+        "conversations-zanzarah-07.json"
       ],
-      "sharded": false
-    },
-    "ads.json": {
-      "files": [
-        "ads.json"
-      ],
-      "sharded": false
-    },
-    "conversation_asset_file_names.json": {
-      "files": [
-        "conversation_asset_file_names.json"
-      ],
-      "sharded": false
-    },
-    "conversation_summaries.json": {
-      "files": [
-        "conversation_summaries.json"
-      ],
-      "sharded": false
-    },
-    "conversations.json": {
-      "files": [
-        "conversations-000.json",
-        "conversations-001.json",
-        "conversations-002.json",
-        "conversations-003.json"
-      ],
-      "shard_count": 4,
+      "shard_count": 7,
       "sharded": true
     },
-    "file_000000000154820a9491d108620f4f12.dat": {
+    "conversation_asset_file_names": {
       "files": [
-        "file_000000000154820a9491d108620f4f12.dat"
-      ],
-      "sharded": false
-    },
-    "file_0000000003d8820a888782988c616f96.dat": {
-      "files": [
-        "file_0000000003d8820a888782988c616f96.dat"
+        "conversation_asset_file_names.json"
       ],
       "sharded": false
     },
@@ -428,12 +341,6 @@
       ],
       "sharded": false
     },
-    "file_0000000015cc820ab5f681d9d1cbe894.dat": {
-      "files": [
-        "file_0000000015cc820ab5f681d9d1cbe894.dat"
-      ],
-      "sharded": false
-    },
     "file_0000000016c48246bb5a678f9a92050b.dat": {
       "files": [
         "file_0000000016c48246bb5a678f9a92050b.dat"
@@ -449,12 +356,6 @@
     "file_000000001b3881f6acad196156ad9013.dat": {
       "files": [
         "file_000000001b3881f6acad196156ad9013.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000001b38820aa47792f557956209.dat": {
-      "files": [
-        "file_000000001b38820aa47792f557956209.dat"
       ],
       "sharded": false
     },
@@ -476,18 +377,6 @@
       ],
       "sharded": false
     },
-    "file_00000000276491f4b41168ad2a4f3885.dat": {
-      "files": [
-        "file_00000000276491f4b41168ad2a4f3885.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000002850820a90727dfbbaf36cb7.dat": {
-      "files": [
-        "file_000000002850820a90727dfbbaf36cb7.dat"
-      ],
-      "sharded": false
-    },
     "file_000000002960822fa450a7832bf2093e.dat": {
       "files": [
         "file_000000002960822fa450a7832bf2093e.dat"
@@ -500,51 +389,9 @@
       ],
       "sharded": false
     },
-    "file_000000002acc820a822835ff34344c84.dat": {
-      "files": [
-        "file_000000002acc820a822835ff34344c84.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000002b30820a969e894f272bac57.dat": {
-      "files": [
-        "file_000000002b30820a969e894f272bac57.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000002c7481f4a62e8e14e27ace49.dat": {
-      "files": [
-        "file_000000002c7481f4a62e8e14e27ace49.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000002cd0821197774254f98b4495.dat": {
-      "files": [
-        "file_000000002cd0821197774254f98b4495.dat"
-      ],
-      "sharded": false
-    },
     "file_000000002ec4822f971d400d5aa4e430.dat": {
       "files": [
         "file_000000002ec4822f971d400d5aa4e430.dat"
-      ],
-      "sharded": false
-    },
-    "file_0000000030608210bcbd2fcb61b4b57c.dat": {
-      "files": [
-        "file_0000000030608210bcbd2fcb61b4b57c.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000334c822faeb52e9c0b6a4329.dat": {
-      "files": [
-        "file_00000000334c822faeb52e9c0b6a4329.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000339c821185e6598af775e506.dat": {
-      "files": [
-        "file_00000000339c821185e6598af775e506.dat"
       ],
       "sharded": false
     },
@@ -578,27 +425,9 @@
       ],
       "sharded": false
     },
-    "file_000000004468822f88e610ebfec46b6a.dat": {
-      "files": [
-        "file_000000004468822f88e610ebfec46b6a.dat"
-      ],
-      "sharded": false
-    },
     "file_000000004888822fbeaa53dc633e1bc8.dat": {
       "files": [
         "file_000000004888822fbeaa53dc633e1bc8.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000004ab8822fa1c6b25364bd3ef2.dat": {
-      "files": [
-        "file_000000004ab8822fa1c6b25364bd3ef2.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000519481f49e769a7c83d5e7ed.dat": {
-      "files": [
-        "file_00000000519481f49e769a7c83d5e7ed.dat"
       ],
       "sharded": false
     },
@@ -632,18 +461,6 @@
       ],
       "sharded": false
     },
-    "file_000000005aec8243b3a70370f507f677.dat": {
-      "files": [
-        "file_000000005aec8243b3a70370f507f677.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000005ba4820a8155495260c8f8bc.dat": {
-      "files": [
-        "file_000000005ba4820a8155495260c8f8bc.dat"
-      ],
-      "sharded": false
-    },
     "file_000000005d48820ab7a09669bded2501.dat": {
       "files": [
         "file_000000005d48820ab7a09669bded2501.dat"
@@ -656,21 +473,9 @@
       ],
       "sharded": false
     },
-    "file_00000000625c820aad7310b851fc2c25.dat": {
-      "files": [
-        "file_00000000625c820aad7310b851fc2c25.dat"
-      ],
-      "sharded": false
-    },
     "file_000000006540822f9f398f90c70b8fe3.dat": {
       "files": [
         "file_000000006540822f9f398f90c70b8fe3.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000006a68820aa2f5ae5a100adcf1.dat": {
-      "files": [
-        "file_000000006a68820aa2f5ae5a100adcf1.dat"
       ],
       "sharded": false
     },
@@ -686,18 +491,6 @@
       ],
       "sharded": false
     },
-    "file_000000006cf4820aa5580b0c7ae46ebe.dat": {
-      "files": [
-        "file_000000006cf4820aa5580b0c7ae46ebe.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000006db8822f944d17c3c53af582.dat": {
-      "files": [
-        "file_000000006db8822f944d17c3c53af582.dat"
-      ],
-      "sharded": false
-    },
     "file_000000006eac822fb614aebc7bf8dec4.dat": {
       "files": [
         "file_000000006eac822fb614aebc7bf8dec4.dat"
@@ -707,12 +500,6 @@
     "file_000000006f3c822f88033e83f501bab8.dat": {
       "files": [
         "file_000000006f3c822f88033e83f501bab8.dat"
-      ],
-      "sharded": false
-    },
-    "file_0000000070cc81f59321ec002d73b9ae.dat": {
-      "files": [
-        "file_0000000070cc81f59321ec002d73b9ae.dat"
       ],
       "sharded": false
     },
@@ -734,27 +521,9 @@
       ],
       "sharded": false
     },
-    "file_000000007ba08210a2141eb1e3f61e77.dat": {
-      "files": [
-        "file_000000007ba08210a2141eb1e3f61e77.dat"
-      ],
-      "sharded": false
-    },
     "file_000000007f44822f913cbe7466f0b142.dat": {
       "files": [
         "file_000000007f44822f913cbe7466f0b142.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000007fac822f990c5428df700394.dat": {
-      "files": [
-        "file_000000007fac822f990c5428df700394.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000834482469b4f8139e286be20.dat": {
-      "files": [
-        "file_00000000834482469b4f8139e286be20.dat"
       ],
       "sharded": false
     },
@@ -776,39 +545,9 @@
       ],
       "sharded": false
     },
-    "file_0000000090c481f5aa8fd4bc372a1752.dat": {
-      "files": [
-        "file_0000000090c481f5aa8fd4bc372a1752.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000911c82438e57d79d001d2a61.dat": {
-      "files": [
-        "file_00000000911c82438e57d79d001d2a61.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000009178820ab97e493b0851e382.dat": {
-      "files": [
-        "file_000000009178820ab97e493b0851e382.dat"
-      ],
-      "sharded": false
-    },
     "file_00000000921881f4a906d27422fbcbab.dat": {
       "files": [
         "file_00000000921881f4a906d27422fbcbab.dat"
-      ],
-      "sharded": false
-    },
-    "file_0000000092a0822f8abd4b2f1dc0b504.dat": {
-      "files": [
-        "file_0000000092a0822f8abd4b2f1dc0b504.dat"
-      ],
-      "sharded": false
-    },
-    "file_0000000093ec820a8907d82c7c10b0fa.dat": {
-      "files": [
-        "file_0000000093ec820a8907d82c7c10b0fa.dat"
       ],
       "sharded": false
     },
@@ -836,93 +575,15 @@
       ],
       "sharded": false
     },
-    "file_000000009b8c820cb681373dc695628b.dat": {
-      "files": [
-        "file_000000009b8c820cb681373dc695628b.dat"
-      ],
-      "sharded": false
-    },
-    "file_000000009ba8822fa487d60b13d9a5a4.dat": {
-      "files": [
-        "file_000000009ba8822fa487d60b13d9a5a4.dat"
-      ],
-      "sharded": false
-    },
     "file_000000009dc0820a953b9684d1608d11.dat": {
       "files": [
         "file_000000009dc0820a953b9684d1608d11.dat"
       ],
       "sharded": false
     },
-    "file_00000000a04482438551c00434c415f2.dat": {
-      "files": [
-        "file_00000000a04482438551c00434c415f2.dat"
-      ],
-      "sharded": false
-    },
     "file_00000000a0a8822fbfbf3c2a947fcc71.dat": {
       "files": [
         "file_00000000a0a8822fbfbf3c2a947fcc71.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000a0b082108152b4c7366d09b2.dat": {
-      "files": [
-        "file_00000000a0b082108152b4c7366d09b2.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000a120820a8c2f069ea34a382f.dat": {
-      "files": [
-        "file_00000000a120820a8c2f069ea34a382f.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000a6e4820a9fbe4da54c6ee4a0.dat": {
-      "files": [
-        "file_00000000a6e4820a9fbe4da54c6ee4a0.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000a7988210a0d2cf1b08263af1.dat": {
-      "files": [
-        "file_00000000a7988210a0d2cf1b08263af1.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000a830822fbdeaa3d960c98bd2.dat": {
-      "files": [
-        "file_00000000a830822fbdeaa3d960c98bd2.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000ad3481f59592676e487e54a3.dat": {
-      "files": [
-        "file_00000000ad3481f59592676e487e54a3.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000adb4820abad69587fed63b78.dat": {
-      "files": [
-        "file_00000000adb4820abad69587fed63b78.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000ae0c822fa0d52a06b8fcd820.dat": {
-      "files": [
-        "file_00000000ae0c822fa0d52a06b8fcd820.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000af14822fb501a3a33e0662a7.dat": {
-      "files": [
-        "file_00000000af14822fb501a3a33e0662a7.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000b1d0820a84a9b0d937cec34d.dat": {
-      "files": [
-        "file_00000000b1d0820a84a9b0d937cec34d.dat"
       ],
       "sharded": false
     },
@@ -938,33 +599,9 @@
       ],
       "sharded": false
     },
-    "file_00000000b86881f490d899a8abadf85f.dat": {
-      "files": [
-        "file_00000000b86881f490d899a8abadf85f.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000bbdc822fad51e9e4aff6d51d.dat": {
-      "files": [
-        "file_00000000bbdc822fad51e9e4aff6d51d.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000bd7c822f8e031d60fc7bed6c.dat": {
-      "files": [
-        "file_00000000bd7c822f8e031d60fc7bed6c.dat"
-      ],
-      "sharded": false
-    },
     "file_00000000bef4820aa9c73fb5a7286348.dat": {
       "files": [
         "file_00000000bef4820aa9c73fb5a7286348.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000bf08820abbc971b7f5b95d0a.dat": {
-      "files": [
-        "file_00000000bf08820abbc971b7f5b95d0a.dat"
       ],
       "sharded": false
     },
@@ -986,39 +623,15 @@
       ],
       "sharded": false
     },
-    "file_00000000c53c822fb1ea4ba4d84e217a.dat": {
-      "files": [
-        "file_00000000c53c822fb1ea4ba4d84e217a.dat"
-      ],
-      "sharded": false
-    },
     "file_00000000c584822fa28a060792e17988.dat": {
       "files": [
         "file_00000000c584822fa28a060792e17988.dat"
       ],
       "sharded": false
     },
-    "file_00000000c5f0820a87f02dede80afabd.dat": {
-      "files": [
-        "file_00000000c5f0820a87f02dede80afabd.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000c91c822f98934401b4882e20.dat": {
-      "files": [
-        "file_00000000c91c822f98934401b4882e20.dat"
-      ],
-      "sharded": false
-    },
     "file_00000000cb1881f4b4a324da6227a90b.dat": {
       "files": [
         "file_00000000cb1881f4b4a324da6227a90b.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000cb9081f4b4ffe5eb019cbe91.dat": {
-      "files": [
-        "file_00000000cb9081f4b4ffe5eb019cbe91.dat"
       ],
       "sharded": false
     },
@@ -1034,24 +647,6 @@
       ],
       "sharded": false
     },
-    "file_00000000d148822fb2c6f832649027c7.dat": {
-      "files": [
-        "file_00000000d148822fb2c6f832649027c7.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000d1f481f4bab66a8df5d4733e.dat": {
-      "files": [
-        "file_00000000d1f481f4bab66a8df5d4733e.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000d260822f82cc30259ac4efd2.dat": {
-      "files": [
-        "file_00000000d260822f82cc30259ac4efd2.dat"
-      ],
-      "sharded": false
-    },
     "file_00000000d6b4820a9539edb0a7167f2a.dat": {
       "files": [
         "file_00000000d6b4820a9539edb0a7167f2a.dat"
@@ -1064,51 +659,9 @@
       ],
       "sharded": false
     },
-    "file_00000000d928822fab91113a8402f58f.dat": {
-      "files": [
-        "file_00000000d928822fab91113a8402f58f.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000d9f8820aaa695b2980166e43.dat": {
-      "files": [
-        "file_00000000d9f8820aaa695b2980166e43.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000da58822fab1b075eebd24b58.dat": {
-      "files": [
-        "file_00000000da58822fab1b075eebd24b58.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000db10820ab98cf13d86e6c453.dat": {
-      "files": [
-        "file_00000000db10820ab98cf13d86e6c453.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000dc2c81f4926b0a0939570789.dat": {
-      "files": [
-        "file_00000000dc2c81f4926b0a0939570789.dat"
-      ],
-      "sharded": false
-    },
     "file_00000000dfec91f4aa5b6b7179895cfa.dat": {
       "files": [
         "file_00000000dfec91f4aa5b6b7179895cfa.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000e63c822f868b7f34c8dccabd.dat": {
-      "files": [
-        "file_00000000e63c822f868b7f34c8dccabd.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000e7d4820a941e11d9b7b892c0.dat": {
-      "files": [
-        "file_00000000e7d4820a941e11d9b7b892c0.dat"
       ],
       "sharded": false
     },
@@ -1130,18 +683,6 @@
       ],
       "sharded": false
     },
-    "file_00000000efe0820a8072fe5a34dd782e.dat": {
-      "files": [
-        "file_00000000efe0820a8072fe5a34dd782e.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000f08c822fa55f59ffcb9a23d0.dat": {
-      "files": [
-        "file_00000000f08c822fa55f59ffcb9a23d0.dat"
-      ],
-      "sharded": false
-    },
     "file_00000000f2d081f4a4ef594c36209962.dat": {
       "files": [
         "file_00000000f2d081f4a4ef594c36209962.dat"
@@ -1151,12 +692,6 @@
     "file_00000000f324822faaa9ec6f1db76b1e.dat": {
       "files": [
         "file_00000000f324822faaa9ec6f1db76b1e.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000f63481f499c002ed26c80497.dat": {
-      "files": [
-        "file_00000000f63481f499c002ed26c80497.dat"
       ],
       "sharded": false
     },
@@ -1175,49 +710,6 @@
     "file_00000000fb24822f8efc0d1fe54f07cc.dat": {
       "files": [
         "file_00000000fb24822f8efc0d1fe54f07cc.dat"
-      ],
-      "sharded": false
-    },
-    "file_00000000fe50820aadc0292916046db2.dat": {
-      "files": [
-        "file_00000000fe50820aadc0292916046db2.dat"
-      ],
-      "sharded": false
-    },
-    "index.html": {
-      "files": [
-        "index.html"
-      ],
-      "shard_count": 1,
-      "sharded": true
-    },
-    "library_files.json": {
-      "files": [
-        "library_files.json"
-      ],
-      "sharded": false
-    },
-    "sectioned_conversations.json": {
-      "files": [
-        "sectioned_conversations.json"
-      ],
-      "sharded": false
-    },
-    "sites/export_manifest.json": {
-      "files": [
-        "sites/export_manifest.json"
-      ],
-      "sharded": false
-    },
-    "user.json": {
-      "files": [
-        "user.json"
-      ],
-      "sharded": false
-    },
-    "user_settings.json": {
-      "files": [
-        "user_settings.json"
       ],
       "sharded": false
     }
