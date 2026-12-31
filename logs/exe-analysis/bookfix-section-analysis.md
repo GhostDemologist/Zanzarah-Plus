@@ -3786,3 +3786,7 @@ This refines the duplicate-entry model: `0x437EC1` itself does not deduplicate b
 Do not conflate the two state dimensions:
 - `[entry+0x0C]`: registry reference/count field;
 - `[entry+0x10]`: active Fairy slot state for CardType 2 (mirrored from root+0xC0 membership).
+
+### Scope caution for duplicate-entry risk
+
+Producer `0x46C560` uses a parent context obtained as `[this-0xA8]` and calls the generic registry helpers at `context+0x7C`. The exact object identity of this context relative to Book's `[Book+0x0C]` root screen pointer has not been proven. Do not treat every `0x437EC1` callsite as a producer into the same Book-visible registry. The duplicate risk is structurally established for a single registry, but a concrete duplicate path in the Book's own root context still requires caller/context tracing.
