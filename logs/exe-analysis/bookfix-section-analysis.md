@@ -4133,3 +4133,8 @@ For the root vector specifically, the verified lifecycle is:
 5. On final Book destruction, slot+8 frees vector storage and Book-owned collection.
 
 Do not infer that the vector is updated every frame. Its observed rebuild point is state activation.
+
+
+### Clarification of +0x7C identity in the final Book activation call chain
+
+Absolute address arithmetic is now explicit: [Book+0x0C] = outerOwner = mainParent+0x7320; Book activation call site 0x0047078B adds 0x7C and passes **the address** mainParent+0x739C to 0x0043870E. The separate 0x160-byte source object constructed at mainParent+0x204 (nested source object at mainParent+0x188 plus 0x7C) is not this lookup base. Same numeric offset, different base objects.
