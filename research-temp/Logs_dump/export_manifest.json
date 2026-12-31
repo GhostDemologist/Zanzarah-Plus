@@ -712,6 +712,19 @@
         "file_00000000fb24822f8efc0d1fe54f07cc.dat"
       ],
       "sharded": false
+    },
+    "conversations.json": {
+      "files": [
+        "conversations-zanzarah-01.json",
+        "conversations-zanzarah-02.json",
+        "conversations-zanzarah-03.json",
+        "conversations-zanzarah-04.json",
+        "conversations-zanzarah-05.json",
+        "conversations-zanzarah-06.json",
+        "conversations-zanzarah-07.json"
+      ],
+      "shard_count": 7,
+      "sharded": true
     }
   },
   "manifest_file": "export_manifest.json",
