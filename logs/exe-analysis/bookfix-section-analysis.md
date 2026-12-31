@@ -2807,3 +2807,57 @@ Helper увеличивает `[collection+0x18]`, сравнивает инде
 5. Где находится подтверждённый Book-owner-specific producer, если он вообще использует 0x00437FC2 напрямую?
 
 **Следующий приоритет:** проверить call graph 0x0041FEC8 и контекст объекта; отдельно проследить вызовы методов vtable entry. Не переносить generic producer observations в Book-specific dependency list без доказательства identity/data flow.
+
+
+## Повторное использование owner-collection component и payload wrapper (2026-12-31)
+
+### 1. Constructor 0x004226D6 — reusable component, не уникальный Book type
+
+Проверены все найденные прямые call sites 0x004226D6:
+
+- 0x0041E9BA: вызов из конструктора 0x0041E99D, где ECX сохраняется как основной объект; создаваемая коллекция находится по owner-relative +0x7C. Это Book-relevant owner path, ранее установленный по цепочке.
+- 0x0047484D: вызов из конструктора 0x00474834 с параметром 3.
+- 0x0058ED99: вызов из конструктора 0x0058ED7E с параметром 1.
+
+Сам 0x004226D6:
+- вызывает 0x004242E3 для базовой инициализации;
+- сохраняет третий аргумент в [this+0x78];
+- инициализирует collection subobject по this+0x7C через 0x00437E32;
+- инициализирует ещё один subobject по this+0xC0 через 0x0042F947;
+- устанавливает vtable 0x005A5E40.
+
+Paired cleanup 0x00422774 выполняет cleanup subobject +0xC0 и collection +0x7C. Он вызывается из cleanup paths как минимум 0x0041EE40, 0x004749DD и 0x0058EEC5.
+
+Следствие: collection implementation по +0x7C является частью повторно используемого component/class layout. Совпадение constructor/destructor и offsets не означает, что все экземпляры относятся к Book. Для Book dependency graph включать только конкретный instance, создаваемый 0x0041E99D и передаваемый Book constructor; два других call sites являются доказательством повторного использования общего компонента, а не Book dependencies.
+
+### 2. Payload constructor 0x00481375: подтверждённый collection path и отдельные temporary uses
+
+Все найденные прямые вызовы 0x00481375:
+
+- 0x00438007 из 0x00437FC2: выделяет heap block 0x18 bytes и создаёт payload entry перед добавлением в generic collection. Это подтверждённый collection insertion path.
+- 0x00467266: ECX указывает на локальный stack object [EBP-0x74]; после операций по нему выполняется reset/destructor path 0x004813F3. Это временный объект, не heap payload collection.
+- 0x00467D90: ECX указывает на локальный stack object [EBP-0x5C]; далее вызывается 0x0044AF0B и затем 0x004813F3. Это также временное использование того же wrapper class.
+
+Таким образом, код 0x00481375 и его vtable реализуют переиспользуемый wrapper/adapter, который может быть heap payload generic collection или временным stack object. Не следует трактовать все объекты с vtable 0x005A7444 как элементы Book collection. В коллекционном пути heap ownership подтверждается allocation в 0x00437FC2; в двух остальных call sites объект локальный, и его lifetime ограничен функцией/ветвью.
+
+### 3. Контекст функций 0x00467266 и 0x00467D90
+
+Обе временные ветви находятся в коде 0x00466xxx/0x00467xxx, где создаются временные описатели/объекты, а затем передаются в string/format helpers. Это подтверждает повторное использование wrapper для typed property lookup и передачи результата в другие helpers, но не устанавливает доменную семантику поля +0x14 или property type 3.
+
+### 4. Обновлённая оценка связей с BookFix
+
+**Book-specific доказательство:** owner component instance из конструктора 0x0041E99D и его collection at +0x7C; Book object хранит owner pointer и получает доступ к owner+0x7C через ранее исследованный Book update path.
+
+**Generic reusable machinery:** constructor 0x004226D6 / cleanup 0x00422774; collection implementation 0x00437E32, 0x00437FC2, 0x00438199, 0x0043C03A и cleanup chain; payload wrapper 0x00481375 / vtable 0x005A7444.
+
+**Не включать как Book-specific:** отдельные instances constructor 0x004226D6 из 0x00474834 и 0x0058ED7E; generic producer 0x0042116A без доказательства identity объекта; stack temporaries из 0x00467266 и 0x00467D90.
+
+### 5. Открытые вопросы
+
+1. Какова роль component parameter [this+0x78] и почему callers передают 0, 3 и 1?
+2. Что делает subobject +0xC0, и влияет ли он на collection ownership/lifecycle?
+3. Какой точный caller context у 0x00474834 и 0x0058ED7E, и какие игровые состояния они обслуживают?
+4. Что означают typed property type 3 и его value field?
+5. Какие конкретные payload types фактически попадают в Book owner collection, и кто их добавляет?
+
+**Следующий приоритет:** разобрать producer/callers Book owner collection и subobject +0xC0 lifecycle; не расширять Book-specific dependency graph generic callers без доказательства объектной идентичности.
