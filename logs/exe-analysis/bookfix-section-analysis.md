@@ -3896,7 +3896,7 @@ Arrow wrappers created by `0x682C10` use the same `0x533FDC(0xC8)` + `0x5637DA` 
 
 ### Analysed executable identity
 
-Повторный локальный disassembly pass выполнен по файлу `zanthp.1366x768_book_fix.exe` (PE32/i386, SHA-256 `d25d3d50edd01a3f343f8ea32ab5b251280a8be6b4a3efe9e7f7f41cc34bf860`).
+Повторный локальный disassembly pass выполнен по файлу `zanthp.1366x768_book_fix.exe` (PE32/i386, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`).
 
 ### Cross-reference observations
 
