@@ -3336,7 +3336,7 @@ Follow-up static trace of `0x46D282`:
 
 - The branch at `0x46D2D5..0x46D310` is taken only when `0x4381D1` found no wrapper for the current property-3 pointer and `WORD [property3Value+0x02] < 0x4D`.
 - The call at `0x46D30B` passes three arguments to `[objectVtable+0x54]`: `1`, `BYTE [property3Value+0x01]` (CardType byte), and `WORD [property3Value+0x02]` (the same high-WORD value used as EntityId/globalIndex elsewhere). The first argument is an enable/request-like value by position, but its semantic name is not proven.
-- `0x46D282` itself does not call `0x437EC1` or directly add a registry wrapper; it delegates to a virtual method. The runtime vtable pointer of this object and the actual target of slot `+0x54` have not been tied to a specific constructor, so the slot contract remains open. This narrows the next step to tracing the object's vtable/constructor and the downstream consumer of the three supplied values. A static DWORD occurrence of function address `0x46D282` exists at VA `0x005A6E38` / FO `0x001A6E38`, inside a region containing multiple function pointers; the table boundary and the runtime vtable assigned to the object are not established. Therefore adjacent pointer values cannot yet be used as a proven target for slot `+0x54`.
+- `0x46D282` itself does not call `0x437EC1`; it delegates to virtual slot `+0x54`. The target was unresolved at the time of this earlier trace; the later Book+0xB4 vtable reconstruction below resolves it to `0x46C16C`.
 - 0x4387E9 считает entries с BYTE [entry+0x05] == 2 и BYTE [entry+0x10] == 1, используя WORD [entry+0x06] в дополнительном lookup.
 
 Последние функции показывают, что screen registry взаимодействует с другими generic UI/state managers и что типовой byte, state byte и WORD field используются в отдельных lookup/update paths. Однако назначение virtual slot +0x54, значение порога 0x4D и семантика entry+0x06 в этих конкретных путях ещё не доказаны; не следует автоматически отождествлять их с Fairy globalIndex.
@@ -3352,7 +3352,7 @@ Follow-up static trace of `0x46D282`:
 
 ### Следующий исследовательский шаг
 
-1. Завершить trace `0x46D282`: установить runtime vtable/constructor для объекта, определить target slot `+0x54` и проследить downstream consumer трёх передаваемых значений (`1`, CardType, EntityId). Аргументы call-site уже восстановлены; не повторять их извлечение.
+1. Trace the semantic membership of the global singleton collection iterated by `0x46D282` and establish the runtime event that dispatches Book+0xB4 slot `+0x148`. The vtable target `0x46C16C` and its registry-write path are now resolved.
 2. Проследить producer для property index 3 pointers и вызовы 0x437FC2/родственных add helpers, особенно в контексте Fairy inventory/card records.
 3. Сопоставить record pointer, raw property payload и WORD [value+0x02] на реальных FBS03 данных, если доступный в проекте набор файлов это позволяет.
 4. Продолжить восстановление 0x438360/0x43848D и связанной screen collection только в той мере, в какой они влияют на жизненный цикл Book entries.
@@ -5060,4 +5060,19 @@ New static trace distinguishes the outer Book object from its details child and 
 - If the secondary value returned through `0x42F6EB` has `AH == 1`, the method calls `0x437F43` against the same root registry and attaches that secondary wrapper through `0x439960`. It then checks root active-slot collection `+0xC0`; if the relevant slot is absent, it allocates a `0x324`-byte active-slot object and constructs it through `0x42CF4A`.
 
 **Interpretation:** this is a confirmed Book-specific lazy producer for the currently selected Fairy and related UI/active-slot state. It proves that the Book main-object path can add a Fairy UI entry to the exact registry later consumed by `0x43870E`. It does not prove that the method enumerates or registers the full owned roster. The Book grid local list is still built from wrappers already present in the root registry, so the bulk population policy remains open.
+
+
+## Book+0xB4 global registry reconciliation (2026-12-31)
+
+The previously open virtual call in `0x46D282` is now resolved through the Book constructor and its derived vtable.
+
+- The Book main constructor at `0x462F61` initializes a subobject at `Book+0xB4` through `0x48EBD1`, then overwrites/installs its final derived vtable pointer `0x005A6CF0` at `0x46316B`.
+- In vtable `0x005A6CF0`, slot `+0x54` at VA `0x005A6D44` is `0x46C16C`; slot `+0x148` at VA `0x005A6E38` is `0x46D282`. Thus `0x46D282` is the Book+0xB4 method, and its virtual `+0x54` call dispatches to `0x46C16C` for this object.
+- Both methods use `[this-0xA8]`, which for `this = Book+0xB4` resolves to `[Book+0x0C]`, the parent root-screen pointer. The registry they access is therefore the exact Book parent registry `[Book+0x0C]+0x7C`.
+- `0x46D282` initializes an iterator via `0x48CF06` with index/category `0`. It walks the collection at singleton `0x005FA218` using `0x48CF3B` to obtain each object and `0x42388B` to advance. `0x48CF06` obtains the singleton through `0x489FFF`; the singleton is constructed by `0x489F22` and exposes its collection through `+0x04`. The exact membership/meaning of this global collection is still unresolved.
+- For each object, `0x46D282` reads property index 3 via `0x492980`, checks whether a wrapper already exists in the Book parent registry via `0x4381D1`, and if absent and `WORD [property3Value+0x02] < 0x4D`, calls virtual slot `+0x54` with `(1, BYTE [property3Value+0x01], WORD [property3Value+0x02])`.
+- `0x46C16C` treats arg1 as a count (it loops and decrements it), arg2 as CardType, and arg3 as EntityId. It builds a descriptor through `0x498F81`, then creates a typed entry in `[Book+0x0C]+0x7C` through `0x437E7C`. For CardType 2 it performs additional Fairy-specific setup, including secondary wrapper creation/attachment through `0x437F43`/`0x439960` and conditional active-slot object creation through `0x42CF4A`/`0x42FB9D`.
+- The only observed callsite for virtual slot `+0x148` is `0x48F84B`, which dispatches that slot on the current object's vtable. This is compatible with the Book+0xB4 vtable mapping, but the exact runtime event and proof that the `esi` instance at that callsite is this Book subobject remain open.
+
+**Interpretation:** this is a Book-specific global-object reconciliation path that can populate the exact parent root registry used by the Book grid. It processes objects exposed by a global singleton collection and requests missing entries only when EntityId is below `0x4D` (77). This is a local filter, not proof of a universal 77-Fairy limit. The global collection may represent all loaded database objects, owned objects, or another subset; its membership and relation to the complete owned roster remain unproven.
 
