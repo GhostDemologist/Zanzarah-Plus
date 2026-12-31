@@ -3028,3 +3028,36 @@ Details destructor 0x487BD3 вызывает 0x560B5C на collection +0x148. Э
 FairyRow.Mesh (property 0) → ..\\Resources\\Models\\ActorsEx\\<Mesh>.aed → ActorExDescriptionFile parser → Body/Wings model descriptors.
 
 Это снимает прежнюю неопределённость о поле, задающем ActorEx description filename. EvolCId/EvolVar используются в соседних detail lookups, но прямой .aed filename строится из Mesh property 0.
+
+
+## ActorEx animation pool construction and body/wings resource registration
+
+Продолжен разбор ActorEx manager finalizer 0x560BFE, вызываемого в конце parser 0x560905 (call at 0x560B38).
+
+### Body animation pool
+
+- AnimationPoolID_Body хранится в [manager+0x528].
+- AnimationFilename_Body entries собираются в array [manager+0x424], count [manager+0x20].
+- 0x560BFE выделяет 0xB0-byte animation-pool object, инициализирует его через 0x416538 и сохраняет pointer в [manager+0x524].
+- Для каждого filename строит ActorsEx path с extension `.ska` (VA 0x5DD4D4) и загружает entry через 0x4165C9.
+
+### Wings animation pool
+
+- AnimationPoolID_Wings хранится в [manager+0xA44].
+- AnimationFilename_Wings entries собираются в array [manager+0x940], count [manager+0x53C].
+- Создаётся отдельный 0xB0-byte animation-pool object в [manager+0xA40].
+- Для каждого filename также строится ActorsEx `.ska` path и загружается entry через 0x4165C9.
+
+Accessors:
+- 0x560D88 возвращает body animation pool pointer [manager+0x524].
+- 0x560DC5 возвращает wings animation pool pointer [manager+0xA40].
+
+### Registration / renderer handoff
+
+После создания body/wings model wrappers 0x488654 вызывает 0x560F44. Этот helper получает underlying resource objects из wrapper+0x18 и регистрирует их через 0x413A6B в resource/render manager. 0x413A6B создаёт/обновляет registration entry и callback 0x413AA6 связывает два model resources и animation-pool data с renderer-side object.
+
+Точная семантика внутренних renderer callbacks 0x4EBD90/0x52E3B0 ещё требует разбора, но handoff двух model wrappers и animation data в renderer manager подтверждён.
+
+### Bone fields
+
+AttachWingsToBone, HeadBoneID и EffectBoneID хранятся в ActorEx manager +0x04/+0x08/+0x0C. 0x560BFE строит animation pools, но не читает эти три поля. Их downstream consumer пока не найден; вероятно, они используются при сборке/анимации actor assembly в renderer path после регистрации wrappers.
