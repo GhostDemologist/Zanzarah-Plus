@@ -2561,3 +2561,38 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 - zzio `ScrBookMenu.HandleOpen` использует `Wiz000`, `Inf000`, `Dnd000`; это независимое подтверждение семантических названий, но не доказательство точного соответствия полям +0x140/+0x144 или manager children tags.
 
 Прямой mapping между ресурсными cache slots (+0x320/+0x410/+0x7D0), Book grid pointers ([Book+4]+0x1100/+0x14C0), manager child tags 0x6100–0x6204 и state child +0x198 пока не установлен. Для него нужен разбор полного asset-cache layout/ресурсных descriptors или runtime inspection.
+
+
+## Более точное сопоставление Fairy grid с zzio ScrBookMenu
+
+Дополнительно перечитан `zzre/game/systems/ui/ScrBookMenu.cs` на commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`, методы `CreateFairyButtons` и `CreateSidebar`.
+
+В `CreateFairyButtons`:
+- перебирается `book.Fairies` по индексу `i`;
+- в grid включаются только записи, для которых `inventory.Contains(fairies[i].CardId)`;
+- кнопка получает `ElementId(1 + i)`;
+- позиция задаётся `FairyButtonPos(i)`, где ранее подтверждены 9 столбцов и шаг 45;
+- визуальный tile выбирается через `fairies[i].CardId.EntityId` и asset `Wiz000`;
+- если fairy is in use, создаётся отдельный `Inf000` overlay.
+
+В `CreateSidebar`:
+- позиция записи вычисляется как `Array.IndexOf(book.Fairies, fairyRow) + 1`;
+- кнопка sidebar использует `fairyRow.CardId.EntityId` и `Wiz000`;
+- отображаются номер/имя феи и её class icon.
+
+### Сопоставление с оригинальным EXE
+
+Оригинальный EXE независимо подтверждает:
+- список UI entries строится из global object map с фильтрацией через parent screen registry;
+- grid draw использует глобальный индекс записи для row/column и page filtering;
+- отдельный BYTE [entry+0x10] включает дополнительный overlay;
+- выбранная запись передаётся в details child +0x164;
+- BookFix сохраняет 9×9 grid и шаг 45.
+
+Это хорошо согласуется с моделью zzio: `Wiz000` как базовый fairy tile, `Inf000` как in-use overlay, отдельный sidebar и 1-based ElementId.
+
+### Ограничение сопоставления
+
+Не доказано, что оригинальный WORD [record+0x02] буквально равен `ElementId(1+i)` или `CardId.EntityId`. В оригинале это значение используется как globalIndex для page/selection logic, а в zzio CardId и ElementId — разные поля/понятия. Для окончательного mapping нужно установить точный тип record, возвращаемого 0x492980, и происхождение WORD [record+0x02].
+
+zzio здесь подтверждает архитектурную аналогию, но не снимает неопределённость о бинарном layout оригинального record.
