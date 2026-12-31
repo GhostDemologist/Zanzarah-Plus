@@ -4740,3 +4740,43 @@ Any later DLL design must first validate these contracts against the actual load
 2. Determine whether the non-1366x768 zanthp.exe build uses the same original function layout or a different image base/section layout.
 3. Identify the supported build identity/version checks, if any, in the existing launcher or patch packaging.
 4. Runtime-test stack/flag behavior for each hook before considering any DLL transfer.
+
+
+## Cross-build verification of ZBook patch-site byte contracts (2026-12-31)
+
+The uploaded executable set was inspected directly. The comparison used the PE `.text` section and the absolute virtual addresses of all eight JMP sites plus the resource-name operand.
+
+### Files and section layout
+
+SHA-256 values measured in the current analysis environment:
+
+- `zanthp.exe`: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`
+- `zanthp.1366x768.exe`: `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`
+- `zanthp.1366x768_clear.exe`: `35a2131ed68f968bba3e2d48b987eead0e099780180ed1ff5e2d9ac9c12134f5`
+- `zanthp.1366x768_itemfx_enemyxp_prototype.exe`: `c94dce9b16a87c7149a79f1c0ccda8effbdad77f328319fe5909d3b8e9992e7d`
+- `zanthp.1366x768_book_fix.exe`: `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`
+
+All five files have ImageBase `0x400000` and the same `.text` virtual address and size (`VA 0x401000`, `Size 0x1A2E9E`). The BookFix executable adds a `.zbook` section at `VA 0x682000`, size `0x1000`. The itemfx prototype instead adds `.itemfx` at the same VA, size `0x101`. The other three files do not contain either extension section.
+
+### Hook-site comparison
+
+At all eight active ZBook JMP sites (`0x470407`, `0x4704FB`, `0x470514`, `0x470526`, `0x47059A`, `0x4705ED`, `0x47061D`, `0x4706B4`), the four non-BookFix executables contain the same original instruction bytes as the `zanthp.1366x768.exe` baseline. The BookFix executable contains the expected near-JMP replacements at each of those sites.
+
+At operand address `0x47068E`, the four non-BookFix files point the original instruction at string `0x5CA78C`; BookFix changes the immediate pointer to `0x682620`, the mutable ZBook page-image resource name.
+
+This is strong evidence that the eight patch sites and the resource-name operand are byte-compatible across the five supplied executable variants at those exact addresses. It is **not** proof that every surrounding function, data structure, or runtime dependency is identical, and it does not establish support for arbitrary game builds not represented by these files.
+
+### Scope of other text differences
+
+Compared with `zanthp.1366x768.exe`, the non-BookFix variants differ elsewhere in `.text`:
+
+- `zanthp.1366x768_clear.exe`: 58 changed bytes in 6 ranges.
+- `zanthp.1366x768_itemfx_enemyxp_prototype.exe`: 21 changed bytes in 7 ranges.
+- `zanthp.exe`: 112 changed bytes in 17 ranges.
+- BookFix: 51 changed bytes in 9 ranges, all within the eight JMP sites and the resource-name operand listed above.
+
+The hook-site bytes remain identical in spite of these unrelated differences. The separate differences should not be attributed to ZBook without a function-level analysis.
+
+### Compatibility conclusion
+
+For the supplied set, ZBook's patch-site byte signatures are stable across the available executable variants. This reduces one compatibility uncertainty for a future transfer, but the extension section's absolute references, original function continuations, resource-manager contracts and runtime behavior still require explicit validation. No patch installer or DLL was implemented.
