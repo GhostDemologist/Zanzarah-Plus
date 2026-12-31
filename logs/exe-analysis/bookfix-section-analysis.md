@@ -4268,3 +4268,22 @@ This does **not** prove that `[0x607110]` contains live resource instances or Bo
 ### Type 0x0407 lifecycle clarified
 
 The `0x0407` registration created by `0x4EF420` uses `0x4EA1A0` as its setup handler and `0x4EA280` as its teardown handler. The registration list retains these callbacks and invokes the cleanup handler during registry teardown. The setup handler establishes a manager-indexed auxiliary block; the teardown handler releases it. This is a type-registration lifecycle, not per-BMP-object allocation.
+
+## BMP extension handling and boundary of type-0x0407 attribution (2026-12-31)
+
+Проверены `0x5637DA`, `0x4E7DD0`, `0x4E7AA0`, `0x4E79D0`, and static `.bmp` string references.
+
+- The literal extension string `.bmp` is at VA `0x5C8380`; the companion resource directory string `..\Resources\Bitmaps\` is at `0x5C8388`.
+- `0x5637DA` calls `0x4E7FE0` with resource-context strings, then calls `0x4E79D0` with `.bmp` extension. It compares the descriptor's secondary string against global string `0x5EF440` using `0x534AA0` and chooses `0x4FC560` on equality or `0x4FC4D0` otherwise.
+- `0x4E7DD0` resolves a resource record by walking path components and using manager string/path callbacks at `+0x108`, `+0x114`, `+0x11C`, `+0x138`, and `+0xF8`; it can grow an internal path buffer through callback `+0x138` and copies path fragments through callback `+0xF8`.
+- `0x4E7AA0` is a generic string/buffer helper used by this path resolver; it should not be labelled as a BMP decoder.
+
+### Type attribution remains unproven
+
+Although the engine registers type `0x0407` with handlers `0x4EA1A0/0x4EA280`, the current static path does not yet expose a direct comparison tying the `.bmp` extension to type ID `0x0407`. The type registration and the BMP path handling are both confirmed, but their exact mapping remains a hypothesis until the extension-to-type lookup table or the selected record's type field is traced.
+
+### BookFix wrapper creation chain (confirmed)
+
+`0x5637DA` → path normalization/extension helper (`0x4E7FE0`, `0x4E79D0`) → case-sensitive descriptor-mode comparison (`0x534AA0`) → resource construction branch (`0x4FC560` or `0x4FC4D0`) → resource record lookup (`0x4E7DD0` or `0x4E8160`) → manager object factory (`0x4EA2C0`) → post-construction registration (`0x4FC328`) → wrapper stores returned resource handle.
+
+This chain is now established at function-call level. The remaining unknowns are the extension-to-type mapping, backend callback implementations in manager fields `+0x58/+0x5C/+0x64/+0x8C`, and the precise semantic layout of the returned resource record.
