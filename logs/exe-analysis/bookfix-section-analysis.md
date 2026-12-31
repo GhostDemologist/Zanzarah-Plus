@@ -2130,3 +2130,10 @@ This supports a conservative model: Book vector is rebuilt from pointers returne
 - Отдельный vtable slot +0x10 `0x0046200A` очищает вложенные allocations `[this+0xC0]` и `[this+0x15C]`; это отдельный cleanup callback, но в parent destructor прямой слот +0x08 — подтверждённый deleting path. Нельзя предполагать, что slot +0x10 вызывается автоматически перед ним без отдельного dispatch evidence.
 
 Остаётся открытым, какие конкретные data records попадают в indexed-entry state и какой именно member/field из shared iterator служит matching key для Book vector. Семантические имена fairy/item не присваиваются.
+
+
+### Важная оговорка к layout [parent+0x7C]: offset +0x1C пока не согласован
+
+После повторного сопоставления `0x004430FF`, `0x0047855A` и `0x0042386B` нельзя считать доказанным, что indexed-entry state и embedded keyed UI-record collection являются двумя независимыми полями одного плоского объекта. `0x004430FF` действительно передаёт `this+0x1C` в initializer `0x0047855A`, тогда как `0x0042386B`, вызванный из Book matching path, использует `[this+0x1C]` как current-entry pointer. Это apparent layout overlap требует восстановления точного this-adjustment/owner context и возможной overlay/inheritance схемы; статические call sites, рассмотренные до сих пор, не дают права называть их независимыми полями.
+
+Поэтому предыдущий подпункт «Разделение двух внутренних структур» следует читать только как различение двух наблюдаемых access patterns, но не как доказанную независимую структуру памяти. В DLL migration constraints нельзя закладывать отдельные поля/контейнеры для обоих паттернов, пока не установлен точный object layout. Подтверждены только конкретные операции: +0x1C передаётся в `0x0047855A` при base init; helper `0x0042386B` читает +0x08/+0x10/+0x14/+0x18 и пишет +0x1C в контексте Book matching.
