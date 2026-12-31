@@ -2229,3 +2229,21 @@ This generic-call evidence reduces confidence that the indexed-entry records are
 - `0x004381D1` — более узкий helper: сравнивает только DWORD `+0x04) с `*queryPointer` и возвращает первый совпавший entry pointer.
 
 Таким образом, candidate layout действительно содержит как минимум поля +0x04, +0x0C и +0x10, к которым обращаются разные generic helpers. Наблюдаемая роль +0x0C в этих двух функциях — числовое значение, участвующее в сложении/вычитании; роль +0x10 — byte критерий отбора в этих конкретных функциях. Это не даёт основания называть поля «типом», «состоянием», «количеством предметов» и т. п. без caller/data provenance. Особенно важно: наличие этих полей в общем record layout не означает, что Book lookup `0x004381D1` фильтрует по всем ним.
+
+
+### Source object constructor: связь с общей ordered registry и keyed UI collection
+
+Повторный проход по полному телу `0x004615B0` уточняет, что constructor настоящего объекта `[parent+0x7C]` использует ту же shared ordered-tree infrastructure, что и Book iterator:
+
+- После base initialization `0x004430FF` constructor инициализирует embedded component `this+0xC4` через `0x005641F7`, передавая параметры, рассчитанные из размеров/позиции UI owner. Значения `+0xB4/+0xB8/+0xBC` устанавливаются в 1.0; позднее virtual method `0x00461BB6` обновляет их на основе входного record `[arg+0x0C]` и выполняет обновление embedded component.
+- Constructor несколько раз использует `0x0048CF06` + `0x0048CF42` с 32-bit constants, затем `0x0048CF3B` и `0x00492920` для получения связанного record. После этого выделяет блок размером `0x6C`, подготавливает descriptor/parameters и регистрирует его через `0x0047795F` в embedded collection `this+0x1C`.
+- Подтверждённые пары «lookup constant → collection ID»:
+  - `0x19F1B991` → `0x3001`;
+  - `0x5F69BD91` → `0x3002`;
+  - `0x25B8BD91` → `0x3003`;
+  - `0xF7DFDC21` → `0x3004`.
+- Все четыре записи создаются через повторяющийся шаблон с allocation size `0x6C`; этот размер относится к вложенным UI/resource records, а не к основному source object размером `0x160`.
+- `0x00461DC0` обращается к collection `this+0x1C` по ID `0x3001) и читает из найденной записи offsets +0x18/+0x1C/+0x20 при вычислении/обновлении компонента. Эти offsets являются наблюдаемыми координатными/размерными операндами в данном методе, но без полной структуры record имена полей не присваиваются.
+- `0x00461DA0` вызывает deleting virtual slot +0x08 для вложенного object `[this+0x15C]`, затем передаёт `this+0x1C` в `0x004786D5` и `this+0x44` в `0x00422345`. `0x004786D5` обходит embedded collection через `0x0042386B` и вызывает per-entry virtual callback `0x00478C16` для entries с положительным внутренним selector `[entry+8]). Это доказывает, что collection teardown включает обход её records; точное владение каждым payload и последствия callback ещё требуют анализа.
+
+Важная связь: один и тот же shared singleton-backed ordered structure используется и в Book population iterator, и в constructor source object для поиска четырёх записей. Это усиливает вывод о shared registry/container infrastructure, но не доказывает, что конкретные Book records и четыре UI records находятся в одной и той же логической коллекции или имеют один доменный тип.
