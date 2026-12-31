@@ -786,3 +786,12 @@ Read me предлагает использовать индексы как си
 - Пары canvas/backbuffer не всегда относятся к одному и тому же визуальному кадру по номеру: для System.zip canvas №2 — фон главного меню, backbuffer №2 — меню с кнопками; для System(1).zip canvas №2 дублирует title canvas, хотя backbuffer №2 — title screen. Семантика `canvas`/`backbuffer` по именам правдоподобна, но точное соответствие поверхности/кадра следует подтверждать по runtime log и surface IDs.
 
 **Ограниченный вывод:** эти BMP дают реальные визуальные snapshots разных состояний интерфейса и сцены на output/backbuffer 1366×768 и canvas 1920×1440. Они полезны для проверки последующих логов и гипотез о поверхностях, но сами по себе не доказывают, что конкретный кадр был снят тем же EXE/DLL, что и любой из отдельно сохранённых runtime-log. `Screenshots.rar` supplemental-беседы остаётся отдельным контейнером с четырьмя BMP, пока не извлечённым.
+
+
+### 4.35. Связка BMP snapshots с SurfaceTrace в System(1).zip
+
+Сопоставление извлечённых BMP с embedded `Zanzarah.log` (см. [System1-AspectMode3-PresentTrace.md](../diagnostics/System1-AspectMode3-PresentTrace.md)) выявило три фактические DirectDraw surfaces размером 1920×1440, 32 bpp, caps `0x00000800`: CreateSurface #114 / registry #115 (`0E2812F0`), #117 / registry #118 (`04D93108`), #121 / registry #122 (`05782C10`). Это совпадает по размеру с тремя `Zanzarah_dump_{1,2,3}_canvas.bmp` в том же ZIP, но pointer-to-filename mapping в логах отсутствует.
+
+Для surface #115 и позднее #122 лог фиксирует Blt через caller `0x00507B42` из source 1920×1440 в destination 1366×768 с source RECT `(277,336,1643,1104)` и destination RECT `(0,0,1366,768)`, HRESULT success. Source RECT — центрированный crop 1366×768: горизонтальные поля по 277 px, вертикальные по 336 px. Source и destination RECT одинакового размера; это crop, а не масштабирование. Это уточняет интерпретацию Mode3: effective UI scaling выключен, но отдельный Blt всё равно использует центральное кадрирование исходной canvas-поверхности.
+
+Три `backbuffer.bmp` из ZIP имеют размер 1366×768 и визуально показывают title/logo и menu/list состояния; это согласуется с output surface #3 1366×768 в логе, но прямой pointer→BMP идентификатор не записан. Surface #118 не имеет найденных src/dst Blt-строк в полном тексте лога; не делать вывод, что она не использовалась.
