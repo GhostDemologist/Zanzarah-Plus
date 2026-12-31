@@ -1866,3 +1866,17 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 5. Полученный pointer вызывается с аргументами key `Pages`, section `FairyBook`, default 5 и ini path buffer. Результат ограничивается 1..999.
 
 Итак, функция чтения действительно `GetPrivateProfileIntA`, но она разрешается динамически через GetProcAddress; статический IAT slot `0x005A5208` используется только для GetModuleFileNameA. Предыдущую формулировку, связывающую `0x005A5208` с GetPrivateProfileIntA, считать исправленной.
+
+
+## Родительский owner и стандартный deleting path (2026-12-31)
+
+Сопоставление `0x00426835`, `0x00426DFF` и BookFix object уточняет owner relationship:
+
+- В constructor родительского объекта `0x00426835` выделяется блок `0x19C` байт через `0x00533FDC`; при успехе вызывается `0x0046FC48(child, parent args)`.
+- Возвращённый child pointer записывается в `[parent+0x64]`. Следовательно, `[parent+0x64]` — подтверждённая owning/reference field для BookFix child object, созданного этим parent constructor.
+- В parent cleanup `0x00426DFF` поле `[parent+0x64]` проверяется на null; если ненулевое, загружается child vtable и вызывается slot `+0x08` с аргументом 1. Затем parent cleanup продолжает обработку других полей.
+- Для BookFix vtable `0x005A6ED0` slot +0x08 = `0x00470323`; он вызывает `0x0047033F` и при bit 0 аргумента освобождает child memory через `0x004D02E4`.
+
+Это подтверждает стандартный путь уничтожения BookFix child object со стороны родителя. Однако в теле `0x00470323/0x0047033F` нет прямого вызова `0x0047087B` (vtable slot +0x10), а `0x0047033F` видимо сбрасывает vtable/embedded base member и вызывает `0x00443163`. Последняя передаёт управление в embedded-list cleanup `0x004785AF`, который обходит дочерние элементы embedded member и вызывает их vtable slot +0x08. Не установлено, регистрируется ли page wrapper `[this+0x180]` в этом embedded list; по текущему коду wrapper хранится в отдельном поле и создаётся/освобождается .zbook path.
+
+Следовательно, есть важный незакрытый вопрос: как стандартное закрытие parent объекта обеспечивает вызов resource cleanup для `[this+0x180]` и для global arrow slots. В статическом коде прямого вызова `0x0047087B` не найдено; indirect vtable dispatch остаётся возможным. Не делать вывод об утечке до проверки всех indirect callers или runtime trace.
