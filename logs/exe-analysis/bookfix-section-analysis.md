@@ -4184,3 +4184,46 @@ Ranges 0x0041E99D–0x0041ED52, 0x004226D6–0x004227C0, 0x00437E32–0x00437E7B
 **Confirmed:** outerOwner root collection identity; fixed capacity and two arrays; insertion/search field use; owning deletion and array teardown; same code in baseline and BookFix.
 
 **Open:** exact domain meaning of entry key DWORD +0x04 and type byte +0x10; whether every active entry is referenced by the Book vector; full meaning of auxiliary counters +0x18/+0x1C/+0x28; runtime population order and source of root entries.
+
+## Book vector → FBS01 Fairy rows → CardId → owning Fairy entries: cross-validated type map (2026-12-31)
+
+This closes the earlier open question about the semantic identity of Book vector property index 3. The mapping is supported by original-EXE call/data flow and independently matches the pinned zzio schema; zzio remains a reimplementation reference, not proof by itself.
+
+### 1. Original EXE CardId dispatcher
+
+- 0x00437E7C reads BYTE [CardId+1] and WORD [CardId+2], then dispatches discriminator values 0, 1, 2 to 0x00437FC2, 0x00437F43 and 0x00437EC1 respectively.
+- Each branch constructs a distinct root-entry object: type0 allocates 0x18 bytes and calls 0x00481375 (vtable 0x005A7444); type1 allocates 0x20 bytes and calls 0x0044ADBA (vtable 0x005A6868); type2 allocates 0xD4 bytes and calls 0x00438B66 (vtable 0x005A63E4).
+- 0x004498F81 constructs the four-byte key layout used by these constructors: byte +0 is zero, byte +1 is the type discriminator, WORD +2 is entity ID. This layout matches the CardId raw-field layout described in the pinned zzio reference (unknown-validation byte, type byte, 16-bit entity ID), with the EXE constructor writing validation byte zero.
+
+### 2. Original EXE typed-record module/property crosswalk
+
+| CardId type | Root-entry constructor | Typed-record selector | CardId property accessor |
+|---:|---|---|---|
+| 0 | 0x00481375, 0x18-byte entry | tag 3 | 0x00490741, property 1 |
+| 1 | 0x0044ADBA, 0x20-byte entry | tag 2 | 0x00494761, property 2 |
+| 2 | 0x00438B66, 0xD4-byte entry | tag 0 | 0x00492980, property 3 |
+
+Direct constructor evidence:
+- Item-like type0 constructor 0x00481375 calls lookup 0x004813FE; that helper selects typed-record tag3 and compares property1 (0x00490741) to the supplied entity ID.
+- Spell-like type1 constructor 0x0044ADBA calls lookup 0x0044AEBD; that helper selects typed-record tag2 and compares property2 (0x00494761) to the supplied entity ID.
+- Fairy-like type2 constructor 0x00438B66 calls lookup 0x00439003; that helper selects typed-record tag0 and compares property3 (0x00492980) to the supplied entity ID.
+
+The Book vector builder 0x0043870E uses the same typed-record selector tag0 and the same property3 accessor 0x00492980, then calls 0x004381D1 to resolve the resulting CardId against outerOwner+0x7C and appends the resulting root-entry pointer. Thus it enumerates Fairy typed records and resolves them to type2 Fairy-entry objects in the owning root collection. The Book vector is not a generic mixed Item/Spell/Fairy list in this path.
+
+### 3. Independent zzio cross-check (pinned commit 16a1aa90e818e8b568727f7480d5835c22b5ad35)
+
+- zzio/primitives/CardId.cs defines CardType.Item=0, Spell=1, Fairy=2; Type is (raw >> 8) & 0xFF, EntityId is raw >> 16, UnknownValidation is raw & 0xFF.
+- zzio/db/ItemRow.cs: CardId = row.cells[1].Integer.
+- zzio/db/SpellRow.cs: CardId = row.cells[2].Integer.
+- zzio/db/FairyRow.cs: CardId = row.cells[3].Integer.
+
+The EXE's type0/1/2 dispatcher and type-specific CardId property accessors align exactly with these three row classes. The Book vector's tag0/property3 path aligns with FairyRow.CardId. This is a strong cross-validation of the original EXE's module tags and field positions; it does not establish that zzio's internal names or all implementation details are identical to the original.
+
+### 4. Implications and remaining limits
+
+- Book state6 activation rebuilds a pointer vector of Fairy root-entry objects; each pointer is resolved from the persistent outerOwner root collection using the FairyRow CardId.
+- The generic root collection supports three distinct CardId entry types, with different object sizes and vtables. A future DLL port must preserve polymorphic entry handling rather than treating all root entries as one uniform 0x18-byte record.
+- Book helper 0x004629CA modes 0/1/2 select property triplets matching ItemRow/SpellRow/FairyRow (Info, CardId, Name); the Book vector itself specifically uses FairyRow.
+- Still open: exact semantics of root-entry fields beyond the CardId/typed-record pointer; how root collection population is triggered for each type; whether all Fairy rows resolve to non-null root entries in runtime data; actual ordering and count of rows in a live save.
+
+**Evidence boundary:** all EXE statements above are static disassembly findings. The Item/Spell/Fairy names and schema crosswalk are corroborated by the pinned zzio source. No runtime trace or original FBS binary parse was performed in this step.
