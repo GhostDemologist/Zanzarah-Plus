@@ -31,3 +31,4 @@
 
 - `obsolete/documentation-audit-chronology-2026-12-29-to-2026-12-30.md` — прежний подробный журнал ревизии; активный `docs/documentation-audit.md` теперь содержит текущее состояние и правила, а не всю историю аудита.
 - `obsolete/resolution-patch-in-itemfx-candidate.md` — отдельный отчёт по историческому EXE-патчу; его технические факты сведены в `current-executable-inventory.md`, §5.5.
+- `obsolete/modifications-catalog-v0.2-2026-12-11.md` — первоначальный каталог модификаций с устаревшими требованиями DLL/INI/Launcher и описаниями четырёх модулей; актуальные статусы находятся в `docs/modifications/registry.md`, а бинарные доказательства — в профильных EXE-отчётах.
