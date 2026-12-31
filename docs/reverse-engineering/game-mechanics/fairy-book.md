@@ -304,7 +304,7 @@ A closer trace of both controller constructors narrows the source of the target 
 - Server path: parent constructor `0x4B149A` passes its field `[parent+0x3D0]` as the first argument to `0x4BB990). That constructor creates a wrapper through `0x4C80F0), passing this pointer as the wrapper's first argument. `0x4C80F0` → `0x4BD4B0` → `0x4C99F0`; `0x4C99F0` stores its first argument at wrapper+0x08. The wrapper is retained at serverManager+0x04, and the controller constructor receives that wrapper as its first argument at `0x4BBB1C`. Therefore the initial server target expression `[controller+0x74]+0x08` resolves to the pointer originally supplied as `[parent+0x3D0]`.
 - Client path: the client parent constructor `0x4B245A` passes `[parent+0x160]` as the first argument to `0x4BDAD0). The client manager creates its wrapper through `0x4CCC10), which shares the `0x4BD4B0` → `0x4C99F0` base path and stores that first argument at wrapper+0x08. The wrapper is retained at clientManager+0x04 and passed to `0x4CC4B0` at `0x4BDC0D`. Thus the initial client target expression `[controller+0x74]+0x08` resolves to the pointer originally supplied as `[parent+0x160]`.
 - The server and client source fields are not the same offset (`parent+0x3D0` versus `parent+0x160`). Their target objects may implement the same root-like collection interface, but their identity/equivalence is not established by this trace.
-- The target is not immutable: server method `0x4C7F00` and client method `0x4CCCE0` can replace controller+0x74 with the pointer read from their argument structure, subject to state guards. The +0x78 pointer is not read by `0x4CED10`; it must not be conflated with the target source.
+- The target is not universally immutable: server method `0x4C7F00` (server vtable slot +0x1C) can replace controller+0x74 with the pointer read from its argument structure, subject to state guards. Client method `0x4CCCE0` (client vtable slot +0x1C) does not directly write controller+0x74 in its analyzed body; no client-side +0x74 rebind has been identified. The +0x78 pointer is not read by `0x4CED10`; it must not be conflated with the target source.
 - `0x4CED10` receives a pointer to one of the ten slot descriptors, not a raw root pointer. Its caller selects the descriptor from controller+0x7C using an index. The routine resolves the current target through `[controller+0x74]+0x08`, then accesses target+0x7C. This is a controller-driven reconciliation path over a descriptor payload and a target registry.
 - The ten descriptors each have two vector-like 0xB8-byte regions and a state byte. The routine selects between inline/alternate storage based on the begin/end state of those regions, then processes four primary groups with four associated positions. This confirms a multi-record payload; semantic names of those groups/positions are still unknown.
 
@@ -332,6 +332,16 @@ The client-side apparent difference at parent+0x160 is explained by a subobject-
 - Client wrapper constructor `0x4CCC10` stores this first argument at wrapper+0x08 through `0x4BD4B0` → `0x4C99F0`. The wrapper is passed to `0x4CC4B0`, whose base `0x4CEBC0` stores it at controller+0x74.
 - Therefore both initial controller paths resolve `[controller+0x74]+0x08` to parent+0x7320. Both server and client calls to `0x4CED10` operate on rootScreen+0x7C, the saved DAT InventoryCard collection, unless a later state transition changes controller+0x74. The server-side rebind method `0x4C7F00` is confirmed; a corresponding client rebind of +0x74 has not been identified.
 - This is not the Book-visible registry at contextWrapper+0x7C. The slot-controller path synchronizes the saved root-screen InventoryCard collection; a separate bridge to the Book registry remains unproven.
+
+#### Correction: client vtable slot +0x1C is not a +0x74 rebind
+
+The earlier statement that both server `0x4C7F00` and client `0x4CCCE0` rebind controller+0x74 was incorrect.
+
+- Server vtable `0x005A7BA8` slot +0x1C is `0x4C7F00`; its body contains writes to `[controller+0x74]` from the pointer stored at the argument address (`0x4C7F53`, `0x4C7F70`).
+- Client vtable `0x005A7CF8` slot +0x1C is `0x4CCCE0`; its analyzed body does not contain a write to `[controller+0x74]`. It reads controller+0x08 and performs a different state/active-slot update path. Do not label it a rebind method based only on matching vtable slot number.
+- A full `.text` scan for direct DWORD stores to object+0x74 finds the constructor store at `0x4CEBE5` and the server method stores at `0x4C7F53`/`0x4C7F70`; no client-controller method store was identified. This does not exclude an indirect write through a helper or external module, but no such client path is currently proven.
+
+**Current conclusion:** both controllers initially target rootScreen parent+0x7320. Server controller+0x74 can be rebound by `0x4C7F00`; client controller+0x74 has no identified rebind path in the analyzed `.text`.
 
 #### Separate root-like Fairy model instance
 
@@ -493,7 +503,7 @@ Vanilla `zanthp.exe` contains a separate parent-screen state path that uses FBS0
 
 Server manager vtable `0x005A7990` slot `+0x1C` is `0x4BC370`. This handler receives an ESI payload pointer and iterates the dynamic pointer collection at manager+0x08 via `0x4BCFE0`, `0x4BCFF0), and `0x4BD020`. At `0x4BC4A5)/`0x4BC551` it calls each element's virtual slot `+0x1C`, passing the same ESI payload. A client-side loop contains a corresponding virtual slot `+0x1C` call at `0x4BE41A`.
 
-The server/client controller vtables `0x005A7BA8`/`0x005A7CF8` have slot `+0x1C` targets `0x4C7F00`/`0x4CCCE0`. These methods can replace controller+0x74 with the pointer stored at their argument address, under state guards. If manager+0x08 collection elements have those controller vtables, the manager loop is a route for rebinding the controller context wrapper; however, the dynamic vtable of the iterated elements is not established, so this target mapping remains conditional.
+The server/client controller vtables `0x005A7BA8`/`0x005A7CF8` have slot `+0x1C` targets `0x4C7F00`/`0x4CCCE0`. Server method `0x4C7F00` writes controller+0x74 from an argument-provided pointer under state guards. Client method `0x4CCCE0` does not directly write controller+0x74 in its analyzed body. If manager+0x08 collection elements have these controller vtables, the manager loop reaches the respective virtual methods; only the server method is presently established as a +0x74 rebind path.
 
 The manager+0x08 pointer collection is distinct from the manager+0x0C indexed wrapper array. The latter is populated by `0x4BBC50)/`0x4BDD20` with wrappers constructed through `0x4C83D0)/`0x4CD0D0`; these wrappers carry a model pointer at wrapper+0x08 via `0x4CF6B0) → `0x58ED7E`. The ESI payload's relation to this wrapper array is still unknown.
 
@@ -505,7 +515,7 @@ The controller/registry findings above were initially disassembled in `zanthp.13
 - Original SHA-256: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
 - 1366×768 baseline SHA-256: `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
 - BookFix SHA-256: `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`.
-- The following relevant ranges are byte-identical across all three samples: root-screen host constructor `0x462F61–0x463400`; host reconciliation method `0x46D282–0x46D3B0`; controller base constructor `0x4CEBC0–0x4CED50`; server rebind method `0x4C7F00–0x4C8140`; client rebind method `0x4CCCE0–0x4CD100`; server manager dispatch `0x4BC370–0x4BC8E0`; client loop range `0x4BE3D6–0x4BE500`; and registry synchronizer `0x4CED10–0x4CEF20`.
+- The following relevant ranges are byte-identical across all three samples: root-screen host constructor `0x462F61–0x463400`; host reconciliation method `0x46D282–0x46D3B0`; controller base constructor `0x4CEBC0–0x4CED50`; server +0x74 rebind method `0x4C7F00–0x4C8140`; client controller method `0x4CCCE0–0x4CD100` (not established as a +0x74 rebind); server manager dispatch `0x4BC370–0x4BC8E0`; client loop range `0x4BE3D6–0x4BE500`; and registry synchronizer `0x4CED10–0x4CEF20`.
 - Fairy Book constructor range `0x46FC48–0x470407) and following range `0x47040C–0x470460) are also identical. The only difference in this tested span is the five-byte BookFix patch at `0x470407–0x47040C), the known relative JMP from `0x470407` to `.zbook+0x57` (`0x682057`).
 
 **Scope:** the new host/controller/registry facts are not artifacts of the 1366×768 baseline; they are present in the original executable and BookFix target. The BookFix-specific behavior begins at the patched callsite `0x470407`; the constructor and synchronization code compared above remains unchanged.
