@@ -297,3 +297,24 @@ SHA здесь — Git blob SHA, а не SHA-256 файла. Сопоставл�
 Точная сводка всех records, исходных message IDs, CRC32 и blob SHA находится в `research-temp/Logs_dump/recovered/attachment-manifest-6ae24a3b.json`. Для `Worlds.rar` и `Worlds(1).rar` совпадают не только размер и CRC32: сжатые потоки внутри ZIP побайтно одинаковы, а извлечённые Git blob SHA также совпали (`d3bba25168d09697a52edafe37c120f4e832535c`).
 
 Восстановленные payload сохранены отдельно в `research-temp/Logs_dump/recovered/`; исходный вложенный ZIP и исходный `export_manifest.json` не изменялись. `Screenshots.rar` не потерян — его payload остаётся в исходном ZIP, но пока не материализован отдельным файлом.
+
+### 4.11. RAR5-контейнеры и дополнительный runtime-log
+
+Три RAR-вложения основного набора распознаны как RAR5; центральные file headers разобраны без распаковки содержимого.
+
+| Контейнер | File ID | Размер, B | Внутреннее содержимое |
+|---|---|---:|---|
+| `Screens.rar` | `file_000000001bac822f91c81a6606af83a5` | 7 650 073 | 6 BMP: три backbuffer и три canvas |
+| `ZaLauncher.rar` | `file_000000000e8c822fbb08a7319dc054e3` | 6 180 262 | Один `ZaLauncher.exe`, распакованный размер 11 699 681 B |
+| `_fb0x01.rar` | `file_00000000cdc081f4b697bd0697736615` | 12 481 | Один `_fb0x01.fbs`, распакованный размер 128 851 B |
+
+Provenance:
+- `Screens.rar`: thread `6b1eaac0-711c-83e9-bfa5-a0950175591a`, message `3b726b8d-3598-46a7-9c10-1881ae819ea1`.
+- `ZaLauncher.rar`: thread `6b184181-04dc-83e9-aa7c-398df84a4b60`, message `c75f64d5-3163-4696-9753-f0cc42539997`.
+- `_fb0x01.rar`: thread `6ae42d5c-7250-83ea-b810-e2a77cb9ebf1`, message `72406b48-7a53-41e1-8964-5e63095fff35`.
+
+**Сопоставление BMP:** все шесть внутренних BMP из `Screens.rar` имеют те же uncompressed sizes и CRC32, что и соответствующие шесть BMP в `System.zip`. Это сильный признак совпадающего содержимого, но не побайтовое доказательство: BMP из RAR не извлекались. `System(1).zip` отличается: canvas №1 и №3 имеют те же CRC32, canvas №2 и все три backbuffer — другие CRC32.
+
+**Сопоставление FBS:** внутренний `_fb0x01.fbs` в RAR имеет CRC32 `d94db1a6`, совпадающий с CRC32 пяти 128 851-байтовых FBS-вложений, уже сгруппированных как идентичные Git blobs. Это подтверждает совпадение размера и CRC, но не заменяет прямое извлечение и сравнение внутреннего файла. Отдельный `_fb0x01.fbs` размером 126 591 B — другой payload.
+
+**Embedded log из System(1).zip:** внутри архива `file_00000000c408822f868eb9c08b020f25.dat` обнаружен `Zanzarah.log` размером 284 512 B, 1 691 строка, CRC32 `ad02c63b`. Его CRC не совпадает ни с одним из 15 отдельно сохранённых log-вложений. Лог извлечён отдельно в `logs/diagnostics/System1-AspectMode3-PresentTrace.log`; описание запуска, ограничений и результатов — в `logs/diagnostics/System1-AspectMode3-PresentTrace.md`.
