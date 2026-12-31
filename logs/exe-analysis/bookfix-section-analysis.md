@@ -5370,10 +5370,10 @@ Revisited the 30 pointer cells previously described as the source for five activ
 - The pointer cells used by `0x42301C` are the CVar object's `+0x04` fields. `0x58A535` resolves/creates the named variable through `0x58A81C`, stores the returned value-storage pointer at object `+0x04`, and writes default 0 when a new variable is created. `0x58A81C` uses manager `0x58B170` and lookup `0x58B05F`; the singleton manager pointer is at `0x00619958`, and `0x58B05F` searches its name-keyed tree through `0x58B51F`/`0x4178F5`.
 - The value-storage pointer returned by `0x58A81C` points to a record whose float value is at `+0x00`; `0x42301C` loads that float and converts it to integer with the `FISTP`/`0x535370` path.
 - `0x42301C` reads its `includeOwn` byte from `[ESP+4]`. If zero, it branches directly to the OTHER block at `0x4231F8`, skipping OWN. If nonzero, it processes five OWN groups first and then five OTHER groups. Each processed set makes five vtable `+0x28` calls with slot indices 0–4 and the six CVar values, then loops EntityId 0–119 and creates generic `0x20` wrappers through `0x437F43`.
-- Parent state path `0x4A7BFC` calls `0x42301C` twice. At `0x4A7CD8` it passes `ECX` equal to the object returned by `0x58F3A3` (size `0x1CC`, vtable `0x005AAE04`) and `includeOwn=0`; this target's vtable slot `+0x28` is `0x58EFCF`, so it receives OTHER only. At `0x4A7CE2` it passes `ECX=[state+0x08]` and `includeOwn=1`; the root-screen vtable path `0x005A5DC0` has slot `+0x28=0x421F02`, so this target receives OWN and OTHER.
+- Parent state path `0x4A7BFC` calls `0x42301C` twice. At `0x4A7CD8` it passes `ECX` equal to the object returned by `0x58F3A3` (size `0x1CC`, vtable `0x005A71C4`) and `includeOwn=0`; this target's vtable slot `+0x28` is `0x477503`, so it receives OTHER only. At `0x4A7CE2` it passes `ECX=[state+0x08]` and `includeOwn=1`; the root-screen vtable path `0x005A5DC0` has slot `+0x28=0x421F02`, so this target receives OWN and OTHER.
 - This corrects the earlier statement that the `0x42301C` bootstrap only read 30 cells: it reads 30 OWN cells only when `includeOwn!=0`, and always reads 30 OTHER cells. The complete semantic/address table is in `docs/reverse-engineering/game-mechanics/fairy-book.md` §4.4A.
 - CVar setter `0x58A9CA` parses text through `0x545CA9`/`0x592D62` and writes the float value. Its only direct `.text` caller found is the console-command handler's `set` branch at `0x4A3AF8` (command string `set` at `0x005CC4D4`). This confirms one console route for setting CVar values, not the only possible writer or the startup source.
-- Byte-for-byte comparisons between vanilla and 1366x768 baseline succeeded for `0x42301C–0x4233C5`, `0x449CE4–0x44B7D0`, `0x58A535–0x58A6A0`, `0x58B05F–0x58B180`, `0x58A81C–0x58A8CC`, `0x58A9CA–0x58AA30`, `0x4A3A00–0x4A3D11`, and `0x58F3A3–0x58F4A9`; vtables `0x5AAE04` and `0x5A5DC0` are also byte-identical.
+- Byte-for-byte comparisons between vanilla and 1366x768 baseline succeeded for `0x42301C–0x4233C5`, `0x449CE4–0x44B7D0`, `0x58A535–0x58A6A0`, `0x58B05F–0x58B180`, `0x58A81C–0x58A8CC`, `0x58A9CA–0x58AA30`, `0x4A3A00–0x4A3D11`, and `0x58F3A3–0x58F4A9`; vtables `0x5A71C4` and `0x5A5DC0` are also byte-identical.
 
 **Interpretation boundary:** variable names establish OWN and OTHER sets, and the branch behavior is statically confirmed. The exact runtime meaning of OTHER, the source that populates the CVar manager before the bootstrap, and whether the console `set` command is used in normal gameplay remain unresolved.
 
@@ -5401,4 +5401,14 @@ Follow-up on the unresolved source of OWN/OTHER CVar values found a configuratio
 - `0x58A9CA` remains the direct setter called by console `set` branch `0x4A3AF8`; the new finding adds a distinct bulk config-load path rather than replacing that setter.
 
 **Conclusion / limits:** the original EXE contains a `WizForm` config-load request routed through the same CVar manager that supplies OWN/OTHER Wizardform bootstrap values. This makes the config file a concrete candidate source for those values. The actual `WizForm.cfg` file and contents were not among the available samples, so its existence, exact values, per-key coverage, and runtime load order relative to all CVar registrations are not yet confirmed. The address and call-chain findings above are static disassembly, not a dynamic file-open observation.
+
+
+### Correction: auxiliary root-like object vtable
+
+Rechecked the object constructed by `0x58F3A3` through its constructor chain. The earlier provisional vtable identification `0x005AAE04` / slot `0x58EFCF` was incorrect and is superseded.
+
+- `0x58F3A3` allocates the `0x1CC` object and calls `0x474834`; that constructor writes vtable `0x005A71C4` at `[object]` (`0x4748DD`).
+- Vtable `0x005A71C4` slot `+0x28` is `0x477503`. This is the actual method invoked by `0x42301C` when `includeOwn=0` is called on the object returned by `0x58F3A3`.
+- `0x477503` has the same seven-argument shape and parallel Fairy/active-slot insertion path as `0x421F02`, but it is not identical: it updates level through repeated `0x43910D`/`0x439124` calls and constructs the `0x324` active-slot object through `0x42D0EF` rather than `0x42CF4A`.
+- Vtable `0x005AAE04` and method `0x58EFCF` belong to a different class and must not be used to identify the `0x58F3A3` object.
 
