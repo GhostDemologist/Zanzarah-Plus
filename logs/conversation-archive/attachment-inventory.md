@@ -759,3 +759,30 @@ Read me предлагает использовать индексы как си
 
 
 **Доступность raw FBS03:** в полном recursive tree текущей ветки `main` (427 entries, `truncated=false`) нет ни одного файла с расширением `.fbs`. Среди исходных `.dat`-вложений инвентаря встречаются `_fb0x01.fbs` и `_fb0x05.fbs`, но нет `fb0x03.fbs`. Поэтому карта пока не может быть проверена по raw FBS03; указанное в Read me `Zanzarah Knowledge Base / Spells (fb0x03)` остаётся внешним источником нумерации. Не подменять отсутствие бинарника сведениями из zzio/zzdocs: это отдельный референс, а не идентичный оригиналу ресурс.
+
+
+### 4.34. Визуальная проверка BMP из `System.zip` и `System(1).zip`
+
+Извлечены и визуально просмотрены все 12 BMP из двух ZIP; также проверены CRC32, размеры и тип изображения. Все BMP — 24 bpp, без сжатия внутри BMP. Три backbuffer имеют размер 1366×768 (3 148 854 B каждый), три canvas — 1920×1440 (8 294 454 B каждый). В таблице ниже CRC32 взяты из central directory ZIP; совпадение CRC32 — сильный индикатор одинаковых байтов, но не криптографическое доказательство.
+
+| ZIP / entry | CRC32 | Видимое содержимое |
+|---|---|---|
+| System.zip / `Zanzarah_dump_1_backbuffer.bmp` | `2f82ada5` | Заглавный экран/логотип Zanzarah на 1366×768; нижняя строка/элементы меню частично видны. |
+| System.zip / `Zanzarah_dump_1_canvas.bmp` | `5e86f5a3` | Фоновый title image на полотне 1920×1440; логотип и слоган в центральной области, большие чёрные поля. |
+| System.zip / `Zanzarah_dump_2_backbuffer.bmp` | `929b37c2` | Главное меню с красной и синей феями и кнопками «Один игрок / Сетевая игра / Параметры / Конец». |
+| System.zip / `Zanzarah_dump_2_canvas.bmp` | `a7b0e330` | Фоновая композиция главного меню с двумя феями без видимых кнопок; 1920×1440. |
+| System.zip / `Zanzarah_dump_3_backbuffer.bmp` | `fa54bee8` | Игровой список/меню поверх лесной сцены; 1366×768. Текст пунктов на уменьшенном preview читается не полностью. |
+| System.zip / `Zanzarah_dump_3_canvas.bmp` | `5966d4b1` | Лесная сцена без UI на полотне 1920×1440. |
+| System(1).zip / `Zanzarah_dump_1_backbuffer.bmp` | `e359b307` | Title/logo screen, близкий к первому backbuffer System.zip, но с другим CRC/состоянием кнопки/нижней области. |
+| System(1).zip / `Zanzarah_dump_1_canvas.bmp` | `5e86f5a3` | Точное CRC-совпадение с canvas №1 System.zip. |
+| System(1).zip / `Zanzarah_dump_2_backbuffer.bmp` | `fd83046a` | Ещё один title/logo кадр; визуально почти совпадает с backbuffer №1 этого архива, но состояние нижней кнопки отличается. |
+| System(1).zip / `Zanzarah_dump_2_canvas.bmp` | `5e86f5a3` | Точное CRC-совпадение с canvas №1 System.zip и System(1).zip; в этом архиве canvas №1 и №2 побайтно одинаковы по CRC, хотя backbuffers №1/№2 различаются. |
+| System(1).zip / `Zanzarah_dump_3_backbuffer.bmp` | `bc003ad7` | Список/меню поверх лесной сцены; отличается от backbuffer №3 System.zip. |
+| System(1).zip / `Zanzarah_dump_3_canvas.bmp` | `5966d4b1` | Точное CRC-совпадение с canvas №3 System.zip. |
+
+**Что выяснилось при сравнении архивов:**
+- Canvas №1 и №3 совпадают по CRC32 между двумя ZIP; canvas №2 отличается: в System.zip он содержит фон главного меню (CRC `a7b0e330`), а в System(1).zip canvas №2 повторяет title canvas №1 (CRC `5e86f5a3`). Следовательно, нельзя считать, что одинаковый номер canvas в двух архивах означает один и тот же кадр.
+- Все три backbuffer CRC различаются между архивами. Backbuffer №1 и №2 System(1).zip визуально представляют два состояния title screen; backbuffer №3 — список/меню в лесной сцене.
+- Пары canvas/backbuffer не всегда относятся к одному и тому же визуальному кадру по номеру: для System.zip canvas №2 — фон главного меню, backbuffer №2 — меню с кнопками; для System(1).zip canvas №2 дублирует title canvas, хотя backbuffer №2 — title screen. Семантика `canvas`/`backbuffer` по именам правдоподобна, но точное соответствие поверхности/кадра следует подтверждать по runtime log и surface IDs.
+
+**Ограниченный вывод:** эти BMP дают реальные визуальные snapshots разных состояний интерфейса и сцены на output/backbuffer 1366×768 и canvas 1920×1440. Они полезны для проверки последующих логов и гипотез о поверхностях, но сами по себе не доказывают, что конкретный кадр был снят тем же EXE/DLL, что и любой из отдельно сохранённых runtime-log. `Screenshots.rar` supplemental-беседы остаётся отдельным контейнером с четырьмя BMP, пока не извлечённым.
