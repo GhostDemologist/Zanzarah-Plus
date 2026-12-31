@@ -93,4 +93,4 @@ XP60-патч состоит из двух фрагментов:
 - [Анализ секции .itemfx](itemfx-section-analysis.md)
 - [Анализ resurrection_candidate](resurrection-candidate-analysis.md)
 - [Анализ xp60_fix_candidate](xp60-fix-candidate-analysis.md)
-- [EXE-патч фиксированного разрешения](resolution-patch-in-itemfx-candidate.md)
+- [исторический fixed-resolution candidate](current-executable-inventory.md#55-исторический-fixed-resolution-patch-в-itemfx-candidate)
