@@ -6011,3 +6011,13 @@ The instruction at `0x46B37C` is a basic block inside the function beginning at 
 - `0x463E44` then copies rootScreen+0x294 to host+0xB08 when null. `0x4689B7` consumes host+0xB08 in its state-3 active-Fairy path.
 
 **Correction:** refer to `0x46B2E4` as the method and `0x46B37C` as its internal setter block.
+## Selected-object transition into host state 3 (2026-12-31)
+
+The host state-3 active-Fairy path now has a concrete upstream transition:
+
+- Parent handler at `0x427483` calls `0x463DE5` with ECX=`[this+0x38]` (host component). Immediately before, it reads a selected object from `[argObject+0xE0][argObject+0xF4]` and passes that object to `0x42CAA2` through the UI subobject at `[this+0xD4]`.
+- `0x463DE5` calls `0x463E44(1,-1)`, then sets host state 3 via `0x46400D`, then calls `0x469973`.
+- `0x463E44` binds host+0xB08 to rootScreen+0x294 if not already bound.
+- The host state handler later calls `0x4689B7`; its state-3 branch uses the bound manager to retrieve the active Fairy and create/obtain its InventoryCard entry in rootScreen+0x7C.
+
+**Interpretation:** state 3 is entered after a selected object from the parent UI list is processed. This strongly ties the active-Fairy lazy registration path to a selection/transition workflow, but the exact gameplay/UI label is not established.
