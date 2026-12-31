@@ -5926,3 +5926,14 @@ The active-slot-to-Book-registry path is tied more firmly to the host component 
 - No setter for host+0xB08 has yet been identified in the traced code. The function also has no direct call xref; its invocation route remains unresolved.
 
 **Open lifecycle gap:** identify the code that populates host+0xB08 and the event/virtual dispatch that invokes `0x4689B7`. Until then, the active-slot-to-Book registry path is statically reconstructed but its normal runtime trigger is not.
+## Qualification of `0x4689B7` receiver identity (2026-12-31)
+
+A review of constructor and function-pointer references shows that the previous “confirmed host method” wording was too strong.
+
+- Constructor `0x462F61` stores context wrapper at +0x0C through base `0x4430FF` and initializes +0xB08/+0xB0C to zero (`0x4630A1`/`0x4630A6`).
+- `0x4689B7` reads +0x0C, +0xB08 and +0xB0C and therefore has a layout compatible with that host component.
+- However, `.text` contains no direct call to `0x4689B7`, and a full raw-pointer scan found no absolute function-pointer reference. The receiver identity is therefore not fully proven; the method could be a dead/unreferenced path or be reached through computed/indirect dispatch.
+- Its active-slot path calls `0x437EC1([this+0x0C]+0x7C, -1, EntityId)`. This is a Book-registry mutation only if +0x0C is the shared context wrapper, which is currently a layout-based conditional rather than a proven receiver flow.
+- The method clears +0xB08 at `0x468D28`; the setter of a non-null active-slot manager remains unidentified.
+
+**Correction:** treat `0x4689B7` as a candidate host-compatible active-slot-to-registry path, not a confirmed Book-registry synchronization mechanism.
