@@ -5186,3 +5186,16 @@ Further check of Book main-object input dispatch:
 - The other traced root dispatcher `0x427FAB` calls slot 0 on the separate root+0x54 transform object (vtable `0x005A5EF4`, target `0x42969F`), not on Book.
 - No direct `call`/`jmp` xref to `0x470460` was found in the analyzed PE; its raw DWORD occurrence is the Book vtable slot. Thus the exact runtime path that invokes Book's input method and supplies `[Book+0x5C/+0x60]` remains open.
 
+
+## Exact Fairy active-state flag setter (2026-12-31)
+
+Follow-up on the active-deck overlay flag `[FairyUIEntry+0x10]` already described in the profile. The exact primitive setter and its active-slot call sites are now established.
+
+- `0x481565` is a one-byte setter: it reads the stack argument into AL and writes `BYTE [ECX+0x10] = AL`.
+- `0x439A1A` writes the active slot index argument to `[FairyUIEntry+0x7C]`, then calls `0x481565(1)` on the Fairy UI entry. Its observed caller is `0x42FBBC`, inside active-slot insertion routine `0x42FB9D`.
+- `0x439A0E` writes `0xFFFFFFFF` to `[FairyUIEntry+0x7C]`, then calls `0x481565(0)` on the Fairy UI entry. Its observed callers are `0x42D73D` (active-slot removal) and `0x4383FD` (registry rebuild/clear path inside `0x438360`).
+- Therefore the Fairy UI entry's own `[+0x10]` flag is synchronized with active-slot membership by the insertion/removal/rebuild paths: insertion sets slot index and flag=1; removal/rebuild clears slot index and flag=0.
+- `0x439960` and `0x43998C` also call `0x481565`, but with `ECX` pointing to a separate secondary wrapper object, not the Fairy UI entry. Those calls set/clear the wrapper's own `+0x10` flag and must not be conflated with the Fairy active-state flag.
+
+**Conclusion:** the active-state flag writer is `0x481565`; the Fairy-entry lifecycle wrappers are `0x439A1A` (set) and `0x439A0E` (clear). The state changes at active-slot insertion/removal and registry rebuild, rather than in the Book drawing code. The exact visual use of the flag remains in the previously traced Fairy overlay draw path.
+
