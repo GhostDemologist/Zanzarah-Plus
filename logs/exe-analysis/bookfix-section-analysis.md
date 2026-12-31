@@ -2036,3 +2036,35 @@ This confirms the navigation model is a left/right hit band aligned with the two
 Уточнён первый вызов в 0x0043870E: он передаёт текущие [book+0x174] (begin) и [book+0x178] (end) в 0x005693F6. Эта helper копирует диапазон только если переданный source end отличается от текущего [container+8]; в данном call site source end равен текущему end, поэтому копирования нет, а [container+8] устанавливается в begin. То есть перед фильтрацией/добавлением entries текущий vector очищается логически (capacity allocation остаётся).
 
 После этого 0x0043870E проходит source object [parent+0x7C], извлекает/проверяет records через iterator/query helpers и добавляет выбранные DWORD pointers через 0x0055A5DD. Это объясняет, почему population helper вызывается из update path без накопления повторных копий: он сначала сбрасывает vector end к begin, затем формирует актуальный список заново.
+
+
+## Коррекция анализа Book entry source: parent+0x7C и sibling objects (2026-12-31)
+
+### Исправление прежней идентификации sibling object
+
+Предыдущая запись ошибочно связала `[parent+0x7C]` с initializer `0x004620AF` и vtable `0x005A6CB8`. Повторная проверка полного parent constructor `0x00426835` показывает, что это соседние, самостоятельные allocations:
+
+| Parent field | Allocation size | Initializer | Vtable written by initializer |
+|---|---:|---|---|
+| `[parent+0x78]` | `0xC0` | `0x004620AF` | `0x005A6CB8` |
+| `[parent+0x7C]` | `0x160` | `0x004615B0` | `0x005A6C98` |
+
+Поэтому свойства класса `0x005A6CB8` нельзя приписывать источнику Book entries. Предыдущий текст о `0x004620AF` как constructor для `[parent+0x7C]` считать отменённым.
+
+### Факты о настоящем source object [parent+0x7C]
+
+- Constructor call site: `0x004269DA–0x004269FA`; allocation size `0x160`, result сохраняется в `[parent+0x7C]`, initializer `0x004615B0` получает parent pointer.
+- `0x004615B0` вызывает base initializer `0x004430FF`, инициализирует float fields `+0xB4/+0xB8/+0xBC` значением 1.0, очищает `+0xC0), инициализирует вложенный объект по `+0xC4` через `0x005641F7`, записывает vtable `0x005A6C98` и создаёт несколько UI/resource records через `0x0047795F` с IDs `0x3001`, `0x3002`, `0x3003`, `0x3004` и дополнительными идентификаторами.
+- В constructor есть создание дочерних resource wrappers размером `0x6C`; точное доменное назначение этих records ещё не установлено. Это UI/resource component, но называть его inventory/fairy collection без дальнейшего анализа нельзя.
+- Vtable `0x005A6C98` начинается с методов `0x00461BB6`, `0x00461DA0`, `0x00455EAB`, `0x00461DC0`, `0x0046200A`. Slot +0x08 ведёт в generic deleting destructor `0x00455EAB`, который вызывает `0x0045D7FB` и освобождает allocation при deleting flag. Остальные virtual methods требуют дальнейшего call/data-flow анализа.
+
+### Что подтверждено про Book vector, отдельно от source class
+
+- Book update `0x0047078B` передаёт `ECX = parent + 0x7C` и stack argument `&book+0x170` в `0x0043870E`.
+- В `0x0043870E` destination container — Book field `+0x170`; его begin/end поля `+0x174/+0x178` используются helper `0x005693F6`, который копирует DWORDs с шагом 4. В этом call path helper устанавливает destination end = begin, то есть логически очищает vector перед повторным заполнением.
+- Далее `0x0043870E` проходит source object, извлекает значения через iterator/query helpers `0x0042392B`, `0x00492380`-family (точный helper `0x00492980`), ищет/проверяет через `0x004381D1` и добавляет DWORD result в Book vector через `0x0055A5DD` → `0x0040D741`. `0x0040D741` явно работает с элементами stride 4, подтверждая DWORD-sized destination entries.
+- Функции `0x004388D3` и близкие участки, которые копируют пары DWORD с шагом 8, относятся к отдельному helper path; они не являются доказательством 8-byte stride для Book vector. Поэтому прежнее описание Book vector как DWORD pointer array остаётся допустимым на уровне размера элемента, но семантический тип хранимого DWORD pointer/value пока не установлен.
+
+### Следующий необходимый проход
+
+Нужно исследовать vtable `0x005A6C98` и record population внутри `0x004615B0`, а также helpers `0x0042392B`, `0x00492980`, `0x004381D1`, чтобы установить, какие source records проходят фильтрацию и что именно возвращает DWORD, добавляемый в Book vector. До этого не называть элементы конкретным типом и не считать весь source object's internal layout восстановленным.
