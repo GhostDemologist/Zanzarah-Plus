@@ -5730,3 +5730,18 @@ The Book registry's population/filtering behavior is now more specific.
 - Book local-list construction is global-database-driven and registry-gated, not directly inventory-filtered. It can include any global-map Fairy record for which a context-wrapper entry exists. The host scan's EntityId<0x4D condition suggests broad registration of base Fairy definitions, but global-map membership and state synchronization are not fully established.
 
 **Open synchronization question:** identify how the saved rootScreen+0x7C InventoryCard collection and the contextWrapper+0x7C Book registry exchange/update the +0x10 state and Fairy payload fields. Candidate paths include controller synchronizer `0x4CED10`, host reconciliation `0x46D282`, and the Fairy acquisition/removal paths; none is yet proven as the complete bridge.
+
+## Controller target compatibility and collection ownership (2026-12-31)
+
+The three collection owners now need to be kept separate:
+
+1. **Saved InventoryCard collection:** root-screen UI instance at parent+0x7320, `rootScreen+0x7C`; this is the collection serialized by `0x438306` and rebuilt by `0x438360`.
+2. **Book-visible registry:** context wrapper at parent+0x38, `contextWrapper+0x7C`; the Book and root-screen host share the wrapper pointer, and `0x43870E` uses this registry to build `Book+0x170`.
+3. **Controller synchronizer target collection:** `0x4CED10` resolves `[controller+0x74]+0x08` and uses `target+0x7C`. The exact target object is not yet identified.
+
+Type-compatible candidates for #3:
+- Root-screen UI instance uses base constructor `0x4226D6`, which constructs its +0x7C collection and +0xC0 active-slot layout.
+- Model constructor `0x58ED7E` also calls `0x4226D6`, so its +0x7C collection has the same base layout. Wrapper constructor `0x4CF6B0` creates this model and stores it at wrapper+0x08; `0x4C83D0` and `0x4CD0D0` use this wrapper/model path.
+- Context wrapper+0x7C is a different collection owner. No evidence yet shows that the controller target resolves to this context wrapper.
+
+**Conclusion:** the controller target is layout-compatible with the root-screen/model family, but its identity remains unresolved. The three collection paths must remain separate in the documentation until the wrapper+0x08 pointer flow is proven.
