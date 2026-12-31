@@ -208,7 +208,6 @@
 
 ## Связанные материалы
 
-- [Функциональное описание изменений modifyWizform](../../modifications/items/modify-wizform-effects.md)
 - [Сравнение оригинального EXE и itemfx candidate](original-vs-itemfx-candidate.md)
 - [Идентификация EXE-образцов](executable-samples.md)
 - [Функциональная спецификация modifyWizform](../../modifications/items/modify-wizform-effects.md)
