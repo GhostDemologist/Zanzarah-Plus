@@ -640,3 +640,13 @@ The manager pointer consumed by `0x4689B7` has a concrete binding path:
 
 **Lifecycle interpretation:** an embedded UI/model object is created or rebound at subobject+0xA54, published to rootScreen+0x294, copied into host+0xB08 by `0x463E44`, and then consumed by `0x4689B7` during state case 3. This closes the previously open host+0xB08 setter. The exact semantic identity of the manager object and the UI meaning of the triggering states remain unresolved.
 **State-3 activation path:** `0x463DE5` is directly called from `0x427483`. Immediately before that call, the parent handler reads the selected object from `[argObject+0xE0][argObject+0xF4]`, passes it to `0x42CAA2` through the UI subobject at `[this+0xD4]`, and then invokes `0x463DE5` on the host component pointer at `[this+0x38]`. `0x463DE5` calls `0x463E44(1,-1)`, sets host state to 3 through `0x46400D`, and calls `0x469973`. This gives a concrete transition from a selected object in the parent UI list into the host state-3 path consumed by `0x4689B7`. The exact user-facing action label remains unknown.
+#### Binary identity check for the reconstructed lifecycle
+
+The newly traced constructor, collection, state-machine and manager-binding ranges were compared byte-for-byte across `zanthp.exe`, `zanthp.1366x768.exe`, and `zanthp.1366x768_book_fix.exe`. All tested ranges are identical in all three binaries:
+
+- `0x41E99D–0x41EA70`, `0x426835–0x4269D0`, `0x462F61–0x463474`
+- `0x463DE5–0x46400D`, `0x463E44–0x46400D`, `0x421775–0x4217A0`
+- `0x46B2E4–0x46B3B2`, `0x4689B7–0x4693C1`, `0x4665AD–0x466704`
+- `0x4676B6–0x4683C1`, `0x46D282–0x46D35C`, `0x46C560–0x46C663`
+
+This confirms that the corrected rootScreen/Book pointer chain and the active-manager lifecycle are present unchanged in the original executable, the 1366x768 baseline and the BookFix build.
