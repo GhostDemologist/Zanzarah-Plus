@@ -2917,3 +2917,35 @@ Base initializer 0x0044B71B:
 **Не установлено:** payload types, смысл исходного constructor argument [this+0x0C], назначение полей +0x34/+0x38 и причины промежуточных вызовов 0x0042F9F3.
 
 **Следующий приоритет:** разобрать vtable 0x005A5FE8, callers 0x0042F9F3 и producer functions, которые помещают payload в collection +0xC0. Отдельно проверить, вызывается ли эта очистка при переключении состояний Book или только при более широком owner lifecycle.
+
+
+## Vtable 0x005A5FE8: selection/state methods embedded in +0xC0 (2026-12-31)
+
+Проверены первые пять DWORD vtable 0x005A5FE8 и соответствующие функции:
+
+| Offset | Target | Наблюдаемый контракт |
+|---|---:|---|
+| +0x00 | 0x0047A9C9 | пока не исследован |
+| +0x04 | 0x0042FCB5 | проверяет текущий selected index; при определённом состоянии вызывает очистку текущего entry либо его virtual +0 callback |
+| +0x08 | 0x0042FC8B | получает index через указатель-аргумент, сохраняет соответствующий slot value в +0x38 и вызывает 0x0042FAE4 |
+| +0x0C | 0x0042FC9C | сбрасывает +0x38, проверяет selection state и при необходимости вызывает 0x0042FABB |
+| +0x10 | 0x0042F990 | destructor-like cleanup: 0x0042F9AC, затем conditional free самого object |
+
+Дополнительные связанные методы:
+- 0x0042FA54 проверяет, равен ли +0x34 sentinel -1;
+- 0x0042FA5E проверяет противоположное условие;
+- 0x0042FA68 записывает selected index +0x34, при наличии активного объекта подготавливает структуру из +0x38, устанавливает entry byte +4 и вызывает virtual +4 у entry, затем вызывает 0x0042F7AB;
+- 0x0042FABB вызывает 0x0042D906 для текущего payload, очищает его byte +4, вызывает virtual +8 и устанавливает selected index +0x34 в -1;
+- 0x0042FAE4 обходит до пяти slots, проверяет состояние связанного объекта через [payload+0x284] и его +0x5C, при необходимости снимает прежний selection и устанавливает новый через 0x0042FA68.
+
+Это подтверждает, что embedded collection capacity 5 обслуживается не только как простой список: рядом находится state machine текущего выбранного элемента, использующая поля +0x34/+0x38 и payload callbacks +0/+4/+8. Однако доменное назначение элементов и самого selection (UI list, gameplay slot, resource slot или иное) пока не установлено.
+
+### Дополнительные ограничения
+
+- 0x0042F9F3 выполняет bulk cleanup, но также вызывается как промежуточный reset из нескольких update paths; значит, не всякий его вызов равен уничтожению объекта.
+- 0x0042FD3C является generic removal helper с virtual +0xC cleanup, тогда как selection state machine отдельно вызывает +0/+4/+8 callbacks.
+- В Book owner component +0xC0 этот selection subobject создаётся и уничтожается вместе с root collection +0x7C. Прямой вызов Book renderer к методам selection state machine пока не обнаружен.
+
+**Статус:** статически подтверждена структура пятиэлементного selection/state component и callback contracts. Не подтверждено, что Book использует его содержимое при отображении страниц. Runtime-проверки не проводились.
+
+**Следующий приоритет:** проверить call sites методов 0x0042FCB5/0x0042FC8B/0x0042FC9C и update/reset paths 0x0042F9F3, чтобы выяснить, когда component меняет selection и что за payloads туда помещаются.
