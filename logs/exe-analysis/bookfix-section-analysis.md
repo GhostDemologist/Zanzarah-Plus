@@ -3528,3 +3528,64 @@ Method `0x46C690` dispatches query type 3 to `0x4387E9` and returns boolean `cou
 - Установить назначение `[FairyEntry+0x1C]` и owner-based removal в `0x438138`.
 - Проверить, соответствует ли root+0xC0 collection active/equipped slots и как её count/indices влияют на Book overlay.
 - Установить, какие реальные property index 2 values используются при `0x4387E9` queries и какие screen/gameplay actions их вызывают.
+
+## Screen descriptor rebuild and restoration of active Fairy slots (2026-12-31)
+
+### Generic registry entry factory: 0x437E7C
+
+`0x437E7C` dispatches on CardType byte at `[argument+1]` and extracts EntityId from WORD `[argument+2]`:
+- type 0 → `0x437FC2` (0x18-byte registry variant);
+- type 1 → `0x437F43` (0x20-byte registry variant);
+- type 2 → `0x437EC1` (0xD4-byte Fairy UI entry);
+- other types → null.
+
+Thus screen descriptor entries carry packed typed IDs; Fairy UI entries are selected by CardType 2, not by an ad hoc Book-only branch.
+
+### Generic descriptor update: 0x4815A5
+
+`0x4815A5(entry, descriptor)` reads descriptor values through `0x41906D`/`0x41907B` and stores:
+- descriptor field 0 → `[entry+0x08]` (DWORD);
+- descriptor field 1 → `[entry+0x0C]` (DWORD);
+- descriptor BYTE field → `[entry+0x10]` (state byte).
+
+Then it invokes the entry virtual slot `+0x1C` with the descriptor. For Fairy vtable `0x5A63E4`, this is `0x439B98`.
+
+`0x439B98` resolves `[entry+0x08]` through the global record map (`0x489FFF` + `0x428379`) and stores the resolved record pointer in `[entry+0x14]`. It reads further descriptor fields into entry offsets `+0x38..+0x4C`, `+0x58..+0x5C`, `+0x68`, `+0x7C`, `+0x80..`, `+0x8C`, and `+0xB4`. In particular, `[entry+0x7C]` is populated from a descriptor field and is the Fairy active-slot index returned by `0x439A2B`.
+
+This means Fairy entry record resolution has two independently observed routes:
+- initial constructor `0x438B66`: resolve by packed CardId raw via `0x439003` (property index 3 scan);
+- descriptor update `0x439B98`: resolve by the descriptor's UID/key field `[entry+0x08]` via global map lookup.
+
+The exact semantic name/field identity of descriptor field 0 should be tied to the relevant screen descriptor schema before calling it FairyRow UID, but its role as a global-map lookup key is confirmed.
+
+### Full rebuild: 0x438360
+
+`0x438360` is a screen-registry rebuild routine. It receives the target registry in ECX and root screen context as an argument. Its observed sequence:
+1. Calls `0x42F9F3` on `root+0xC0` to clear/destroy current associated slot objects.
+2. Calls `0x4382F4` on the target registry; this clears the owning collection and deletes registered objects.
+3. Enumerates the supplied screen descriptor entries using `0x41906D` and `0x498FBE`.
+4. Calls `0x437E7C` to create the registry object variant selected by the packed ID CardType.
+5. Calls `0x4815A5` to populate the object from descriptor data.
+6. If the rebuilt object has `BYTE [entry+0x10] != 0` and `BYTE [entry+0x05] == 2`, saves slot index via `0x439A2B`, clears the temporary state via `0x439A0E`, allocates a `0x324`-byte associated object, constructs it with `0x42CF4A`, and adds it to `root+0xC0` at the saved index through `0x42FB9D`.
+
+`0x42FB9D` then calls `0x439A1A` on the Fairy UI entry stored in associated object `+0x284`: it writes the active slot index to `[FairyEntry+0x7C]` and sets `[FairyEntry+0x10]=1`. The associated object destructor path `0x42D73D` calls `0x439A0E`, which sets `[FairyEntry+0x7C]=-1` and clears `[FairyEntry+0x10]`.
+
+Therefore the state lifecycle is now established:
+- active slot insertion: `[entry+0x7C]=slot`, `[entry+0x10]=1`;
+- active slot removal/destruction: `[entry+0x7C]=-1`, `[entry+0x10]=0`;
+- registry rebuild: descriptor state/slot data are used to reconstruct the associated `0x324` objects and restore active slots.
+
+### Capacity and ownership of the active-slot collection
+
+`0x4226D6` initializes `root+0xC0` through `0x42F947` with capacity 5 and ownership flag 1. Its manager stores the active object pointers in a 5-element backing array. `0x42FA2F` checks/counts free slots; `0x42FB9D` inserts an associated object; `0x42FBCD` removes/replaces an indexed object; `0x42F9F3` destroys all active objects during rebuild/destruction. This is a fixed five-slot collection, distinct from the large generic registry at `root+0x7C`.
+
+### Consequence for Book
+
+Book's overlay condition `BYTE [FairyEntry+0x10] != 0` is now tied to actual active-slot membership, not merely a generic registry state. The slot number is available in `[FairyEntry+0x7C]`. The Book's visible set is still obtained from the generic root registry by CardId matching, while active status is represented by the associated five-slot collection and mirrored into the Fairy UI entry.
+
+### Remaining uncertainty
+
+- The screen descriptor's exact source format and producer are not yet identified; its field 0 is a global-map lookup key, but should not yet be named FairyRow UID without schema-level confirmation.
+- It remains to be established whether all owned Fairy records are always present in the root registry descriptor or whether additional inventory conditions filter them.
+- The exact semantics of other descriptor fields copied into the 0xD4 Fairy UI entry are only partially mapped.
+- `0x43848D` and `0x43851C` related registry synchronization/update paths remain to be fully integrated into this lifecycle.
