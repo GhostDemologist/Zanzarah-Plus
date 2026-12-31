@@ -2443,3 +2443,26 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 Сравнение `zanthp.1366x768_book_fix.exe` с `zanthp.1366x768_clear.exe` показывает 109 отличающихся байт в 15 диапазонах: 51-byte BookFix delta поверх `zanthp.1366x768.exe` плюс 58-byte delta между base и clear.
 
 Следовательно, BookFix построен поверх `zanthp.1366x768.exe`, а не поверх `zanthp.1366x768_clear.exe`. Эти два файла нельзя считать взаимозаменяемыми baseline. Назначение 58-byte clear delta в этом этапе не исследовалось и не должно приписываться BookFix.
+
+
+## Повторная активация Book: local grid list очищается перед перестроением
+
+Проверен helper 0x5693F6, вызываемый в начале 0x43870E с:
+- ECX = Book list container [this+0x170];
+- arg1 = [list+0x04] (begin);
+- arg2 = [list+0x08] (end).
+
+В этом режиме 0x5693F6:
+- использует begin как новую позицию end;
+- записывает [list+0x08] = [list+0x04];
+- не вызывает destructor элементов и не освобождает сами UI objects.
+
+То есть перед перечислением global map 0x43870E очищает локальный список указателей, сбрасывая его размер до нуля, но сохраняет его backing storage. Затем найденные UI objects заново добавляются через 0x55A5DD.
+
+Это снимает предположение о накоплении дубликатов при повторной активации:
+- 0x47065D может вызываться повторно;
+- 0x43870E каждый раз сначала очищает Book local list;
+- затем строит её заново из global map + parent screen registry;
+- сами UI objects остаются owned внешним screen registry, локальный Book list хранит только ссылки.
+
+Это важное различие ownership: Book local list не уничтожает элементы при clear/destruction; их lifetime принадлежит внешнему screen registry.
