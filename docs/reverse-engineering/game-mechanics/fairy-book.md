@@ -506,3 +506,13 @@ The synchronizer `0x4CED10` repeatedly resolves its target as `[controller+0x74]
 - The context wrapper at parent+0x38 has its own Book-visible collection at contextWrapper+0x7C. It is not the root-screen instance and is not proven to be the `0x4CED10` target.
 - The controller target could be the root-screen instance or a `0x58ED7E` model instance; both share the `0x4226D6` collection layout. The wrapper+0x08 pointer source and the actual runtime vtable of the target remain unresolved. Do not equate controller target+0x7C with either rootScreen+0x7C or contextWrapper+0x7C without a pointer-flow proof.
 
+
+#### Global map source used by Book list/reconciliation
+
+The singleton map iterated by `0x46D282` and `0x43870E` is database-backed, not an unexplained standalone array:
+
+- Startup path `0x402F9F` calls `0x489FFF` to obtain/create the singleton object at `0x005FA218`, then immediately calls `0x48A05A` with that object as ECX. This ties the database loader to the same singleton later returned by `0x48A042` and iterated by the Fairy Book/host routines.
+- `0x48A05A` constructs a database path containing the literal `_fb0x00.fbs` and parses the loaded records. Its internal record loop calls `0x48AE67` at `0x48AB28`, `0x48AB68`, `0x48ABAC`, and `0x48ABE7` to insert key/value records into the singleton's map.
+- Both `0x46D282` and `0x43870E` obtain this singleton through `0x48CF06`/`0x48CF3B` and iterate its map. They read property 3/CardId from the returned records. The host reconciliation path further filters to CardType 2 and EntityId below `0x4D` before creating missing Book-registry entries.
+- The literal `_fb0x00.fbs` is confirmed as a file-name component in the original EXE loader. Calling it definitively FBS01 or asserting every map record is a Fairy definition would exceed the evidence; the map's complete record membership still needs enumeration.
+
