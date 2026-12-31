@@ -112,7 +112,7 @@ Damage = FinalF * BaseDmg
 
 ### 5.1 Оригинальный диспетчер
 
-**Источник:** [modify-wizform-effects.md](../../modifications/items/modify-wizform-effects.md).  
+**Основной технический источник:** [itemfx-section-analysis.md](itemfx-section-analysis.md), §6. Этот подраздел — навигационная выжимка адресов; подробная таблица исходных обработчиков и ограничения интерпретации находятся в профильном отчёте.  
 **Образец:** оригинальный `zanthp.exe`, SHA-256 из заголовка.
 
 | VA | Операция | Ограничения |
