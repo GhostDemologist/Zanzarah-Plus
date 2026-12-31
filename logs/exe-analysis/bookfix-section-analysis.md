@@ -6021,3 +6021,19 @@ The host state-3 active-Fairy path now has a concrete upstream transition:
 - The host state handler later calls `0x4689B7`; its state-3 branch uses the bound manager to retrieve the active Fairy and create/obtain its InventoryCard entry in rootScreen+0x7C.
 
 **Interpretation:** state 3 is entered after a selected object from the parent UI list is processed. This strongly ties the active-Fairy lazy registration path to a selection/transition workflow, but the exact gameplay/UI label is not established.
+## Cross-binary verification of corrected Book/rootScreen lifecycle (2026-12-31)
+
+Compared the newly reconstructed code ranges in `zanthp.exe`, `zanthp.1366x768.exe`, and `zanthp.1366x768_book_fix.exe`. Every tested range is byte-identical across all three:
+
+- `0x41E99D–0x41EA70` (root-screen constructor)
+- `0x426835–0x4269D0` (host/Book child construction)
+- `0x462F61–0x463474` (root-screen host constructor and embedded subobject)
+- `0x463DE5–0x46400D` and `0x463E44–0x46400D` (host state transition and manager binding)
+- `0x421775–0x4217A0` (rootScreen+0x294 manager setter)
+- `0x46B2E4–0x46B3B2` (embedded manager publication)
+- `0x4689B7–0x4693C1` (active-Fairy state handler)
+- `0x4665AD–0x466704` (typed consume/create path)
+- `0x4676B6–0x4683C1` (InventoryCard consumer)
+- `0x46D282–0x46D35C` and `0x46C560–0x46C663` (host reconciliation/producer)
+
+**Conclusion:** the pointer-chain correction and lifecycle findings are not artifacts of the 1366x768 or BookFix modifications. No differences were found in the tested code ranges.
