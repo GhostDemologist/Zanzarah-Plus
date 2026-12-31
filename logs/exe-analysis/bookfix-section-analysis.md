@@ -3481,7 +3481,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 
 Рядом в .data находятся другие command-like strings (например, enterWizform, setCamera, label, waitForUser, choice, say, NOP), но их mapping к event IDs/handlers не исследован в рамках BookFix. Это подтверждает, что рассматриваемый код расположен в command-processing context, но не устанавливает полную грамматику/семантику языка.
 
-**Следующий приоритет:** разобрать 0x004784D6 и 0x0042106C, чтобы установить, как literal command string связывается с normalized dispatch value; затем определить, почему обработчик exit-path активирует Book child state 6 и какие параметры попадают в Book+0x1A8/+0x1AC.
+**Erratum:** literal `exit` parser branch sets state code 4; it does not directly reach Book dispatcher. Book activation is state code 16 and its producer remains unresolved. Next: map the CardId-like descriptor and identify the actual state-16 input source.
 
 
 ### Уточнение по 0x004784D6 и источнику dispatch value (2026-12-31)
@@ -3537,7 +3537,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 
 **Подтверждено:** mode-to-property-index mapping выше, string conversion path, destinations Book+0xB4/+0x1A8/+0x1AC/+0x1BC.
 
-**Открыто:** typed-record class/type, meaning of properties 0/1/2/3/6/15, tree/map key semantics and low-nibble type tag of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
+**Открыто:** typed-record class/type, meaning of properties 0/1/2/3/6/15, tree/map key semantics and low-nibble type tag of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 16 in real execution.
 
 
 ## Consumers Book fields +0x1A8/+0x1AC/+0x1BC: render path and state snapshot (2026-12-31)
@@ -3942,3 +3942,19 @@ zzio CardId decodes CardType from bits 8..15, while EXE wrapper 0x0048CF06 extra
 - **Confirmed only in zzio:** row-cell field positions and CardType enum semantics in the pinned commit.
 - **Strong hypothesis:** EXE modes map Item/Spell/Fairy and properties correspond to Info/CardId/Name.
 - **Not established:** identical row model in original EXE; whether arg2 is raw CardId or another key; actual Book mode frequencies; whether Book displays item/spell/fairy details on all modes.
+
+
+## Book+0x1A8 contains a CardId-like packed identifier; renderer resolves type-specific icon entry (2026-12-31)
+
+Further analysis of the Book render path 0x00462E3C and helper 0x0044794D:
+- 0x004629CA stores the numeric/packed property in DWORD [Book+0x1A8].
+- 0x00462E3C reads BYTE [Book+0x1A9] and passes it to 0x0044794D with ECX = Book owner pointer [Book+0x04].
+- 0x0044794D dispatches by that byte: type 0 → owner+0x1160; type 1 → owner+0x11C0; type 2 → owner+0x1100; other values → NULL.
+- 0x00462E3C then reads WORD [Book+0x1AA] as an index, obtains a 20-byte-stride entry from the selected type-specific collection, and passes the selected entry context to 0x0055D5B1.
+- 0x0055D5B1 validates that the index is within `(end-begin)/0x14`, reads the entry handle at record+0x10, computes positioned coordinates using context floats +0x3C/+0x40, and calls 0x004EA800 to submit the handle for rendering. This is a type-specific graphic/icon lookup and draw path, not merely a generic text value read.
+
+This provides strong EXE-side corroboration for the FBS/zzio crosswalk: the packed value has byte type + word entity index exactly where zzio CardId stores Type in bits8..15 and EntityId in bits16..31. The three mode-specific property triples also match ItemRow/SpellRow/FairyRow. Together these make the interpretation of Book+0x1A8 as a raw CardId highly likely. However, the semantic names Item/Spell/Fairy for EXE type values 0/1/2 still rely partly on the pinned zzio CardType enum and FBS row schema; EXE itself confirms only the numeric dispatch and three separate icon collections.
+
+**Confirmed in original EXE:** packed DWORD field offsets; type byte and word index reads; numeric switch and owner collection offsets; 20-byte record stride; bounds check; record+0x10 handle passed to render manager.
+**Strong cross-reference:** CardId raw layout and Item/Spell/Fairy interpretation match zzio `CardId.cs` and row schemas.
+**Open:** low byte [Book+0x1A8] meaning; exact record type/fields in collections at owner+0x1100/+0x1160/+0x11C0; whether type0/1/2 semantic names match zzio; actual runtime CardId values and collection population.
