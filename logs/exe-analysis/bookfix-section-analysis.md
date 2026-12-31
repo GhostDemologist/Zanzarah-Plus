@@ -3726,3 +3726,16 @@ Call chain from Book main:
 - `0x47074E` → `0x487A22` creates the details child during Book activation.
 
 Thus the details child has a clear lifecycle: construct on activation, select/resolve FairyRow on hit-test, update preview animation each frame, draw each frame, and clean/rebuild previous model resources when selection changes or Book is deactivated.
+
+## Superseding correction: Book globalIndex is exactly Fairy CardId.EntityId (2026-12-31)
+
+Earlier consolidated notes described the equality between Book globalIndex and `CardId.EntityId` as a strong but unconfirmed hypothesis. The Fairy UI entry constructor analysis now proves this mapping.
+
+Evidence chain:
+1. `0x438B66` receives a 16-bit Fairy EntityId and constructs the packed CardId query with CardType byte 2 and that EntityId in WORD `+0x02`.
+2. It stores the complete packed CardId raw DWORD in `[FairyEntry+0x04]`.
+3. Book `0x43870E` matches global Fairy record property index 3 (raw CardId DWORD) against `[FairyEntry+0x04]`.
+4. Book draw loop `0x470547` gets property index 3 raw CardId and reads WORD `[CardIdValue+0x02]`, which is the same EntityId used to construct `[FairyEntry+0x04]`.
+5. Hit-test compares target globalIndex against WORD `[FairyEntry+0x06]`, which is the high WORD of the packed CardId stored at `+0x04`.
+
+Therefore `Book globalIndex == FairyRow.CardId.EntityId` is confirmed, not merely a hypothesis. The Book uses EntityId as its global grid index; the full raw CardId remains the registry matching key. This supersedes the earlier uncertainty in the consolidated review.
