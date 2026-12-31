@@ -27,12 +27,15 @@ Runtime-проверка полного набора сценариев не п�
 
 ### 3.1. Два разных дочерних компонента
 
-Родительский экран содержит отдельные дочерние объекты:
+Родительский компонент содержит как минимум три отдельных дочерних объекта:
 
-- Fairy Book — компонент по parent+0x64, основной constructor 0x46FC48, vtable 0x5A6ED0.
-- Fairy-slot/preview component — соседний компонент по parent+0x60, constructor 0x47093C, vtable 0x5A6EFC.
+- Root-screen host — объект по parent+0x1C, constructor `0x462F61`, собственная vtable `0x5A6E3C`; его embedded subobject по host+0xB4 получает vtable `0x5A6CF0`.
+- Fairy-slot/preview component — объект по parent+0x60, constructor `0x47093C`, vtable `0x5A6EFC`.
+- Fairy Book — отдельный объект по parent+0x64, constructor `0x46FC48`, vtable `0x5A6ED0`.
 
-Они используют общий root screen context, но имеют отдельные поля, функции и lifecycle. Компонент parent+0x60 управляет взаимодействием с активными слотами и коллекцией root+0xC0; Book по parent+0x64 отображает состояние Fairy entries, но не владеет этой системой слотов.
+Конструкторы root-screen host и Fairy Book вызываются одним parent constructor (`0x42697F` и `0x4268D7`) с одинаковым первым stack argument EDI. Общий base constructor `0x4430FF` сохраняет этот аргумент в объекте `+0x0C` (`0x443126`), поэтому `[host+0x0C]` и `[Book+0x0C]` указывают на один parent context. Embedded host+0xB4 reconciliation method `0x46D282` и Book-visible registry `[Book+0x0C]+0x7C` тем самым связаны с одним и тем же registry owner. При этом host+0xB4 и Book+0xB4 — разные subobjects с разными constructors/vtables.
+
+Все три объекта имеют отдельные поля, функции и lifecycle. Компонент parent+0x60 управляет взаимодействием с активными слотами и коллекцией root+0xC0; Book по parent+0x64 отображает состояние Fairy entries, но не владеет этой системой слотов.
 
 ### 3.2. Две коллекции root screen
 
