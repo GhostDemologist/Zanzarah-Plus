@@ -5990,3 +5990,14 @@ The corrected constructor chain proves that Book+0x0C and root-screen host+0x0C 
 - Earlier journal statements that called contextWrapper+0x7C a separate Book registry are superseded by the constructor correction above.
 
 **Rule going forward:** refer to contextWrapper+0x7C only as an untyped field until its initialization and consumers are traced.
+## Active-slot manager pointer lifecycle reconstructed (2026-12-31)
+
+The previously open host+0xB08 setter is now traced through the root-screen and embedded host subobject.
+
+1. Embedded host subobject owns a manager pointer at +0xA54. Constructor/setup `0x428621` initializes +0xA54 to zero. `0x429251` and `0x42928F` set it to an object returned by `0x5550F8` using source/resource at +0xA64; `0x4292DF` clears it via `0x555351`, and `0x4292FF` also clears +0xA58.
+2. Embedded-subobject method `0x46B37C` compares the current rootScreen+0x294 pointer through `0x421792`, then calls `0x421775` with the pointer at embedded-subobject+0xA54.
+3. `0x421775` stores the manager at rootScreen+0x294, stores `[manager+0x74]` at rootScreen+0x298, and sets rootScreen+0x488 to 1.
+4. Host-component method `0x463E44` checks host+0xB08. If null, it copies `[rootScreen+0x294]` into host+0xB08 and performs setup using manager+0x13C. Direct callers include `0x427366`, `0x4273B1`, `0x4273C5`, `0x427438`, and `0x463DEC`.
+5. `0x463DE5` calls `0x463E44(1,-1)`, sets host state to 3 through `0x46400D`, and calls `0x469973`. Later the host state handler calls `0x4689B7`; its state-3 path uses host+0xB08, reads selected index at manager+0xF4 and active-slot collection at manager+0xC0, then ensures the corresponding Fairy entry in rootScreen+0x7C and active-slot object in rootScreen+0xC0.
+
+**Result:** host+0xB08 is not an unexplained pointer. Its source is rootScreen+0x294, which is published by embedded-subobject+0xA54. The full normal runtime timing and UI semantics of each state transition remain open, but the object-pointer lifecycle is now reconstructed.
