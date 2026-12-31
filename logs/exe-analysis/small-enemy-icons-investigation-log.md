@@ -2036,6 +2036,8 @@ The vtable is also written in the destructor at 0x004BA1BD.
 
 A parent constructor at 0x004A1BD5 calls 0x004BA0F0 at 0x004A1CCB and stores the returned pointer at [parent+0x78C0] at 0x004A1CDB. The parent object has vtable 0x005A783C. This establishes a static construction/ownership path for an instance of the 0x5A7960 class, but does not establish that this instance is the exact receiver in every event-dispatch call.
 
+A later method at 0x004A1FF1 obtains a context pointer through 0x0042830C (a getter that returns [ECX+0x90]) and writes the child manager pointer into [context+0x178]. This is a second registration/ownership edge. The context object's type and the meaning of its +0x178 field are not established; do not conflate this field with +0x178 in the parent class whose vtable is 0x5A783C, where nearby methods treat it as a small state value.
+
 ### 40.3 Argument propagation inside 0x4BC370
 
 The method 0x4BC370:
