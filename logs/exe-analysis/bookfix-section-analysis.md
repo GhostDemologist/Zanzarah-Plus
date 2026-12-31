@@ -2770,3 +2770,24 @@ BookFix config parser ограничивает `Pages` диапазоном 1..9
 Следовательно, визуальное место элемента определяется его ID/property value, а не порядком указателя в Book local list. Global map/tree order влияет на порядок обхода, но не является непосредственной координатной системой сетки.
 
 Рабочая гипотеза: WORD [record+0x02] и WORD [entry+0x06] — два представления одного Fairy/card identifier. Их точная семантика (CardId, ElementId или внутренний Fairy index) остаётся открытой до проверки реальных FBS03 values.
+
+
+## Расшифровка input codes через DirectInput
+
+PE import table оригинального EXE содержит `DINPUT.dll!DirectInputCreateEx`. Поэтому input codes, проверяемые через 0x43808D/0x438199, можно сопоставить со стандартными DirectInput DIK scan codes:
+
+| Raw code | DirectInput key |
+|---:|---|
+| 0x1D | DIK_LCONTROL |
+| 0x3A | DIK_CAPITAL (Caps Lock) |
+| 0x3B | DIK_F1 |
+| 0x3E | DIK_F4 |
+
+Оригинальный Book initializer 0x47065D связывает:
+- child tag 0x6102 с состоянием DIK_LCONTROL (0x1D);
+- child tag 0x6101 с состоянием DIK_F1 (0x3B);
+- child tag 0x6103 с состоянием DIK_F4 (0x3E).
+
+Parent input handler 0x427B1B дополнительно распознаёт 0x3A (Caps Lock) в отдельной ветви. Для события 0x3B (F1) при Book state +0xB0 == 3 он вызывает 0x4708CF, который запускает мигающий state child +0x198.
+
+Идентификация клавиш опирается на импорт DirectInput и совпадение с DIK scan-code values. Пользовательское назначение каждой клавиши в Book UI (какое именно действие выполняют Ctrl/F1/F4/Caps Lock) остаётся отдельным вопросом.
