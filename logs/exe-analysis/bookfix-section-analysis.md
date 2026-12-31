@@ -5300,3 +5300,19 @@ Further call-chain inspection established the immediate update methods above the
 
 **Conclusion:** the server/client game classes contain ten-slot state controllers; their update methods conditionally invoke `0x4CED10`, which reconciles CardType-2 entries into the root registry. The source and semantic scope of the ten slot records remain open.
 
+
+### Event `0x38` registration and payload pipeline
+
+Follow-up on the server/client slot controllers established how they subscribe to and receive slot records.
+
+- `0x4CEBC0` walks the sentinel list at VA `0x005CFAF8`; its first value is event ID `0x38`, followed by `0xFFFFFFFF`. For each listed ID it calls `0x4BA7B0(this, eventId)` to register the controller in the global linked-list table at `0x006041C4`.
+- `0x4BA860` is the event dispatcher: it walks the subscriber list for the supplied ID and invokes each subscriber's vtable slot 0 with `(eventId, payload)`.
+- Base vtable slot 0 is `0x4CECF0`. It checks for event ID `0x38` and forwards the payload to the derived vtable slot `+0x0C`: server `0x4C7BD0`, client `0x4CC740`.
+- Server handler `0x4C7BD0` reads the slot index from the payload, selects one of two banks in the target `0x178`-byte slot subobject, copies `0x2E` DWORDs (`0xB8` bytes) into the selected bank, and copies the state byte at payload `+0x174`.
+- Client handler `0x4CC740` compares/reconciles the two banks across slot records. When its state and selected-slot conditions pass, it calls `0x4CED10` with the selected slot subobject, causing root-registry lookup/insertion.
+- The base constructor allocates ten `0x178`-byte slot subobjects. Each has two `0xB8`-byte banks at `+0x04` and `+0xBC`, and a state byte at `+0x174`. This is a double-buffered slot-record layout; it is not evidence that each subobject is a single Fairy object.
+- Direct `.text` publishers of event `0x38` found in the bounded call scan: `0x4B6AAF`, `0x4C1E94`, `0x4C677B`. The latter two assemble a `0x178`-byte temporary payload by copying `0x5E` DWORDs before dispatch. The first is reached from server-game message handler branch code `0x39` at `0x4B5C77` → `0x4B6A70`; when its `EBX==0` branch is taken, it publishes the received payload pointer to event `0x38`.
+- Event `0x38` and the compared code ranges are byte-identical in vanilla and 1366x768 baseline: `0x4BA7B0–0x4BA893`, `0x4B5A39–0x4B5CB9`, `0x4B6A70–0x4B6B30`, `0x4C1CC0–0x4C1EC6`, `0x4C6500–0x4C681D`, `0x4CECF0–0x4CED04`, `0x4C7BD0–0x4C7C34`, `0x4CC740–0x4CC90C`.
+
+**Interpretation boundary:** this confirms an event-driven double-buffered slot update pipeline and one message-code-`0x39` route into it. It does not identify every producer of the payloads, the external transport semantics of message code `0x39`, or whether the ten slot subobjects cover the complete owned Fairy roster.
+
