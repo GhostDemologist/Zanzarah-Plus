@@ -590,3 +590,9 @@ A separate, directly called producer path into the Book-visible registry was rec
 - After insertion/lookup, the method updates the component's local state through `0x463643`, `0x466704`, `0x4666CD`, and `0x422453`. The sequence is consistent with a UI component processing a selected database-backed card, but it is not sufficient to name the action as acquisition, purchase, or equipping.
 
 **Interpretation:** unlike `0x46D282` and `0x46C560`, this path has a direct static caller and a constructor-proven owner pointer. It definitely mutates contextWrapper+0x7C, which is the Book-visible registry. It is the strongest currently traced non-reconciliation producer path; runtime frequency and exact user action remain unknown.
+**Additional behavior established from the called collection helpers:**
+
+- `0x4381FF` is a CardId lookup in the supplied collection: it iterates entries and compares the full DWORD at entry+0x04 with the supplied CardId, returning the matching entry pointer or null.
+- `0x4380B4` is not a plain insertion. It iterates the collection, matches the full CardId at entry+0x04 and the state byte at entry+0x10, subtracts the supplied amount from entry+0x0C, and calls `0x438879` to remove the entry when the amount is exhausted. In `0x4665AD`, the call uses the found entry's CardId field address, the per-entry amount from the +0x134+index*0x14 table, and state value 0.
+- Therefore `0x4665AD` performs a source-entry decrement/removal in contextWrapper+0x7C before resolving and creating the selected destination record. This is a transaction-like consume-and-create sequence, but its gameplay label (trade, reward, crafting, purchase, or another action) remains unproven.
+
