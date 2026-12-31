@@ -4435,3 +4435,88 @@ This is enough to explain the broad architecture and ordinary page/grid/selectio
 Most lifecycle, dispatch, indexing and resource-path conclusions above come from static analysis of the identified EXE variants and are not runtime observations. User-confirmed asset roles and visible Book contents are marked as such in the preceding sections. The active-deck meaning of the corner is owner-confirmed; the internal flag writer and membership lookup are not yet proven. No conclusion in this audit establishes the cause of the previously discussed crash/memory-corruption symptoms.
 
 The next pass should prioritize the parent open/close state machine and the mouse-coordinate producer. Those are the largest remaining gaps in the general interaction model; the stat/text and active-deck paths are the largest remaining gaps in the visible content/data model.
+
+
+## ZBook-only implementation pass: active paths vs dormant alternatives (2026-12-31)
+
+This pass narrows scope to the code contributed by the BookFix/ZBook modification itself. It does not continue the general parent-menu/input investigation.
+
+### Active control-flow map reconfirmed
+
+The current BookFix executable was re-hashed before inspection:
+
+- `zanthp.1366x768_book_fix.exe`: SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`.
+- `zanthp.1366x768.exe`: SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+
+A full disassembly/reference search reconfirmed the seven active original-code redirects into the ZBook section:
+
+| Original site | ZBook target | Active role |
+|---|---:|---|
+| `0x470407` | `0x682057` | Convert local grid hit-test index to page-global index |
+| `0x4704FB` | `0x682800` | Intercept pointer clicks in page-arrow regions |
+| `0x470514` | `0x682400` | Refresh the current page image |
+| `0x470526` | `0x682910` | Create/update and position page arrows |
+| `0x47059A` | `0x682000` | Filter fairy entries by current page |
+| `0x4705ED` | `0x682024` | Resume the original selected-cell rendering path with page-adjusted index |
+| `0x47061D` | `0x682040` | Compare selected item against page-global index |
+| `0x4706B4` | `0x682A90` | Read ZBook configuration during Book object initialization |
+
+The executable has no direct disassembled branch/call references to the alternative entry points `0x682076` and `0x6820F6`. The active redirects above target other addresses. This is a static control-flow observation, not proof that these byte ranges can never be reached through computed control flow.
+
+### Alternative fixed-five-page code is not the active navigation implementation
+
+Two code fragments in `.zbook` implement navigation/drawing logic with a literal upper bound of five:
+
+- `0x682076`: click-region handling; increments the current page only while it is below 5.
+- `0x6820F6`: draws left/right arrow overlays according to comparisons against page 0 and page 5.
+
+The active counterparts are:
+
+- `0x682800`: right-arrow click increments only if `currentPage + 1 < [0x682F00]`; left-arrow click decrements only if current page is nonzero.
+- `0x682910`: left arrow is created/updated only when current page is nonzero; right arrow only when `currentPage + 1 < [0x682F00]`.
+
+The active click handler uses Book-relative coordinates: it first restricts the vertical coordinate to `405 <= y < 450`; the left arrow region is `0 <= x < 45`, the central horizontal interval `45 <= x < 360` falls through to the original grid hit-test, and the right arrow region is `360 <= x < 405`. Coordinates are obtained by subtracting the Book position fields `[Book+0x184]` and `[Book+0x188]` from the incoming pointer fields `[Book+0x5C]` and `[Book+0x60]`.
+
+**Interpretation:** the active implementation is genuinely configuration-driven; the fixed-five-page fragments are not evidence that the shipped active navigation remains limited to five pages. Their origin/version relationship is unresolved.
+
+### Page count and image naming contract
+
+The active configuration routine `0x682AB0` initializes the page count to 5, then dynamically resolves `GetPrivateProfileIntA` from KERNEL32 and reads:
+
+- file: `ZanzarahBook.ini` beside the executable;
+- section: `FairyBook`;
+- key: `Pages`;
+- default: `5`.
+
+The returned value is clamped to 1..999. If the current zero-based page index is outside the resulting range, it is reset to zero. A missing/unavailable API or failed path construction leaves the initialized default of 5; a successfully read value below 1 is clamped to 1 rather than replaced by the default.
+
+The active page-image updater `0x682400` converts the zero-based current page to a one-based, three-digit decimal suffix and writes it into the mutable resource name at `0x682623..0x682625`. Thus page index 0 requests `col001t.bmp`, index 1 requests `col002t.bmp`, etc. The image is recreated only when the current page differs from the cached page index at `0x682640`. The updater allocates and initializes a new image wrapper, centers it using the runtime image dimensions and screen dimensions, stores it at `[Book+0x180]`, then releases the previous wrapper through the observed resource-release path.
+
+This confirms the ZBook page-image convention and the role of `Pages` as a page count, not a highest page number. It does not establish that all 999 image files exist in a given installation.
+
+### State ownership boundary
+
+The current page index at `0x6823FC`, configured page count at `0x682F00`, and cached arrow wrapper pointers at `0x682F04/`0x682F08` are absolute globals in the `.zbook` section. By contrast, the current page-image wrapper is stored in the Book object at `[Book+0x180]`, and its cache key is global at `0x682640`.
+
+Therefore the modification mixes process-global navigation/arrow state with per-Book page-image ownership. This is confirmed from the operands in the active code. Whether the original parent/UI architecture guarantees only one live Book instance, and whether reinitialization of a second instance is safe, remain open questions; do not infer multi-instance support from the presence of per-object image storage.
+
+### What this establishes about ZBook itself
+
+The modification layer currently has four independently identifiable responsibilities:
+
+1. **Paging/index translation:** page filtering and conversion between a local 0..80 cell index and a global fairy index.
+2. **Navigation:** arrow-region click interception, page-bound checks and conditional arrow presentation.
+3. **Page artwork:** one-based three-digit page resource naming, lazy replacement and centering of the page image.
+4. **Configuration:** executable-relative INI lookup with default and bounded page count.
+
+This is a more precise description of ZBook's own implementation surface than the general Book interaction model. It still does not fully explain the modification's design constraints or all side effects.
+
+### Next ZBook-focused questions
+
+1. Establish the provenance of the dormant fixed-five-page fragments: compare their bytes/control-flow shape with the active implementations and inspect all code/data references, without assuming they are an earlier release.
+2. Trace the full resource-wrapper contract used by ZBook's page image and arrows: descriptor layout, ownership, replacement, failure handling and final cleanup. Prior resource-manager work should be reused rather than repeated.
+3. Determine whether global page state is reset on each Book construction/activation, and identify the intended invariant for one or multiple Book objects.
+4. Audit the page-index translation against the original Fairy ID domain, especially sparse IDs and the 16-bit identifier boundary; distinguish supported configuration values from actually addressable content.
+5. Inventory the precise original-code assumptions made by each active hook (registers, stack layout, object offsets and continuation address). This is needed to understand the modification's coupling to the target EXE, but is not yet a DLL implementation plan.
+
+No runtime behavior was tested in this pass. No code was changed in the executable, and no DLL implementation is proposed.
