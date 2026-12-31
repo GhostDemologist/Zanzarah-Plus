@@ -4945,25 +4945,44 @@ Several code blocks in the section are reached through internal relative branche
 
 Второй путь независим от пяти-slot bootstrap:
 
-1. 0x420EAD строит/parses descriptor, используя 0x420E38 и индекс из root field +0x290.
-2. Строковые константы в .data по VA 0x5C80BC, 0x5C80C8 и 0x5C80D0 содержат соответственно ..\Save\, .dat и %04d. Формируемый путь имеет вид ..\Save\_%04d.dat.
+1. `0x420EAD` проверяет/читает descriptor, используя `0x420E38` и индекс из root field `+0x290`.
+2. Строковые константы в `.data`: VA `0x005C80BC` — `..\\Save\\`, VA `0x005C80C8` — `.dat`, VA `0x005C80D0` — `_%04d`. Точный шаблон пути — `..\\Save\\_NNNN.dat`.
+3. При успешной обработке descriptor функция `0x420EAD` вызывает `0x420FBD`, затем `0x420C65` и `0x438360`.
+4. `0x438360` очищает root+`0xC0` и текущую registry, перечисляет descriptor entries, создаёт typed objects через `0x437E7C` и обновляет их через `0x4815A5`.
+5. Для descriptor entry с CardType 2 и установленным state flag `0x438360` получает slot index через `0x439A2B`, очищает прежнюю связь через `0x439A0E`, создаёт `0x324`-byte active-slot object и добавляет его в root+`0xC0` через `0x42FB9D`.
+
+**Вывод B:** root registry действительно может пересоздаваться из descriptor, а active-slot state восстанавливается из descriptor entries. Содержимое registry в момент записи/восстановления и его отношение к полному owned roster нужно устанавливать отдельно.
+
 ### Correction: exact save descriptor filename (2026-12-31)
 
-Повторная проверка исходных байтов секции .data устранила ошибку в прежней записи имени файла. Для исследуемого базового EXE zanthp.1366x768.exe (SHA-256 b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456):
+Повторная проверка исходных байтов `.data` устранила ошибку в прежней записи имени файла. Для исследуемого базового EXE `zanthp.1366x768.exe` (SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`):
 
-- .data: VA 0x005C3000, raw file offset 0x001C3000;
-- VA 0x005C80BC / FO 0x001C80BC: `..\\Save\\`;
-- VA 0x005C80C8 / FO 0x001C80C8: `.dat`;
-- VA 0x005C80D0 / FO 0x001C80D0: `_%04d`; raw bytes `5F 25 30 34 64 00`.
+- `.data`: VA `0x005C3000`, raw file offset `0x001C3000`;
+- VA `0x005C80BC` / FO `0x001C80BC`: `..\\Save\\`;
+- VA `0x005C80C8` / FO `0x001C80C8`: `.dat`;
+- VA `0x005C80D0` / FO `0x001C80D0`: `_%04d`; raw bytes `5F 25 30 34 64 00`.
 
-0x420E38 formats the integer argument with `_%04d` and combines it with the prefix and extension. The resulting pattern is therefore `..\\Save\\_NNNN.dat`, not `..\\Save\\NNNN.dat`. In the root-screen paths 0x420D1A and 0x420EAD, the numeric argument is loaded from `[root+0x290]`.
+`0x420E38` formats the integer argument with `_%04d` and combines it with the prefix and extension. The resulting pattern is `..\\Save\\_NNNN.dat`, not `..\\Save\\NNNN.dat`. In the root-screen paths `0x420D1A` and `0x420EAD`, the numeric argument is loaded from `[root+0x290]`.
 
-This corrects the earlier filename interpretation only; it does not identify the file producer or prove the descriptor's full record semantics. The observed consumer path remains 0x420EAD → 0x420B41 / 0x420C65 → 0x438360. No writer for this specific path has yet been established. Keep “descriptor producer” as an open question rather than inferring it from the read/rebuild path.
-3. При успешной обработке descriptor функция 0x420EAD вызывает 0x420FBD, затем 0x420C65 и 0x438360.
-4. 0x438360 очищает root+0xC0 и текущую registry, перечисляет descriptor entries, создаёт typed objects через 0x437E7C и обновляет их через 0x4815A5.
-5. Для descriptor entry с CardType 2 и установленным state flag 0x438360 получает slot index через 0x439A2B, очищает прежнюю связь через 0x439A0E, создаёт 0x324-byte active-slot object и добавляет его в root+0xC0 через 0x42FB9D.
+### Descriptor producer and typed registry serialization (2026-12-31)
 
-**Вывод B:** root registry действительно может пересоздаваться из save-backed descriptor, а active-slot state восстанавливается из descriptor entries. Пока не доказано, что descriptor содержит полный roster всех owned Fairies, а не только элементы конкретного screen/UI state. Не установлены producer файла, формат всех descriptor records и условия rebuild.
+Producer for the descriptor file is now identified in the original EXE:
+
+- `0x420D1A` reads `[root+0x290]`, builds the filename through `0x420E38`, and opens the result through `0x418A9B`.
+- `0x418A9B` calls the imported `CreateFileA` at IAT VA `0x005A518C` with `GENERIC_WRITE` (`0x40000000`) and `CREATE_ALWAYS` (`dwCreationDisposition=2`); the file is created or overwritten.
+- `0x420D1A` serializes two groups through `0x420AC1` and `0x420C0C`, then closes the stream through `0x418D35`.
+- `0x420AC1` serializes data associated with `[root+0x08]+0x7244`, root fields `+0x60` and `+0x474`, and the object at `root+0x264`.
+- `0x420C0C` writes 8 bytes from `root+0x46C`, serializes `root+0x264` through `0x425C04`, root registry `root+0x7C` through `0x438306`, `root+0x47C` through `0x42A70F`, global object `0x5FAD30` through `0x48D084`, and an additional structure through `0x443984`.
+
+`0x438306` serializes the generic registry by writing its header/count field, iterating entries through `0x42386B`, writing each entry's packed CardId DWORD `[entry+0x04]` through `0x498FB0`, then calling `0x48156F`. The common serializer `0x48156F` writes `[entry+0x08]`, `[entry+0x0C]`, BYTE `[entry+0x10]`, and dispatches virtual slot `+0x18` for the type-specific payload.
+
+For Fairy vtable `0x5A63E4`, virtual slot `+0x18` resolves to `0x439AB2`. It writes Fairy-specific fields: DWORDs `+0x38..+0x4C`, four 3-byte components from `+0x80`, 16 bytes at `+0x18`, active-slot index `+0x7C`, DWORD `+0x68`, 20 bytes at `+0xB4`, DWORDs `+0x58/+0x5C`, and the string at `+0x8C`. The corresponding load/update virtual slot `+0x1C` is `0x439B98`, reached through `0x4815A5`.
+
+Therefore this `.dat` is a composite root-screen state descriptor containing a typed registry snapshot, not a proven dedicated Fairy inventory file. The serializer persists the registry entries present in `root+0x7C` at the time of writing. Whether that collection always equals the complete set of owned Fairies remains unproven.
+
+Direct callers of `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE`, `0x46E4B6`, `0x46E4F2`, `0x46E503`, `0x46EDF9`, `0x46EE27`, `0x4704AE`, `0x474740`, `0x4A36EE`, `0x4AE764`, `0x4B1A53`, `0x4B1AD2` and `0x4B1BCD`. These show that descriptor writing is called from multiple root-screen/state paths; the exact semantic trigger of each caller is not yet fully mapped.
+
+**Граница вывода:** producer and typed registry serialization are confirmed by static analysis. The descriptor's full gameplay meaning, whether registry membership equals owned-inventory membership, and runtime writers of the five global pointer groups remain open.
 
 ### Текущий статус и следующий вопрос
 
