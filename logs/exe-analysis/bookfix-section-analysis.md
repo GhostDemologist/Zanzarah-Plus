@@ -2847,7 +2847,9 @@ Page Heap/Application Verifier не являются универсальным 
 
 | Original accessor | Property index | zzio FairyRow field |
 |---|---:|---|
-| 0x492952 | 2 | Class0 |
+| 0x492920 | 0 | Mesh |
+| 0x48B5A0 / 0x492928 | 1 | Name (raw UID / resolved text) |
+| 0x49294D / 0x492952 | 2 | Class0 |
 | 0x492980 | 3 | CardId |
 | 0x4929FF | 5–14 | Level0–Level9 packed FairyLevelData decoder |
 | 0x492A59 / 0x492A63 | 15 | Info (raw foreign-text UID / resolved text) |
@@ -3702,3 +3704,7 @@ Book's `BYTE [FairyEntry+0x10]` overlay reflects active-slot state maintained by
 - Confirmed: child `+0x60` and Book `+0x64` share the root screen context but have distinct vtables and destruction paths.
 - Confirmed: `+0x430/+0x434` fields are initialized by child constructor 47093C, not by Book constructor 46FC48.
 - High-confidence functional interpretation: child `+0x60` is the Fairy-slot/preview controller because its methods manipulate root+0xC0 and FairyEntry active state. Exact original class name remains unknown.
+
+### Property accessors vs Book-specific consumers
+
+`0x492B63`/`0x492B82`/`0x492BA1` expose properties 24/25/26 (Unknown24/LevelUp/WingSound), but the current direct call graph for `0x487EDC` Book detail update does not establish that these three properties are displayed by Book. Keep them in the FairyRow accessor map, but do not label them Book-visible fields without a direct consumer. Conversely, `0x48B5A0` explicitly queries property 1 and `0x492928` resolves its UID through the global map, establishing the Name text path.
