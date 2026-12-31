@@ -22,6 +22,8 @@
 | `logs/exe-analysis/bookfix-section-analysis.md` | `pre-reorganization-2026-12-31/logs__exe-analysis__bookfix-section-analysis.md` | `413b825245a0a9f5592bdc2a3d470c5eb63c9837` |
 | `docs/reverse-engineering/exe-analysis/small-enemy-icons-investigation-log.md` | `pre-reorganization-2026-12-31/docs__reverse-engineering__exe-analysis__small-enemy-icons-investigation-log.md` | `b65d4308cd35b767ed349a0cb066ee80d82dba08` |
 | `docs/reverse-engineering/exe-analysis/address-value-index.md` | `pre-reorganization-2026-12-31/docs__reverse-engineering__exe-analysis__address-value-index.md` | `01db5bd3789f481a077cde62e89322b66cdeb0f7` |
+| `docs/reverse-engineering/exe-analysis/executable-samples.md` | `pre-reorganization-2026-12-31/docs__reverse-engineering__exe-analysis__executable-samples.md` | `eec657e03cda010ce71bdff98e939eb3346a8a21` |
+| `docs/reverse-engineering/exe-analysis/candidate-cross-comparison.md` | `pre-reorganization-2026-12-31/docs__reverse-engineering__exe-analysis__candidate-cross-comparison.md` | `ded574d09722b1a0cf174afd97594717b51304fd` |
 
 ## Устаревшие активные документы
 
