@@ -756,3 +756,6 @@ Provenance:
 - Critical A `0x09` и Support P `0x0F–0x13`, `0x1E–0x22` явно перечислены в листе Read me как расхождения; дополнительные «не работает/не работает на AI/не работает корректно» — аннотации пользовательской таблицы, не воспроизводимые тесты.
 
 Read me предлагает использовать индексы как сигнатуры для поиска таблиц dispatch/обработчиков в двух версиях EXE. Это план исследования, не уже полученный результат. Для связи с оригинальным кодом см. [effects-reference.md, §7](../../docs/reverse-engineering/game-mechanics/effects-reference.md) и [spell-damage-formula.md](../../docs/reverse-engineering/exe-analysis/spell-damage-formula.md): последний подтверждает чтение FBS column 13 и диапазоны таблиц, но отдельно предупреждает, что Behavior index не равен Behavior Type ID.
+
+
+**Доступность raw FBS03:** в полном recursive tree текущей ветки `main` (427 entries, `truncated=false`) нет ни одного файла с расширением `.fbs`. Среди исходных `.dat`-вложений инвентаря встречаются `_fb0x01.fbs` и `_fb0x05.fbs`, но нет `fb0x03.fbs`. Поэтому карта пока не может быть проверена по raw FBS03; указанное в Read me `Zanzarah Knowledge Base / Spells (fb0x03)` остаётся внешним источником нумерации. Не подменять отсутствие бинарника сведениями из zzio/zzdocs: это отдельный референс, а не идентичный оригиналу ресурс.
