@@ -4287,3 +4287,47 @@ Although the engine registers type `0x0407` with handlers `0x4EA1A0/0x4EA280`, t
 `0x5637DA` → path normalization/extension helper (`0x4E7FE0`, `0x4E79D0`) → case-sensitive descriptor-mode comparison (`0x534AA0`) → resource construction branch (`0x4FC560` or `0x4FC4D0`) → resource record lookup (`0x4E7DD0` or `0x4E8160`) → manager object factory (`0x4EA2C0`) → post-construction registration (`0x4FC328`) → wrapper stores returned resource handle.
 
 This chain is now established at function-call level. The remaining unknowns are the extension-to-type mapping, backend callback implementations in manager fields `+0x58/+0x5C/+0x64/+0x8C`, and the precise semantic layout of the returned resource record.
+
+## User-confirmed Book presentation and resource semantics (2026-12-31)
+
+The following clarifications were supplied by the project owner from their knowledge/observation of the original game. They are useful constraints for interpreting the EXE and asset references, but are not themselves disassembly-derived proof of the internal implementation.
+
+### Book and arrow assets
+
+- `COL000T` is the original Book background image.
+- `DND001T` and `DND002T` are the two arrow images.
+- The BookFix section references `col001t.bmp` for its page-image resource and `dnd001t.bmp` / `dnd002t.bmp` for its arrow resources. These are therefore modified/additional BookFix assets, distinct from the original `COL000T` background asset.
+- The fairy-card corner/bookmark overlay is sourced from `INF000T/M`. This is now user-confirmed. Earlier uncertainty about whether `INF000T/M` might be related to this overlay is resolved at the asset-role level. The exact bitmap/frame selection and the code path that applies it still require EXE/resource verification.
+- Fairy icons are marked with the corner when the corresponding fairy is currently in the player's active deck. This is the semantic condition to trace in the original code. It should not be conflated with mere ownership/inventory presence.
+
+### Fairy data sources
+
+- `FBS01` is the fairy data source. It contains fairy parameters and evolution-level information.
+- `FBS03` is the spell data source; it must not be used as the source for fairy parameters or fairy records.
+- The fairy name and description are believed to be referenced from `FBS02` through links/fields in `FBS01`. This linkage is currently a user-supplied hypothesis, not yet confirmed by parsing the relevant records or tracing the original EXE.
+- The five displayed parameters are identified by the project owner as health, speed, jump ability, accuracy, and a fifth parameter whose name is not currently recalled. The fifth label remains unresolved; do not infer it from similarly named fields without checking the actual UI strings and FBS01 schema.
+
+### Book detail panel: expected visible content
+
+The selected fairy presentation includes:
+1. the fairy's 3D model;
+2. five parameters;
+3. an evolution-level label when applicable;
+4. the fairy's descriptive text below the parameter interface.
+
+This provides a concrete checklist for matching the previously observed FairyRow property reads and ActorEx model-loading path to visible Book elements. It does not yet establish a one-to-one mapping between any particular property indices and the five labels, evolution label, name, or description.
+
+### Research consequences and verification tasks
+
+1. Trace the overlay draw path around the existing `[entry+0x10]` check and `0x55D5B1` call, and verify how the `INF000T/M` resource is selected. Determine whether the boolean is derived from active-deck membership, and identify the underlying collection/record comparison.
+2. Trace the active-deck data structure and its relationship to the fairy record/card identifier. Do not assume it is the same collection used by the global Book UI registry.
+3. Parse/inspect FBS01 record structure and cross-references to FBS02. Establish the exact field carrying the FBS02 key/reference, then follow name and description retrieval separately.
+4. Identify all five parameter labels from original UI strings/resources and map each displayed value to the exact FBS01 property and conversion/formatting code.
+5. Identify the evolution-level field and the condition suppressing its label when no evolution level applies.
+6. Reconcile the above with the already observed property accesses (indices 0, 2, 3, 15–23) and keep zzio-derived interpretations separate from original-EXE evidence.
+
+### Evidence classification
+
+- **User-confirmed:** COL000T background; DND001T/DND002T arrows; INF000T/M corner overlay; overlay means fairy is in the player's current active deck; FBS01 fairy data/parameters/evolution; FBS03 spell data; visible panel content and four remembered parameter labels.
+- **User-supplied hypothesis:** FBS01 references FBS02 for fairy name and description.
+- **Not yet independently verified in EXE/data:** exact FBS01 property mapping, fifth parameter label, FBS02 reference field, active-deck membership lookup, exact INF000T/M frame/resource selection, evolution-label condition.
