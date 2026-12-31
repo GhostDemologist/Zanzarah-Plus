@@ -2593,7 +2593,7 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 
 ### Ограничение сопоставления
 
-Не доказано, что оригинальный WORD [record+0x02] буквально равен `ElementId(1+i)` или `CardId.EntityId`. В оригинале это значение используется как globalIndex для page/selection logic, а в zzio CardId и ElementId — разные поля/понятия. Для окончательного mapping нужно установить точный тип record, возвращаемого 0x492980, и происхождение WORD [record+0x02].
+Теперь установлено: Book globalIndex равен FairyRow.CardId.EntityId. Оригинальный EXE читает старший WORD 32-bit property index 3; raw FBS01 CardId и pinned zzio CardId.cs подтверждают, что старший WORD — EntityId. `ElementId(1+i)` в zzio — отдельный UI identity и не должен отождествляться с CardId.EntityId без отдельного анализа.
 
 zzio здесь подтверждает архитектурную аналогию, но не снимает неопределённость о бинарном layout оригинального record.
 
@@ -2603,24 +2603,22 @@ zzio здесь подтверждает архитектурную аналог
 Разобран accessor 0x492980:
 - вызывает 0x4995EE для проверки доступности индекса 3 в property vector;
 - вызывает 0x4995DB с индексом 3;
-- 0x4995DB обращается к vector element через 0x499818 и возвращает связанный value pointer.
+- 0x4995DB обращается к vector element через 0x499818 и возвращает pointer на cell value;
+- 0x492980 читает DWORD [cellValue], записывает его в caller-provided out DWORD и возвращает адрес этого out DWORD.
 
-Таким образом, 0x492980 — generic indexed-property accessor, а не Fairy-specific getter. В Book draw/selection paths он запрашивает четвёртое свойство (index 3), после чего код читает WORD [returnedValue+0x02].
+Таким образом, 0x492980 — generic indexed-property accessor, а не Fairy-specific getter. В Book draw/selection paths он запрашивает четвёртое свойство (index 3), после чего код читает WORD [outDWORD+0x02] — старшую половину исходного 32-bit значения.
 
 ### Сопоставление с zzio
 
-В `zzio/db/FairyRow.cs` свойство `CardId` строится из `cells[3]`. В `zzre/game/systems/ui/ScrBookMenu.cs`:
-- `CardId.EntityId` используется как tile index для `Wiz000`;
-- `ElementId(1+i)` используется как отдельный UI identity/position index.
+В `zzio/db/FairyRow.cs` свойство `CardId` строится из `cells[3]`. В `zzre/game/systems/ui/ScrBookMenu.cs` `CardId.EntityId` используется как tile index для `Wiz000`, а `ElementId(1+i)` — как отдельный UI identity/position index. Оригинальный EXE читает старший WORD CardId raw и использует его как Book globalIndex; это согласуется с CardId.EntityId. ElementId остаётся отдельной сущностью zzio UI.
 
-Это создаёт рабочую гипотезу, что оригинальное property index 3 связано с CardId, а WORD [value+0x02] может содержать его 16-bit identifier или связанную часть. Но оригинальный EXE использует этот WORD также как Book globalIndex для page/selection logic, тогда как zzio различает CardId и ElementId.
-
-Поэтому пока нельзя утверждать, что original globalIndex == CardId.EntityId или == ElementId(1+i). Для доказательства нужны реальные FBS03 records и/или runtime values, позволяющие сопоставить:
+Поэтому подтверждено соответствие original globalIndex == CardId.EntityId; не подтверждено его равенство zzio ElementId(1+i). Raw FBS01 records позволяют сопоставить:
 - property index 3;
-- WORD [value+0x02];
+- high WORD CardId raw;
 - UI entry [entry+0x06];
-- FairyRow.CardId.EntityId;
-- ElementId(1+i).
+- FairyRow.CardId.EntityId.
+
+ElementId(1+i) — отдельная UI-система zzio, не поле FairyRow.
 
 Это один из ключевых оставшихся вопросов для точного восстановления порядка и идентификаторов элементов книги.
 
@@ -3293,9 +3291,7 @@ This is a useful candidate mapping for interpreting .aed animation type values, 
 
 ### Связь с Book list
 
-Book initializer 0x43870E использует 0x4381D1, то есть ищет UI wrapper по точному pointer equality между:
-- pointer, возвращённым 0x492980 для property index 3 глобальной записи;
-- [registeredEntry+0x04] в screen registry.
+Book initializer 0x43870E использует 0x4381D1, который разыменовывает out pointer от 0x492980 и сравнивает raw DWORD CardId с [registeredEntry+0x04]. Это сравнение значений, не pointer equality.
 
 При совпадении найденный wrapper pointer добавляется в Book local list. Это подтверждает, что Book local list — подмножество уже зарегистрированных объектов screen registry, выбранное по равенству полного raw CardId, а не по равенству адресов FairyRow/cell.
 
@@ -3318,7 +3314,7 @@ Call-sites 0x46767B, 0x46C4AF, 0x46C686, 0x46C7D5, 0x46D2CC, 0x47E33F и 0x58DE2
 
 ### Исправление и уточнение статуса
 
-- Подтверждено: Book ищет wrapper в screen registry по pointer identity [entry+0x04] == property3-derived pointer.
+- Подтверждено: Book ищет wrapper в screen registry по равенству полного raw CardId: [entry+0x04] == CardIdRaw.
 - Подтверждено: screen registry содержит owning heap objects нескольких размеров/типов и является generic UI registry.
 - Подтверждено: wrapper size 0x18, vtable 0x5A7444, поля +0x04/+0x08/+0x0C/+0x10/+0x14 и reference-count removal path.
 - Не подтверждено: что каждый wrapper в registry — fairy card; что type byte +0x05 и state byte +0x10 имеют одно универсальное значение для всех entry classes.
