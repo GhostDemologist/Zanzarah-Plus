@@ -2409,3 +2409,38 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 **Ограничение вывода:** подтверждён общий traversal algorithm; allocation, population, ownership и semantic domain root arrays остаются открытыми.
 
 Следующий этап — проследить происхождение root-level fields +0x08/+0x10/+0x14 для Book source object от constructor/caller setup, затем сопоставить результаты с другими caller groups, не перенося их семантику автоматически.
+
+
+### Source-object virtual methods: ID 0x3001–0x3004 consumers and state transitions (2026-12-31)
+
+Разобраны virtual slot +0x00 (`0x00461BB6`), slot +0x04 (`0x00461DA0`), slot +0x0C (`0x00461DC0`) и slot +0x10 (`0x0046200A`) объекта с vtable `0x005A6C98`. Это продолжает исследование Book source object, создаваемого `0x004615B0`.
+
+**Slot +0x00 / 0x00461BB6 — update-like method:**
+- Берёт `[this+0x08]` и передаёт в `0x004070F1`; при false пропускает выбор ID и переходит к geometry/update части.
+- При true вызывает `0x0042CEED(this, 0)`. Этот helper читает current record pointer из `[this+0x18]`, при определённом сочетании BYTE `[record+0x58]` и аргумента может вызвать `0x0041566A` для owner field `[this+0x04]+0x176C`, обновляет global active marker `0x005F956C` и возвращает DWORD `[record+0x14]`.
+- `0x00461BB6` сравнивает returned value с 0x3001–0x3004: для 0x3001 записывает `5` в `[this+0xB0]`; для 0x3002 — `8`; для 0x3003 вызывает virtual slot +0x0C объекта `[this+0x0C]+0x254`; для 0x3004 — `0x0D`. Эти значения являются наблюдаемыми numeric state writes; имена enum/state не установлены.
+- Затем обновляет три float поля +0xB4/+0xB8/+0xBC на основе аргумента record+0x0C и последовательно передаёт вычисленные компоненты в embedded object `this+0xC4` через `0x00435538`. Также формирует vector из owner-derived dimensions и передаёт его в `0x004078F1`, затем в объект `[this+0x15C]` через `0x0055ECF5` и virtual slot +0x04. Полная семантика transform не названа.
+
+**Slot +0x04 / 0x00461DA0 — cleanup/update callback:**
+- Вызывает deleting/cleanup virtual slot +0x08 объекта `[this+0x15C]`.
+- Затем передаёт `this+0x1C` в `0x004786D5` для callback traversal embedded collection (как уже установлено ранее).
+- Завершает очисткой embedded member `this+0x44` через `0x00422345`.
+- Сам по себе этот slot не доказывает уничтожение всего source object; deleting path находится отдельно в slot +0x08 (`0x00455EAB`).
+
+**Slot +0x0C / 0x00461DC0 — сборка geometry/state из ID 0x3001:**
+- Четыре раза делает lookup ID 0x3001 через `0x00478669` на base `this+0x1C`.
+- Читает из найденной записи DWORD поля +0x20, +0x18, +0x1C и +0x14, применяет signed divide-by-two к отдельным значениям и складывает их в последовательные координатные параметры, передаваемые в `0x00422453` для member `this+0x44`.
+- Затем обращается к owner field `[this+0x04]+0xA68` через `0x00564666`, вызывает owner helpers `0x004479D6/0x004479BD`, и выполняет ряд операций над объектом `[this+0x04]+0x7D8` через virtual slots +0x44, +0x24 и +0x38.
+- Создаёт небольшой временный объект/строку, формирует ресурсный объект размером `0xE0` и передаёт owner-derived pointer `[this+0x04]+0x08` в `0x0055E87A`; полученный результат сохраняется в `[this+0x15C]`. Затем выполняет настройки объекта через `0x0055FD47`, `0x0056009C` и virtual slot +0x1C. Это часть setup path, но точные типы и смысл ресурса пока не определены.
+- Следовательно, ID 0x3001 точно участвует в расчёте геометрии/параметров member +0x44; нельзя пока называть его «страницей», «названием феи» или иным UI-элементом без дополнительного сопоставления.
+
+**Slot +0x10 / 0x0046200A — partial resource cleanup:**
+- Если `[this+0xC0]` ненулевой, вызывает `0x00412978`, затем освобождает allocation через `0x004D02E4`; поле +0xC0 очищается.
+- Если `[this+0x15C]` ненулевой, вызывает его virtual slot +0x00 с deleting flag 1, затем очищает +0x15C.
+- Это отдельный cleanup method; нет доказательства, что он вызывается автоматически перед slot +0x08 deleting destructor. Вызовы и порядок должны устанавливаться по call sites/state transitions.
+
+**Жизненный цикл и ограничения:**
+- Конструктор `0x004615B0` создаёт records с IDs 0x3001–0x3004 и сохраняет их в embedded collection по `this+0x1C` через `0x0047795F`.
+- Slot +0x00 получает ID из текущего record, преобразует часть IDs в numeric state values и выполняет update; slot +0x0C использует запись 0x3001 для вычисления geometry/resource state; slot +0x04 запускает callback traversal и очищает member +0x44; slot +0x10 освобождает отдельные ресурсы.
+- Это не подтверждает, что все четыре IDs имеют одинаковое назначение или одинаковый record payload. Доказан только их общий способ регистрации и конкретные места потребления.
+- Не установлены вызовы slot +0x0C и +0x10 в нормальном runtime order, смысл state numbers 5/8/13, семантика record fields +0x14/+0x18/+0x1C/+0x20 в domain terms, а также полная ownership relationship ресурсов +0xC0/+0x15C.
