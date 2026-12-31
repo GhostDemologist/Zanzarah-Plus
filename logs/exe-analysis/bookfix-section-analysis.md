@@ -5443,3 +5443,15 @@ Rechecked the exact implementations of `0x4431D7`, `0x4431FA`, `0x478716`, and `
 
 **Current conclusion:** the Book's slot-0 input method is confirmed as a virtual method and its internal hit-test path is known, but the parent wrapper chain traced here does not invoke it. Do not claim `0x42824A → 0x4431D7 → Book vtable[0]`.
 
+
+## Candidate virtual dispatch paths for Book vtable slot 0 (2026-12-31)
+
+After confirming that Book main vtable `0x005A6ED0` slot 0 is `0x470460`, searched for generic wrapper forwarders that call a child object's vtable slot 0.
+
+- `0x42588F` is a generic event forwarder. It checks `BYTE [wrapper+0x1C]`; when zero, it loads the child pointer from `[wrapper+0x14]` and forwards its four stack arguments to the child's vtable slot 0.
+- Direct caller `0x42A481` is inside root input handler `0x42A354` (vtable `0x005A5F28`). It passes wrapper `[root+0x2A0]`. That wrapper is constructed by `0x425746`; its child pointer `[wrapper+0x14]` is the object constructed by `0x431834` (vtable `0x005A6034`). This identifies the child as the transform/input helper, not the Book main object; this callsite does not prove a call to `0x470460`.
+- Direct caller `0x465C8D` is inside `0x465C57`, which is called from `0x464B4F` with `ECX=[parent+0x2E0]`. `0x465C57` obtains a resource/UI object through the caller object's virtual slot `+0x58`, then calls `0x42588F` on the wrapper at `[returnedObject+0x48]`. The forwarded child's identity and its vtable remain unresolved. The code is in the Book/ActorEx-related region, but proximity is not proof that the child is the Book main object.
+- `0x470460` is still confirmed as Book vtable slot 0; `0x470506` is slot `+0x04`. The `0x4431D7` wrapper/child update path described in the previous correction reaches child slot `+0x04`, not slot 0. No confirmed runtime caller of `0x470460` has yet been established.
+
+**Conclusion:** `0x42588F` is a plausible generic route to Book slot 0, but neither discovered caller currently proves that its child pointer is the Book main object. The `0x465C8D` route is the more relevant candidate for further identity tracing; `0x42A481` is ruled out for the Book main object by its known `0x431834` child.
+
