@@ -3708,3 +3708,21 @@ Book's `BYTE [FairyEntry+0x10]` overlay reflects active-slot state maintained by
 ### Property accessors vs Book-specific consumers
 
 `0x492B63`/`0x492B82`/`0x492BA1` expose properties 24/25/26 (Unknown24/LevelUp/WingSound), but the current direct call graph for `0x487EDC` Book detail update does not establish that these three properties are displayed by Book. Keep them in the FairyRow accessor map, but do not label them Book-visible fields without a direct consumer. Conversely, `0x48B5A0` explicitly queries property 1 and `0x492928` resolves its UID through the global map, establishing the Name text path.
+
+## Exact selection-to-details-panel data path (2026-12-31)
+
+Уточнена полная последовательность от Book hit-test до обновления Fairy details child:
+
+1. `0x47037D` вычисляет target globalIndex из hit coordinates. В оригинальном continuation `0x47040C–0x47045F` перебирается Book local list `[Book+0x174 .. Book+0x178]`; каждый entry сравнивается по `WORD [entry+0x06]` с globalIndex.
+2. При совпадении Book вызывает `0x487EDC` на details child `[Book+0x164]`, передавая globalIndex. После обновления child getter `0x407781` возвращает selected index, который сохраняется в `[Book+0x194]`.
+3. `0x487EDC` немедленно возвращается, если новый globalIndex равен `[details+0x12C]` (already displayed index). Иначе вызывает `0x487BD3` для очистки прежнего preview/model state, сохраняет новый index в `+0x12C` и вызывает `0x487E1C`.
+4. `0x487E1C` перечисляет global Fairy records, получает property index 3 через `0x492980`, извлекает WORD `[CardIdValue+0x02]` и ищет совпадение с globalIndex. Возвращённый Fairy record pointer сохраняется в `[details+0xD8]`.
+5. `0x487EDC` использует `[details+0xD8]` для построения Name/Info/stat strings и ActorEx preview. Поэтому details child повторно разрешает FairyRow через global registry по CardId.EntityId, а не просто использует указатель из Book local list.
+
+Call chain from Book main:
+- `0x470441` → `0x487EDC(globalIndex)` on selection change;
+- `0x470471` → `0x487C1E(deltaTime)` during Book update; this advances Body/Wings animation wrappers via `0x560EE3` and updates preview;
+- `0x470530` → `0x487C5F` during Book draw; this renders the detail panel and model preview;
+- `0x47074E` → `0x487A22` creates the details child during Book activation.
+
+Thus the details child has a clear lifecycle: construct on activation, select/resolve FairyRow on hit-test, update preview animation each frame, draw each frame, and clean/rebuild previous model resources when selection changes or Book is deactivated.
