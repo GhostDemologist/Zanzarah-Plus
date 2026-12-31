@@ -5691,3 +5691,15 @@ The root-screen UI instance and Book context wrapper are linked, but the registr
 - However, this does not prove that the wrapper's +0x7C field points to the root-screen's inline collection at rootScreen+0x7C. No write assigning that address to wrapper+0x7C has been identified. The two collection paths must remain separate in the knowledge model until that assignment/alias is demonstrated.
 
 **Next check:** identify the wrapper+0x7C field's writer and compare it with rootScreen+0x7C. Search constructors and post-construction setters that receive the shared wrapper pointer, especially the parent constructor's child initialization path and root/Book host setup.
+
+
+## Distinct inline collection objects confirmed (2026-12-31)
+
+The root-screen and Book-visible registry collections are not merely “unproven aliases”; static instruction operands establish separate inline collection objects.
+
+- Root-screen base constructor `0x4226D6) executes `LEA ECX,[rootScreen+0x7C]` and calls `0x437E32), constructing a collection object inline at rootScreen+0x7C. Root method `0x421F02) later passes this same inline object to `0x437EC1).
+- Host reconciliation method `0x46D282) loads the shared context wrapper from `[host+0x0C]), then executes `ADD EDI,0x7C` at `0x46D2C1` and passes the resulting address to `0x4381D1). This is the inline collection member at contextWrapper+0x7C, also consumed by the Fairy Book through `[Book+0x0C]+0x7C).
+- Root-screen+0x7C and contextWrapper+0x7C are different member addresses in different objects. Root-screen+0x08 and Book+0x0C do point to the same context wrapper, but that does not make their +0x7C collection members the same object.
+- No evidence of shared backing storage, mirrored contents, or synchronization between the two collection objects has been found. The root-screen five-entry test-layout path and Book-visible registry must remain separate in the data model.
+
+**Impact:** previous statements that the root-screen path populates “the same registry” as the Book are withdrawn. Only the host+0xB4 reconciliation method is currently tied directly to the Book-visible registry by the shared context-wrapper pointer.
