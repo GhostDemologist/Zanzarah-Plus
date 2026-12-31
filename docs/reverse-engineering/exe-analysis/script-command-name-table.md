@@ -245,7 +245,7 @@ call 0x00401267          ; append/copy into object buffer
 - В parser function 0x004A2CCB строка сравнивается через 0x004784D6 (call site 0x004A2EFD–0x004A2F0E).
 - Если event object существует, ветвь 0x004A2F12–0x004A2F38 вызывает 0x004A5CD3 с literal value 4 и выходит на epilogue.
 
-Следовательно, в этом конкретном parser branch "exit" устанавливает state code 4. Она не устанавливает 15 и не проходит через отдельный call site 0x004A3B04, где вызывается event object's virtual +4.
+Следовательно, в этом конкретном parser branch "exit" устанавливает state code 4. Она не устанавливает 16. Call site 0x004A3B04 вызывает virtual slot +4 = 0x00413587 (false-return stub), а не dispatcher 0x004A98C2.
 
 ### 11.3 Связь с event dispatcher
 
@@ -256,7 +256,7 @@ Event object constructor 0x004A973D получает три указателя �
 
 Base initializer 0x004A5BA9 сохраняет arg2 в eventObject+0x08, arg1 в +0x0C, arg3 — отдельно в +0x2FC. Поэтому dispatch method 0x004A98C2 читает state field [outer+0x7320+0x284] через getter 0x0042106C. Outer+0x7320 — embedded object с vtable 0x005A5DC0, constructor 0x0041E99D и destructor 0x0041ED58.
 
-При state code 15 dispatch method выбирает handler 0x004ADEB1, который активирует Book child state 6 и вызывает Book content helper 0x004629CA. Это подтверждает downstream mapping, но **не устанавливает**, какая именно команда/входные данные записывают value 15.
+При state code 16 dispatch method выбирает handler 0x004ADEB1, который активирует Book child state 6 и вызывает Book content helper 0x004629CA. Это подтверждает downstream mapping, но **не устанавливает**, какая именно команда/входные данные записывают value 15.
 
 ### 11.4 Ограничения и следующие проверки
 
@@ -268,3 +268,12 @@ Base initializer 0x004A5BA9 сохраняет arg2 в eventObject+0x08, arg1 в
 ### 11.5 Сверка образцов
 
 Диапазоны кода, участвующие в этой цепочке, побайтно совпадают между BookFix image (SHA-256 f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c) и baseline 1366x768 image (SHA-256 b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456). Это означает, что parser/dispatcher findings относятся к общей исходной логике этих образцов, а не к добавленному BookFix code.
+
+
+### Дополнение к section 11: точный dispatch index и payload producer
+
+Уточнение по jump table 0x004A98C2: table entry 16 (не 15) указывает на block 0x004A9976 → 0x004ADEB1. Entry 15 ведёт к 0x004A990D → 0x004AADC9.
+
+В 0x004AE523 branch for input type/tag 17 устанавливает state code 16 через 0x004A5CD3 и копирует input fields +0x08/+0x04/+0x0C в eventObject +0x28/+0x2C/+0x30 соответственно. Эти поля затем читаются Book handler 0x004ADEB1. Entry 0x004AE523 не имеет найденного прямого static xref; reachability остаётся открытой.
+
+Коррекция vtable: event object vtable 0x005A7888 slot +4 = 0x00413587 (возвращает false), slot +8 = 0x004A98C2 (state-code dispatcher). Поэтому call site 0x004A3B10 с CALL [EAX+4] не является вызовом dispatcher.
