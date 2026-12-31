@@ -3958,3 +3958,30 @@ This provides strong EXE-side corroboration for the FBS/zzio crosswalk: the pack
 **Confirmed in original EXE:** packed DWORD field offsets; type byte and word index reads; numeric switch and owner collection offsets; 20-byte record stride; bounds check; record+0x10 handle passed to render manager.
 **Strong cross-reference:** CardId raw layout and Item/Spell/Fairy interpretation match zzio `CardId.cs` and row schemas.
 **Open:** low byte [Book+0x1A8] meaning; exact record type/fields in collections at owner+0x1100/+0x1160/+0x11C0; whether type0/1/2 semantic names match zzio; actual runtime CardId values and collection population.
+
+
+## Independent EXE cross-check: type-tagged row selector and card-icon widget (2026-12-31)
+
+Found another original-EXE consumer that independently corroborates the Item/Spell/Fairy row mapping and numeric type values. Function 0x00481C34 receives a typed-record key in its third argument (stored at object+0x2C), extracts the low-nibble tag via 0x00489FF5, then selects the CardId property accessor:
+- tag 0 → 0x00490741 (property index 1);
+- tag 1 → 0x00494761 (property index 2);
+- tag 2 → 0x00492980 (property index 3).
+The returned DWORD is stored at object+0x0C. These are exactly the CardId positions in ItemRow, SpellRow and FairyRow respectively.
+
+The associated render method 0x00481CC7 reads type byte [object+0x0D] and entity index WORD [object+0x0E]. It selects the same three owner collections as the Book renderer:
+- type 0 → owner+0x1160;
+- type 1 → owner+0x11C0;
+- type 2 → owner+0x1100.
+It then indexes the selected 20-byte records and calls 0x0055D5B1 to submit the graphic handle for rendering. Callers include 0x004729F3→0x00472A07 and other UI update paths around 0x00472DD8/0x00472E15 and 0x00473319. This shows the tag/type and CardId lookup are shared game-wide UI machinery, not a BookFix-only convention.
+
+Combined evidence now supports the following chain:
+1. A type-tagged record key has low nibble 0/1/2 selecting Item/Spell/Fairy record schema (supported by exact CardId property indices and FBS row layouts).
+2. Book mode 0/1/2 reads corresponding Info/CardId/Name properties.
+3. The packed CardId is stored at Book+0x1A8; byte +1 selects the type-specific icon collection, word +2 selects entity index.
+4. The same type-to-collection mapping is used by a separate UI card widget (0x00481C34/0x00481CC7), independently corroborating the Book path.
+
+The semantic labels Item/Spell/Fairy are supported by the exact row-field crosswalk and zzio CardType enum, while original EXE itself confirms numeric tag/type values, field accessors and collection routing. Treat the labels as a high-confidence cross-reference, not as names explicitly present in the EXE.
+
+**Sample comparison:** BookFix and baseline code bytes are identical in ranges 0x00481C34–0x00481E5B, 0x0044794D–0x00447975, 0x0055D5B1–0x0055D5FB, 0x00462E3C–0x00462E75 and 0x004629CA–0x00462BC4 (zero differing bytes in each range). These are shared original-game routines, not new BookFix patches.
+
+**Remaining questions:** low byte of CardId-like DWORD; precise schema/type of 20-byte icon records and their loaders; complete owner collection lifecycle at +0x1100/+0x1160/+0x11C0; exact runtime source of state16 and payload; whether arg1 mode is always equal to arg2 low-nibble tag or merely correlated by producers.
