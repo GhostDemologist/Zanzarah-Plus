@@ -3528,7 +3528,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 | 2 | 15 (0x00492A63 → 0x00492A59) | 3 (0x00492980) | 1 (0x00492928 → 0x0048B5A0) |
 
 В каждой ветви:
-- arg2 преобразуется в строковый/typed-record lookup input;
+- arg2 используется как key для поиска typed-record node в tree/map, после чего из node+0x10 получается row/property container;
 - primary accessor извлекает property по mode-specific index и результат преобразуется в string object, передаваемый в Book+0xB4 через 0x00477E84;
 - packed/numeric accessor извлекает значение, сохраняемое в Book+0x1A8;
 - additional text property извлекается отдельным accessor-ом, а затем итоговая строка формируется и сохраняется в Book+0x1AC; arg3 сохраняется в Book+0x1BC и при значении >1 участвует в decimal formatting.
@@ -3537,7 +3537,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 
 **Подтверждено:** mode-to-property-index mapping выше, string conversion path, destinations Book+0xB4/+0x1A8/+0x1AC/+0x1BC.
 
-**Открыто:** typed-record class/type, meaning of properties 0/1/2/3/6/15, lookup semantics of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
+**Открыто:** typed-record class/type, meaning of properties 0/1/2/3/6/15, tree/map key semantics and low-nibble type tag of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
 
 
 ## Consumers Book fields +0x1A8/+0x1AC/+0x1BC: render path and state snapshot (2026-12-31)
@@ -3897,3 +3897,18 @@ Evidence from call sites:
 The accessor 0x00494680 is not the mode-1 packed-property accessor; it is the additional string/property-0 accessor executed after 0x00494761. In mode 2, 0x0048B5A0 explicitly reads property index 1. The earlier two-column mapping omitted this third property and its role; the corrected table above supersedes it.
 
 The packed/numeric value is stored as a DWORD at Book+0x1A8. Renderer 0x00462E3C reads byte +0x1A9 and word +0x1AA separately, then uses the word to index a 20-byte-stride record under a pointer returned by 0x0044794D. The meaning of the packed fields and table remains unknown.
+
+
+### Arg2 lookup semantics: key/tree lookup, not string lookup (2026-12-31)
+
+Повторно разобран wrapper 0x0048CF06 и его resolver 0x0048CF42/0x0048CF8E:
+- 0x0048CF06 извлекает low nibble входного DWORD через 0x00489FF5 и сохраняет его как type/tag byte в wrapper+0x00;
+- resolver 0x0048CF42 получает lookup container через 0x00423942 и вызывает 0x0048CF8E;
+- 0x0048CF8E выполняет tree traversal: сравнивает входной DWORD с key DWORD в node+0x0C и выбирает left/right links;
+- найденный node pointer сохраняется в wrapper+0x04; 0x0048CF3B возвращает pointer [node+0x10], который далее передаётся typed-record property accessors;
+- accessors 0x004995DB/0x004995EE работают с pointer-array внутри row/property container, проверяют границы индекса и наличие ненулевого entry.
+
+Следовательно, arg2 в 0x004629CA — DWORD lookup key для поиска record node, а не строка. Низшие 4 бита используются как type/tag discriminator; точная семантика tag, формат key и соответствие node data конкретной FBS table пока не установлены. Предыдущая формулировка «string lookup input» отозвана.
+
+**Подтверждено:** tree lookup by DWORD key; node key at +0x0C; payload pointer at node+0x10; low-nibble tag extraction; property array bounds/presence checks.
+**Не установлено:** global registry owner/type at 0x5FA218, key encoding beyond low nibble, tag meaning, row-to-FBS crosswalk and runtime arg2 values.
