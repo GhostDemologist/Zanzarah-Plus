@@ -562,15 +562,15 @@ The synchronizer `0x4CED10` resolves its target as `[controller+0x74]+0x08`, the
 
 #### Global map source used by Book list/reconciliation
 
-The singleton map iterated by `0x46D282` and `0x43870E` is database-backed, not an unexplained standalone array:
+The singleton map iterated by `0x46D282` and `0x43870E` is the object at `0x005FA218`, created/retrieved by `0x489FFF` at startup. Startup immediately calls `0x48A05A` with this singleton as ECX.
 
-- Startup path `0x402F9F` calls `0x489FFF` to obtain/create the singleton object at `0x005FA218`, then immediately calls `0x48A05A` with that object as ECX. This ties the database loader to the same singleton later returned by `0x48A042` and iterated by the Fairy Book/host routines.
-- `0x48A05A` constructs a database path containing the literal `_fb0x00.fbs` and parses the loaded records. Its internal record loop calls `0x48AE67` at `0x48AB28`, `0x48AB68`, `0x48ABAC`, and `0x48ABE7` to insert key/value records into the singleton's map.
-- Both `0x46D282` and `0x43870E` obtain this singleton through `0x48CF06`/`0x48CF3B` and iterate its map. They read property 3/CardId from the returned records. The host reconciliation path further filters to CardType 2 and EntityId below `0x4D` before creating missing Book-registry entries.
-- The literal `_fb0x00.fbs` is confirmed as a file-name component in the original EXE loader. Calling it definitively FBS01 or asserting every map record is a Fairy definition would exceed the evidence; the map's complete record membership still needs enumeration.
+- `0x48A05A` is a database-connection workflow. Its UI strings include “Connect Database at position”, “Browse for DataBase”, “*.fbs”, and default filename `_fb0x00.fbs`. It can prompt for a database path and validates/opens a selected FBS module. The actual runtime-selected file path is not statically established.
+- The function uses parser/record helpers including `0x499391`, `0x499632`, `0x423942`, `0x48AD9D`, and the tree/map helpers around `0x48AE67`/`0x48AE8A`. `0x48AE67` constructs a small key/value descriptor; it is not itself the tree insertion routine. The exact full parser-to-map data flow remains to be reconstructed.
+- Therefore the literal `_fb0x00.fbs` is confirmed as a default file-dialog filename, not proof that the singleton map contains FBS00 rows. Nor does it prove that the map is identical to FBS01.
+- Both `0x46D282` and `0x43870E` obtain this same singleton through `0x48CF06`/`0x48CF3B` and iterate its map. They read property 3/CardId from returned records. The host reconciliation path further filters to CardType 2 and EntityId below `0x4D` before creating missing rootScreen InventoryCard entries.
 
+**Resource cross-check:** the existing raw FBS audit identifies `_fb0x00.fbs` as a 51-entry column-name index and `_fb0x01.fbs` as the Fairy table with 79 rows. Since `_fb0x00.fbs` is only the default filename shown by the EXE's database-connect dialog, the actual file selected at runtime and the relationship between this singleton map and FBS01 remain open. Keep the EXE connection/parser path and raw FBS inventory as separate evidence until the selected module and parser resolution are established.
 
-**Important resource cross-check:** the existing raw FBS audit identifies `_fb0x00.fbs` as the 51-entry column-name index, while `_fb0x01.fbs` is the Fairy table with 79 rows. Therefore the fact that `0x48A05A` constructs a path containing `_fb0x00.fbs` does **not** prove that the singleton map is simply a map of Fairy rows or that it is identical to FBS01. The loader may use the index to resolve/load further tables; the singleton's complete semantic contents remain unestablished. Keep the original-EXE call path and raw FBS table inventory as separate evidence until the loader's subsequent table-resolution path is reconstructed.
 #### Additional root-screen InventoryCard mutation methods in the host subobject
 
 Further direct-call enumeration of `0x437EC1` found another root-screen producer path, distinct from reconciliation method `0x46D282`:
