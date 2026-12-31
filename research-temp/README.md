@@ -55,7 +55,7 @@ The review covers all 24 non-TOML research inputs in the repository tree: seven 
 | `tables/Таблица эффектов заклинаний.csv` | 12,461 | `6d4c379888f4ffaab14c0b4d32a43fdf11238a2d` | 97 annotated spell-effect entries; only aggregate ranges and provenance caveats retained in [FBS schema reference](../references/fbs-schema.md) and FBS audit | Remove |
 | `tables/Таблица эффектов заклинаний.xlsx` | 15,334 | `37b48982c2bd625a413db15cd94e67bb3902847e` | Workbook counterpart of the annotated spell-effect catalogue above | Remove |
 
-The per-file content categories are based on the CSV headers/sample rows and the existing audit descriptions; paired XLSX files are identified as workbook counterparts, not independent sources of truth. No CSV/XLSX derivative is being reclassified as a safe aggregate. The 211 TOML corpus is explicitly outside this cleanup.
+The per-file content categories are based on the CSV headers/sample rows and the existing audit descriptions. XLSX files are paired by basename with their CSV exports; workbook internals were not independently parsed in this review, and the XLSX files are not treated as independent sources of truth. No CSV/XLSX derivative is being reclassified as a safe aggregate. The 211 TOML corpus is explicitly outside this cleanup.
 
 ## Historical FBS coverage and retained findings
 
