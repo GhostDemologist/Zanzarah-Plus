@@ -3643,18 +3643,24 @@ Raw FBS01 sample `_fb0x01.fbs` содержит 79 FairyRow records; у всех
 - `+0x10`: active-slot state flag;
 - `+0x7C`: active-slot index or -1.
 
-## Reassessment of 0x46D282: the 0x4D threshold is not a Fairy-count limit (2026-12-31)
+## Reassessment of 0x46D282: correct virtual slot target and the 0x4D guard (2026-12-31)
 
-Earlier notes recorded that `0x46D282` enumerates global records, extracts CardId.EntityId and only dispatches values below `0x4D` to virtual slot `+0x54`. The downstream vtable target has now been identified and changes the interpretation.
+An earlier interpretation incorrectly associated `0x46D282` with `0x46CD5B` as the target of virtual slot `+0x54`. Rechecking the actual vtable bytes in `zanthp.1366x768.exe` (SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`) corrects the slot offset:
 
-`0x46D282` belongs to the vtable whose slot `+0x54` is `0x46CD5B`. It passes three arguments `(1, CardType, EntityId)`. `0x46CD5B` reads the CardType argument and has explicit branches only for:
-- CardType 0: updates resource/state slot using resource code `0x384`;
-- CardType 1: updates resource/state slot using resource code `0x386`;
-- CardType 2: falls through without performing either update.
+- The Book constructor installs vtable `0x005A6CF0` for the subobject at `Book+0xB4` (`0x46316B`).
+- DWORD at `0x005A6D44` (`vtable+0x54`) is `0x0046C16C`.
+- DWORD at `0x005A6E14` (`vtable+0x124`) is `0x0046CD5B`.
+- DWORD at `0x005A6E38` (`vtable+0x148`) is `0x0046D282`.
+- `0x46D282` performs its indirect call at `0x46D30D` through `[vtable+0x54]`. For the Book+0xB4 subobject, this resolves to `0x46C16C`, not `0x46CD5B`.
 
-Therefore the `< 0x4D` guard in `0x46D282` is not evidence that the game supports only 77 Fairy EntityIds. The function is a generic CardId/registry synchronization path; its downstream handler ignores Fairy CardType 2. The threshold may constrain the type-0/type-1 resource IDs handled by `0x46CD5B`, but its exact purpose is not established.
+`0x46CD5B` is a separate method at slot `+0x124` in the same vtable. Its branches for CardType 0 and 1 update resource/state slots (resource codes `0x384` and `0x386`); CardType 2 falls through. Those semantics do not describe the call issued by `0x46D282` at `0x46D30D`.
 
-Correction to earlier interpretation: do not use `0x46D282` as evidence for a 77-fairy capacity or as a producer of Fairy UI entries. The confirmed Fairy UI producer remains `0x437EC1`/`0x438B66`, with root screen method `0x421F02` and descriptor rebuild `0x438360` as concrete registration paths.
+`0x46C16C`, the actual Book+0xB4 slot `+0x54` target, takes `(count, CardType, EntityId)`. It creates a typed entry in `[Book+0x0C]+0x7C` through `0x498F81` and `0x437E7C`. For CardType 2 it performs Fairy-specific setup, including secondary wrapper creation/attachment through `0x437F43`/`0x439960` and conditional active-slot object creation through `0x42CF4A`/`0x42FB9D`.
+
+**Corrected interpretation:** in the Book+0xB4 context, `0x46D282` is a genuine path that can add missing Fairy UI entries to the parent root registry used by the Book grid. It enumerates the process-global collection at `0x005FA218`, checks for an existing wrapper, and only dispatches the add/update call when the CardId EntityId WORD is below `0x4D`. The `<0x4D` condition is a local filter on this path; it does not prove a universal Fairy capacity. The collection's semantic membership (all loaded objects, owned roster, or another subset) remains unresolved.
+
+**Evidence boundary:** vtable slot mapping and machine call target are statically confirmed from the specified EXE. The meaning of the singleton collection and the runtime event/object identity at dispatcher `0x48F84B` remain open.
+
 
 ### Correction: FairyRow detail property indices
 
