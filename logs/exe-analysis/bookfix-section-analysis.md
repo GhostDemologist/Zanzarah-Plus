@@ -3515,3 +3515,26 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 Таким образом, normalized dispatch value 15 — подтверждённая ветвь dispatch, но его producer в конкретном linked object не найден. Не приписывать его команде "exit": 0x004784D6 сравнивает строки, а 0x004A5CD3 отдельно меняет state code; прямого data-flow между ними нет.
 
 **Следующий приоритет:** установить точный тип объекта [eventObject+8] (его vtable/constructor, в текущем caller это parent+0x77E8) и все writes к его +0x284. Если code 15 формируется внешним script/event producer, потребуется проследить соответствующий setter/callback chain.
+
+
+## Уточнение typed-record property reads в Book content helper 0x004629CA (2026-12-31)
+
+Разобраны immediate property indexes, используемые helper-ами в трёх mode branches 0x004629CA. Они проходят через typed-record accessors 0x004995DB/0x004995EE и string conversion helpers.
+
+| arg1 mode | Primary string/property accessor | Secondary property accessor |
+|---:|---|---|
+| 0 | 0x00490782 → 0x00490778, property index 2 | 0x00494761, property index 2, возвращает DWORD property value через output pointer |
+| 1 | 0x004947D4 → 0x004947CA, property index 6 | 0x00494680 → 0x00494676, property index 0 |
+| 2 | 0x00492A63 → 0x00492A59, property index 15 | 0x00492980, property index 3 |
+
+В каждой ветви:
+- arg2 преобразуется в строковый/typed-record lookup input;
+- primary accessor извлекает property по mode-specific index и результат преобразуется в string object, передаваемый в Book+0xB4 через 0x00477E84;
+- secondary accessor извлекает ещё одно значение, сохраняемое в Book+0x1A8;
+- итоговая строка формируется и сохраняется в Book+0x1AC; arg3 сохраняется в Book+0x1BC и при значении >1 участвует в decimal formatting.
+
+Это уточняет, что 0x004629CA не просто копирует произвольные три параметра: он выбирает пару typed-record properties в зависимости от mode 0/1/2. Однако индексы являются индексами typed-record property accessors; их доменные имена/семантика не установлены. Не отождествлять property 2/6/15/0/3 с FBS column IDs или конкретными полями fairy record без crosswalk.
+
+**Подтверждено:** mode-to-property-index mapping выше, string conversion path, destinations Book+0xB4/+0x1A8/+0x1AC/+0x1BC.
+
+**Открыто:** typed-record class/type, meaning of properties 2/6/15/0/3, lookup semantics of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
