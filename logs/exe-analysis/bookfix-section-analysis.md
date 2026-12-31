@@ -3335,7 +3335,7 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 **Открыто:** кто и при каких условиях запрашивает state 6; как часто state 6 повторно активируется; в каких ветвях validation заменяет state на 1; runtime sequence не проверена.
 
 
-## Caller state 6: dispatch value 15 → Book activation (2026-12-31)
+## Caller state 6: dispatch value 16 → Book activation (2026-12-31)
 
 Найден конкретный caller, запрашивающий numeric state 6 для nested source object.
 
@@ -3346,7 +3346,7 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 2. Получает dispatch value через 0x0042106C([this+8]).
 3. Проверяет диапазон 0..0x1D.
 4. Выполняет jump table по адресу 0x004A9A2A.
-5. Для dispatch value 15 (table index 15) управление попадает в case 0x004A9976, который вызывает 0x004ADEB1.
+5. Для dispatch value 16 (table index 16) управление попадает в case 0x004A9976, который вызывает 0x004ADEB1.
 
 В 0x004ADEB1:
 - проверяется state/condition object по [this+0x25C] через 0x004064A4;
@@ -3366,7 +3366,7 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 
 ### Статус
 
-**Подтверждено статически:** 0x004A98C2 dispatch value 15 → 0x004ADEB1; при condition=1 функция вызывает state 6; после этого active child pointer Book передаётся в 0x004629CA.
+**Подтверждено статически:** 0x004A98C2 dispatch value 16 → 0x004ADEB1; при condition=1 функция вызывает state 6; после этого active child pointer Book передаётся в 0x004629CA.
 
 **Открыто:** источник dispatch value 15; caller graph 0x004A98C2; смысл condition state; контракт 0x004629CA и его аргументов; связь с пользовательским действием/конкретным экранным сценарием.
 
@@ -3400,7 +3400,7 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 
 Теперь статическая цепочка выглядит так:
 
-dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB1 (при condition [event+0x25C] == 1) → parent state switch 0x0042701F(state 6) → active Book pointer [source+0x38] → 0x004629CA(arg1=[event+0x28], arg2=[event+0x2C], arg3=[event+0x30]).
+dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB1 (при condition [event+0x25C] == 1) → parent state switch 0x0042701F(state 6) → active Book pointer [source+0x38] → 0x004629CA(arg1=[event+0x28], arg2=[event+0x2C], arg3=[event+0x30]).
 
 Это сильное доказательство, что dispatch case 15 не просто выбирает Book child, но сразу вызывает Book content setup method. При этом raw source event и пользовательское имя действия остаются неизвестными.
 
@@ -3475,9 +3475,9 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 - результат проверяется;
 - при дальнейшем проходе эта же локальная строка передаётся в event object vtable +4 (0x004A98C2) из 0x004A3B04.
 
-Это связывает найденный dispatch call site с ветвью обработки command string "exit". Внутри dispatch method 0x004A98C2 значение 0x0042106C([eventObject+8]) используется как индекс jump table; при normalized value 15 выбирается handler 0x004ADEB1, который при condition=1 запрашивает Book state 6 и затем вызывает 0x004629CA.
+Это связывает найденный dispatch call site с ветвью обработки command string "exit". Внутри dispatch method 0x004A98C2 значение 0x0042106C([eventObject+8]) используется как индекс jump table; при normalized value 16 выбирается handler 0x004ADEB1, который при condition=1 запрашивает Book state 6 и затем вызывает 0x004629CA.
 
-**Граница доказательства:** подтверждён caller path, в котором строится literal "exit" и вызывается event dispatcher. Вероятно, handler 0x004ADEB1 обслуживает именно этот command path, однако отдельная проверка mapping "exit" → normalized value 15 не завершена: 0x0042106C читает связанный object по [eventObject+8], а не непосредственно локальный string argument. Поэтому не утверждать безоговорочно, что numeric dispatch value 15 является кодом команды exit.
+**Граница доказательства:** подтверждён caller path, в котором строится literal "exit" и вызывается event dispatcher. Вероятно, handler 0x004ADEB1 обслуживает именно этот command path, однако отдельная проверка mapping "exit" → normalized value 15 не завершена: 0x0042106C читает связанный object по [eventObject+8], а не непосредственно локальный string argument. Поэтому не утверждать безоговорочно, что numeric dispatch value 16 является кодом команды exit.
 
 Рядом в .data находятся другие command-like strings (например, enterWizform, setCamera, label, waitForUser, choice, say, NOP), но их mapping к event IDs/handlers не исследован в рамках BookFix. Это подтверждает, что рассматриваемый код расположен в command-processing context, но не устанавливает полную грамматику/семантику языка.
 
@@ -3493,7 +3493,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 - 0x004A98C2 вызывает 0x0042106C с ECX=[eventObject+8]; следовательно, normalized dispatch value берётся из поля +0x284 отдельного linked object, а не вычисляется непосредственно из сравнения с "exit".
 - Setter 0x00421073 записывает DWORD в [object+0x284]; его callers существуют в нескольких ветвях родительской подсистемы, но producer именно значения 15 для объекта [eventObject+8] пока не установлен.
 
-Позднейшая проверка control flow уточнила это предположение: ветвь, распознающая literal "exit" (0x004A2EFD–0x004A2F38), при наличии event object непосредственно вызывает 0x004A5CD3 с аргументом 4 и затем выходит на epilogue 0x004A3D11. Она не проходит через отдельный call site 0x004A3B04, который вызывает event object virtual +4. Следовательно, связь "exit" → dispatch value 15 не только не доказана, но противоречит прямому setter call в этой ветви: здесь устанавливается code 4. Dispatch code 15 по-прежнему является отдельной подтверждённой ветвью 0x004A98C2 → 0x004ADEB1; его producer ещё требует установления.
+Позднейшая проверка control flow уточнила это предположение: ветвь, распознающая literal "exit" (0x004A2EFD–0x004A2F38), при наличии event object непосредственно вызывает 0x004A5CD3 с аргументом 4 и затем выходит на epilogue 0x004A3D11. Она не проходит через отдельный call site 0x004A3B04, который вызывает event object virtual +4. Следовательно, связь "exit" → dispatch value 16 не только не доказана, но противоречит прямому setter call в этой ветви: здесь устанавливается code 4. Dispatch code 15 по-прежнему является отдельной подтверждённой ветвью 0x004A98C2 → 0x004ADEB1; его producer ещё требует установления.
 
 
 ## Dispatch state field +0x284: setter and producer xref audit (2026-12-31)
@@ -3512,7 +3512,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 - некоторые callers передают register/stack-derived values, поэтому это не доказывает невозможность установки 15;
 - прямые call sites 0x00421073 также включают setters на других objects (например, owner+0x7320), поэтому их нельзя автоматически считать writers linked state object [eventObject+8].
 
-Таким образом, normalized dispatch value 15 — подтверждённая ветвь dispatch, но его producer в конкретном linked object не найден. Не приписывать его команде "exit": 0x004784D6 сравнивает строки, а 0x004A5CD3 отдельно меняет state code; прямого data-flow между ними нет.
+Таким образом, normalized dispatch value 16 — подтверждённая ветвь dispatch, но его producer в конкретном linked object не найден. Не приписывать его команде "exit": 0x004784D6 сравнивает строки, а 0x004A5CD3 отдельно меняет state code; прямого data-flow между ними нет.
 
 **Следующий приоритет:** исследовать реальный linked object [eventObject+8] = parent+0x7320 (vtable 0x005A5DC0), его setter callsites и динамические значения. Поле +0x284 инициализируется в constructor 0x0041E99D и меняется через 0x00421073/0x004A5CD3.
 
@@ -3638,7 +3638,7 @@ Outer destructor вызывает 0x0041ED58 с ECX=parent+0x7320 (call site 0x0
 - 0x004A5CD3 — state-change wrapper: сравнивает текущее значение через 0x0042106C, при отличии вызывает 0x00421073, затем обновляет state subobject [eventObject+0x25C] через 0x004B44C9.
 - 0x004A98C2 вызывает 0x0042106C с ECX=[eventObject+8], то есть читает [parent+0x7320+0x284], затем использует это значение как jump-table index.
 
-У 0x004A5CD3 найдены многочисленные callers с literal values (0, 1, 4, 6, 7, 10, 14, 16, 17, 21, 24, 27, 28, 31, 33, 36–46 и др.) и callers, передающих register values. Среди непосредственных literal arguments value 15 decimal (0x0F) в просмотренном call-site set не найдено. Immediate 0x15 на call site 0x004AEC7B означает 21 decimal, а не 15.
+У 0x004A5CD3 найдены многочисленные callers с literal values (0, 1, 4, 6, 7, 10, 14, 16, 17, 21, 24, 27, 28, 31, 33, 36–46 и др.) и callers, передающих register values. Среди непосредственных literal arguments value 16 decimal (0x10) в просмотренном call-site set не найдено. Immediate 0x15 на call site 0x004AEC7B означает 21 decimal, а не 15.
 
 Дополнительно найден parser branch для ASCII command "load":
 - string "load" at VA 0x005CC53C сравнивается в функции 0x004A2CCB;
@@ -3664,8 +3664,48 @@ SHA-256:
 
 Во всех шести диапазонах различий не найдено. Это подтверждает, что описанная parser/dispatch логика является общей частью baseline и BookFix образа; она не создана BookFix patch.
 
-**Подтверждено статически:** identity [eventObject+8] = parent+0x7320; vtable/constructor/destructor linked owner; +0x284 initialization/getter/setter; literal exit → code 4; load branch sets dynamic ESI value; Book activation case 15 остаётся без установленного конкретного producer.
+**Подтверждено статически:** identity [eventObject+8] = parent+0x7320; vtable/constructor/destructor linked owner; +0x284 initialization/getter/setter; literal exit → code 4; load branch sets dynamic ESI value; Book activation case 16 требует установления producer.
 
-**Не установлено:** точная семантика ESI в load branch; какой конкретный input даёт ESI=15; source of eventObject payload +0x28/+0x2C/+0x30; все dynamic writers to +0x284; actual runtime ordering and conditions.
+**Не установлено:** точная семантика ESI в load branch; какой конкретный input даёт ESI=16; source of eventObject payload +0x28/+0x2C/+0x30; все dynamic writers to +0x284; actual runtime ordering and conditions.
 
 **Следующий приоритет:** проследить parser command "load" и другие register-value setters до источника ESI, проверить все command handlers 0x004A2CCB и caller of event dispatcher 0x004A3B04; затем искать записи +0x284 по другим event/state paths, не ограничиваясь 0x004A5CD3.
+
+
+## Исправление jump-table index: Book handler = dispatch code 16, не 15 (2026-12-31)
+
+Предыдущая ручная нумерация case blocks в 0x004A98C2 была ошибочной. Проверена сама таблица DWORD по VA 0x004A9A2A непосредственно в PE-файле, 30 entries (index 0..29). Результат:
+- entry 15 (VA 0x004A9A66) = target 0x004A990D; этот block вызывает 0x004AADC9;
+- entry 16 (VA 0x004A9A6A) = target 0x004A9976; этот block вызывает 0x004ADEB1.
+
+Таким образом, Book activation handler 0x004ADEB1 выбирается при DWORD [parent+0x7320+0x284] == **16 decimal (0x10)**. Значение 15 ведёт к другому handler 0x004AADC9. Все прежние утверждения о dispatch value 15 для Book activation заменяются этим уточнением.
+
+### Прямой setter code 16 и payload copy
+
+Внутри функции 0x004AE523 найден case, который устанавливает event state code 16:
+- на входе ESI = [EBP+8] (input record), EBX = this/event object;
+- EAX = DWORD [ESI] — input type/tag;
+- в ветви около 0x004AEA04 сравнение type/tag приводит к case 17 (decimal): от базового compare 0x0F выполняются два DEC, затем переход к 0x004AEA04;
+- case 17 вызывает 0x004A5CD3(this, 16);
+- сразу после setter копирует:
+  - DWORD [input+0x08] → [eventObject+0x28];
+  - DWORD [input+0x04] → [eventObject+0x2C];
+  - DWORD [input+0x0C] → [eventObject+0x30].
+
+Это в точности три поля, которые Book handler 0x004ADEB1 передаёт в 0x004629CA. Поэтому установлен **конкретный code-16 writer path внутри 0x004AE523** и точный layout payload copy. Однако прямой static call/jump xref на entry 0x004AE523 в дизассемблированном image не найден; его reachability/caller (возможный indirect callback, registration или dead/unreferenced code) пока не установлены. Не считать runtime-достижимость case 17 доказанной, пока не найден caller или динамическое наблюдение.
+
+### Исправление прежней трактовки call site 0x004A3B04
+
+Vtable event object 0x005A7888:
+- slot +0 = 0x004A982B (destructor wrapper);
+- slot +4 = 0x00413587 (stub, возвращает AL=0);
+- slot +8 = 0x004A98C2 (state-code dispatcher).
+
+Следовательно, call site 0x004A3B10 с CALL [EAX+4] вызывает 0x00413587, а не 0x004A98C2. Это false-return stub и не является вызовом Book dispatch method. Предыдущая запись, называвшая 0x004A3B04 invocation site dispatcher 0x004A98C2, ошибочна и отменяется.
+
+Также ветвь "exit" в parser 0x004A2CCB устанавливает code 4 и завершает выполнение этой ветви; она не проходит через 0x004A3B04 и не объясняет Book dispatch code 16.
+
+**Подтверждено статически:** code 16 → 0x004ADEB1; code 15 → 0x004AADC9; input tag 17 branch in 0x004AE523 sets code16 and copies exact Book payload fields; event vtable slot +8 is dispatcher and slot +4 is false-return stub.
+
+**Не установлено:** кто вызывает 0x004AE523; actual reachability of input tag 17 branch; origin/type of input record and values at +4/+8/+0C; whether 0x004A98C2 is invoked in all observed state-16 transitions or only some event contexts.
+
+**Следующий приоритет:** recover caller/registration path for 0x004AE523 and input record type 17; then trace event object virtual slot +8 invocation path. Compare candidate source record fields with Book mode/property data to determine whether arg1/arg2/arg3 map to mode, record key, and count/descriptor.
