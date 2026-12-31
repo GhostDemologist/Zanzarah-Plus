@@ -3466,3 +3466,19 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 **Подтверждено:** event dispatch object +0x7860 вызывается через vtable +4 из 0x004A3B04; передаваемый argument — локальный record/string-like object, построенный с использованием source 0x005C5B00; Book handler использует separate internal payload fields.
 
 **Открыто:** значение source string 0x005C5B00 и семантика локального record; кто записывает eventObject+0x28/+0x2C/+0x30; как event dispatch value 15 связан с этим payload; почему Book handler игнорирует непосредственный argument.
+
+
+## Уточнение command path: caller dispatch case 15 формирует literal "exit" (2026-12-31)
+
+Проверено содержимое source VA 0x005C5B00: ASCII string = "exit". В ветви около 0x004A2F05:
+- строка 0x005C5B00 передаётся в 0x004784D6 вместе с локальным string object [EBP-0x20];
+- результат проверяется;
+- при дальнейшем проходе эта же локальная строка передаётся в event object vtable +4 (0x004A98C2) из 0x004A3B04.
+
+Это связывает найденный dispatch call site с ветвью обработки command string "exit". Внутри dispatch method 0x004A98C2 значение 0x0042106C([eventObject+8]) используется как индекс jump table; при normalized value 15 выбирается handler 0x004ADEB1, который при condition=1 запрашивает Book state 6 и затем вызывает 0x004629CA.
+
+**Граница доказательства:** подтверждён caller path, в котором строится literal "exit" и вызывается event dispatcher. Вероятно, handler 0x004ADEB1 обслуживает именно этот command path, однако отдельная проверка mapping "exit" → normalized value 15 не завершена: 0x0042106C читает связанный object по [eventObject+8], а не непосредственно локальный string argument. Поэтому не утверждать безоговорочно, что numeric dispatch value 15 является кодом команды exit.
+
+Рядом в .data находятся другие command-like strings (например, enterWizform, setCamera, label, waitForUser, choice, say, NOP), но их mapping к event IDs/handlers не исследован в рамках BookFix. Это подтверждает, что рассматриваемый код расположен в command-processing context, но не устанавливает полную грамматику/семантику языка.
+
+**Следующий приоритет:** разобрать 0x004784D6 и 0x0042106C, чтобы установить, как literal command string связывается с normalized dispatch value; затем определить, почему обработчик exit-path активирует Book child state 6 и какие параметры попадают в Book+0x1A8/+0x1AC.
