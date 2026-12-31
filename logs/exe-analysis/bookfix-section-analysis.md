@@ -3911,3 +3911,27 @@ These cross-references establish that the resource-release and heap-release help
 - Not established: whether resource manager shutdown globally releases all remaining handles, whether another indirect/vtable path owns the arrows, or whether the wrappers intentionally persist for process lifetime.
 
 Runtime instrumentation or a complete manager shutdown call graph would be required to distinguish intentional process-lifetime caching from a leak. This is not a blocker for understanding normal Book navigation, but it remains a DLL-port lifecycle requirement.
+
+## Book mouse-click dispatch and coordinate ownership (2026-12-31)
+
+Проверен активный путь из `0x470460` и BookFix hook `0x682800` в локальном disassembly analysed executable.
+
+### Dispatch sequence
+
+`0x470460` is the Book object's vtable slot 0 callback. It first updates the details child through `0x487C1E`, updates the base UI component at `Book+0xB4` through `0x477D23`, then calls `0x4070F1` on `[Book+0x08]` to test whether a mouse/input action is pending. If no action is pending, it returns. If pending, it dispatches based on Book child tag/state and reaches BookFix hook `0x682800` for the relevant Book event branch.
+
+`0x682800` uses the mouse coordinates already stored at `[Book+0x5C]` and `[Book+0x60]`. It subtracts integer parts of Book screen position `[Book+0x184]` / `[Book+0x188]` and tests the arrow band. If the pointer is outside the arrow hitboxes, it calls original `0x47037D` to perform the Fairy grid hit-test. Thus page-arrow and Fairy-cell selection share the same Book event dispatch but have separate hit-test branches.
+
+### Coordinate spaces and dimensions
+
+- `[Book+0x5C]`, `[Book+0x60]`: integer pointer coordinates read by both the BookFix arrow handler and original grid hit-test.
+- `[Book+0x184]`, `[Book+0x188]`: float Book origin in screen coordinates.
+- Arrow handler converts to local coordinates by subtracting truncated Book origin.
+- Arrow click band: local X `[0,405)`, local Y `[405,450)`; left region X `[0,45)`, right region X `[360,405)`.
+- Original Fairy grid hit-test first checks the Book rectangle, then maps local coordinates to row/column using 45-pixel cell spacing; BookFix changes the global-index/page mapping but leaves the coordinate-to-cell geometry intact.
+
+### Boundary of current proof
+
+Confirmed: Book event handler consumes the stored pointer coordinates and the BookFix hook branches between page arrows and original Fairy grid selection. The immediate producer that writes `[Book+0x5C]/[Book+0x60]` is still not identified in this pass; the fields are likely part of the shared UI input state, but their upstream setter/copy path needs separate tracing. Do not describe them as direct DirectInput coordinates without that trace.
+
+Also confirmed: parent screen state machine `0x427B1B` is a separate keyboard/navigation state path. Its DirectInput code lookups and F1 handler should not be conflated with the mouse-click path through `0x470460`/`0x682800`.
