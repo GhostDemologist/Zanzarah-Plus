@@ -5082,3 +5082,17 @@ The previously open virtual call in `0x46D282` is now resolved through the Book 
 
 **Interpretation:** this is a Book-specific global-object reconciliation path that can populate the exact parent root registry used by the Book grid. It processes objects exposed by a global singleton collection and requests missing entries only when EntityId is below `0x4D` (77). On the known FBS01 sample, `< 0x4D` includes EntityId `0–76` and excludes special IDs `140` and `141`; this is consistent with a scan of the standard Fairy ID range, but does not prove that the collection contains every FBS01 row or that the game has a universal 77-Fairy limit. The global collection may represent all loaded database objects, owned objects, or another subset; its membership and relation to the complete owned roster remain unproven.
 
+
+## Global singleton population path: database connection (2026-12-31)
+
+Follow-up on the still-open membership of the generic singleton map at `0x005FA218`, using the same base EXE `zanthp.1366x768.exe` (SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`).
+
+- `0x489F22` constructs the singleton object, installs vtable `0x005A75E0`, and initializes its internal tree/map at `singleton+0x04` through `0x48B4B7`. The tree uses the shared sentinel at `0x005F8390`.
+- `0x489FFF` is the lazy accessor for global pointer `[0x005FA218]`: if null, it allocates `0x2C` bytes, calls `0x489F22`, and stores the result.
+- Startup path `0x402F9F` calls `0x489FFF`, then immediately calls `0x48A05A` with the same four stack arguments. The strings used by `0x48A05A` include `Connect Database at position:` (`0x005CB144`) and `Database already connected.` (`0x005CB128`); the path also reads `..\Data` (`0x005C6900`) and `game.cfg` (`0x005C68E8`).
+- Inside `0x48A05A`, four call sites (`0x48AB28`, `0x48AB68`, `0x48ABAC`, `0x48ABE7`) invoke `0x48AE67` on the tree at `singleton+0x04`. Before each call, `0x423942` is used with that tree to obtain a tree-position/iterator result, and a record pointer/object is passed as the value input. This establishes that the database-connect routine inserts parsed record wrappers into the singleton tree; it does not identify the complete semantic type or membership of every inserted record.
+- `0x48AE67` is a tree insertion/update helper; its implementation compares the candidate key/position, allocates/links a tree node, and updates tree links/count. The singleton's iterator helpers `0x48CF06`/`0x48CF3B` later enumerate the values from this same tree.
+- The iterator helpers have call sites outside Book (including startup/database and other game systems), so `0x005FA218` is a shared process-wide object/record registry, not a Fairy-only database. The Book-specific scan at `0x46D282` filters this shared set by CardType/property 3 and existing parent-screen wrapper.
+
+**Interpretation and remaining boundary:** the generic registry is populated through a database-connect path, but the precise schema of the inserted wrapper values and whether the map includes all database rows, only selected/loaded rows, or a mixed set are still open. No conclusion that it equals the owned Fairy roster is justified. The next useful static target is the record construction at `0x499391`/`0x499632` and its data source within `0x48A05A`; runtime inspection would be needed to confirm actual map contents.
+
