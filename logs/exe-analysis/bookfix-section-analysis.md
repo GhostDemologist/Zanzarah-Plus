@@ -5916,3 +5916,13 @@ A directly called UI-state method reads contextWrapper+0x7C through the typed co
 - Presence of this descriptor-key-10 entry controls allocation and setup of a local UI object in the branch. This is a Book-registry consumer, not a read of rootScreen+0x7C.
 
 **Open point:** the semantic identity of descriptor key 10 and the UI action gated by its presence are unknown. Do not equate this with a Fairy EntityId or with a quantity threshold.
+## `0x4689B7` owner/lifecycle confirmation (2026-12-31)
+
+The active-slot-to-Book-registry path is tied more firmly to the host component class.
+
+- Constructor `0x462F61` passes context wrapper to base `0x4430FF`, which stores it at host+0x0C. The same constructor explicitly initializes host+0xB08 and host+0xB0C to zero at `0x4630A1`/`0x4630A6`.
+- State handler `0x4689B7` uses the same +0x0C, +0xB08 and +0xB0C fields. This confirms it belongs to the host component class constructed by `0x462F61`, rather than merely an unrelated object with a similar layout.
+- The handler reads the active-slot manager pointer at host+0xB08 in state case 3 and clears it at `0x468D28` when transitioning to state 4.
+- No setter for host+0xB08 has yet been identified in the traced code. The function also has no direct call xref; its invocation route remains unresolved.
+
+**Open lifecycle gap:** identify the code that populates host+0xB08 and the event/virtual dispatch that invokes `0x4689B7`. Until then, the active-slot-to-Book registry path is statically reconstructed but its normal runtime trigger is not.
