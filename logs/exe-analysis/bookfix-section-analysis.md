@@ -3638,3 +3638,35 @@ Correction to earlier interpretation: do not use `0x46D282` as evidence for a 77
 ### Correction: FairyRow detail property indices
 
 Повторная сверка оригинальных accessors с pinned `zzio/db/FairyRow.cs` выявила ошибку в прежней таблице: property 15/16 были ошибочно названы Level8/Level9, а property 22/23 — переставлены. Верная раскладка приведена выше: Level0–Level9 находятся в indices 5–14; index 15 — Info; 16 — MHP; 22 — Sphere; 23 — Glow. Ошибка была вызвана смешением функций `0x492A59` (getter property 15) и `0x4929FF` (декодер packed LevelData). Старые строки, утверждающие 15=Level8 и 16=Level9, считаются superseded.
+
+## Fairy UI entry level-data initialization (2026-12-31)
+
+### LevelData decoder use in Fairy UI constructor
+
+`0x438B66` initializes the 0xD4-byte Fairy UI entry and calls `0x4396F1` with EBX=0. Thus the entry's initial level argument is zero.
+
+`0x4396F1`:
+- stores the supplied level argument in `[entry+0x3C]` and updates an internal counter/state;
+- calls `0x4929D7` on the FairyRow record at `[entry+0x14]` to find the LevelData row (indices 0–9) whose decoded StartLevel equals the supplied level;
+- if found, calls `0x4929FF` with subfield selectors 1, 2, 3 and 4 to extract SpellSlot, Class0, Class1 and Class2 from the selected packed LevelData DWORD;
+- passes the decoded values to `0x44B5A8` to populate three class/slot UI components in the entry's `+0x80` component group;
+- updates the entry through `0x439A3D`, `0x439C91`, `0x439D61`, `0x439E30` and `0x4395F7`.
+
+`0x4929D7` searches the ten LevelData cells at FairyRow property indices 5–14. `0x4929FF` decodes a selected packed DWORD as:
+- selector 0: StartLevel = raw >> 16;
+- selector 1: SpellSlot = (raw >> 12) & 3;
+- selector 2: Class0 = (raw >> 8) & 0xF;
+- selector 3: Class1 = (raw >> 4) & 0xF;
+- selector 4: Class2 = raw & 0xF.
+
+This is a direct original-EXE implementation match for the packed `FairyLevelData` interpretation documented in pinned zzio `FairyRow.cs`; it is not merely an inference from field names.
+
+### FairyRow UID field in runtime wrapper
+
+During `0x438B66` construction, after `0x439003` resolves the Fairy record by CardId, the constructor reads DWORD `[record+0x14]` and stores it in `[FairyEntry+0x08]`. Later descriptor update `0x439B98` treats `[FairyEntry+0x08]` as a global-map lookup key through `0x428379` and resolves the record pointer into `[FairyEntry+0x14]`.
+
+This strengthens the interpretation that `[FairyEntry+0x08]` is the record's UID-style global key. Raw FBS01 FairyRow UIDs all have low nibble 0, consistent with the module selector extracted by `0x489FF5`. The exact runtime equality between `[record+0x14]` and the raw on-disk row UID is not directly observed in this static pass, so that last byte-for-byte equivalence remains a high-confidence hypothesis.
+
+### Implication
+
+The 0xD4-byte Fairy UI entry is not just a CardId lookup wrapper. It stores a resolved FairyRow pointer, a UID-style global key, a selected level index, decoded level/class/slot presentation data, active-slot state and additional child UI components. This explains why the Book's registry entries have a substantially richer lifecycle than a simple array of Fairy IDs.
