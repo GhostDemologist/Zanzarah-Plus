@@ -14,7 +14,6 @@
 | `zanthp.1366x768_help_tables.exe` | 2 437 120 | `4213429ce71cb8ecd66e57b07cae76448b7865d98bfa36a417fd6339afbc0919` |
 | `zanthp.1366x768_book_fix.exe` | 2 441 216 | `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c` |
 | `zanthp.1366x768_itemfx_enemyxp_prototype.exe` | 2 441 216 | `c94dce9b16a87c7149a79f1c0ccda8effbdad77f328319fe5909d3b8e9992e7d` |
-| `zanthp.1366x768_itemfx_candidate.exe` (исторический resolution candidate) | 2 437 120 | `c7e7581772f2e42964ca3f10c686b8861077ad63f23d1766c0d58d06ea3083a5` |
 
 Все четыре рабочих 1366x768-образца имеют общую базу. `clear`, `help_tables` и `book_fix` не являются последовательными накопительными версиями друг друга: каждый сравнивался отдельно с `1366x768.exe`.
 
