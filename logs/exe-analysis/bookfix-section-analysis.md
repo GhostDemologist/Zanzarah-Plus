@@ -3948,8 +3948,8 @@ zzio CardId decodes CardType from bits 8..15, while EXE wrapper 0x0048CF06 extra
 
 Further analysis of the Book render path 0x00462E3C and helper 0x0044794D:
 - 0x004629CA stores the numeric/packed property in DWORD [Book+0x1A8].
-- 0x00462E3C reads BYTE [Book+0x1A9] and passes it to 0x0044794D with ECX = Book owner pointer [Book+0x04].
-- 0x0044794D dispatches by that byte: type 0 → owner+0x1160; type 1 → owner+0x11C0; type 2 → owner+0x1100; other values → NULL.
+- 0x00462E3C reads BYTE [Book+0x1A9] and passes it to 0x0044794D with ECX = render/resource context pointer [Book+0x04] (this is [outerOwner+0x08], not the outer owner pointer stored at Book+0x0C).
+- 0x0044794D dispatches by that byte: type 0 → renderContext+0x1160; type 1 → renderContext+0x11C0; type 2 → renderContext+0x1100; other values → NULL.
 - 0x00462E3C then reads WORD [Book+0x1AA] as an index, obtains a 20-byte-stride entry from the selected type-specific collection, and passes the selected entry context to 0x0055D5B1.
 - 0x0055D5B1 validates that the index is within `(end-begin)/0x14`, reads the entry handle at record+0x10, computes positioned coordinates using context floats +0x3C/+0x40, and calls 0x004EA800 to submit the handle for rendering. This is a type-specific graphic/icon lookup and draw path, not merely a generic text value read.
 
@@ -3957,7 +3957,7 @@ This provides strong EXE-side corroboration for the FBS/zzio crosswalk: the pack
 
 **Confirmed in original EXE:** packed DWORD field offsets; type byte and word index reads; numeric switch and owner collection offsets; 20-byte record stride; bounds check; record+0x10 handle passed to render manager.
 **Strong cross-reference:** CardId raw layout and Item/Spell/Fairy interpretation match zzio `CardId.cs` and row schemas.
-**Open:** low byte [Book+0x1A8] meaning; exact record type/fields in collections at owner+0x1100/+0x1160/+0x11C0; whether type0/1/2 semantic names match zzio; actual runtime CardId values and collection population.
+**Open:** low byte [Book+0x1A8] meaning; exact record type/fields in collections at renderContext+0x1100/+0x1160/+0x11C0; whether type0/1/2 semantic names match zzio; actual runtime CardId values and collection population.
 
 
 ## Independent EXE cross-check: type-tagged row selector and card-icon widget (2026-12-31)
@@ -3968,10 +3968,10 @@ Found another original-EXE consumer that independently corroborates the Item/Spe
 - tag 2 → 0x00492980 (property index 3).
 The returned DWORD is stored at object+0x0C. These are exactly the CardId positions in ItemRow, SpellRow and FairyRow respectively.
 
-The associated render method 0x00481CC7 reads type byte [object+0x0D] and entity index WORD [object+0x0E]. It selects the same three owner collections as the Book renderer:
-- type 0 → owner+0x1160;
-- type 1 → owner+0x11C0;
-- type 2 → owner+0x1100.
+The associated render method 0x00481CC7 reads type byte [object+0x0D] and entity index WORD [object+0x0E]. It selects the same three render-context icon collections as the Book renderer:
+- type 0 → renderContext+0x1160;
+- type 1 → renderContext+0x11C0;
+- type 2 → renderContext+0x1100.
 It then indexes the selected 20-byte records and calls 0x0055D5B1 to submit the graphic handle for rendering. Callers include 0x004729F3→0x00472A07 and other UI update paths around 0x00472DD8/0x00472E15 and 0x00473319. This shows the tag/type and CardId lookup are shared game-wide UI machinery, not a BookFix-only convention.
 
 Combined evidence now supports the following chain:
@@ -3998,3 +3998,15 @@ Revisited the parser branch around 0x004A3770 and helper 0x004A40D5:
 Therefore ESI is a token/delimiter offset, not a decimal integer parsed from the load argument. For a conventional four-character `load` token followed immediately by a delimiter, the expected offset would be 4; however, no runtime input sample has been observed, so do not claim a concrete value for all syntaxes. This branch is not evidence that `load` sets Book dispatch code 16. The Book handler still requires code 16; its actual reachable producer remains unresolved.
 
 The literal `exit` branch independently sets state code 4 through 0x004A5CD3. No direct flow from `exit` or `load` to Book dispatch code 16 has been proven.
+
+
+## Book base-context pointer split: Book+0x04 is render context, Book+0x0C is outer owner (2026-12-31)
+
+Corrected a potentially misleading label in the CardId renderer notes. The Book base initializer 0x004430FF receives the outer owner pointer and writes three distinct fields:
+- [Book+0x04] = [outerOwner+0x08]. This is a separate render/resource context pointer; 0x00462E3C passes it as ECX to 0x0044794D, whose returned type-specific collections are at renderContext+0x1160/+0x11C0/+0x1100.
+- [Book+0x08] = *([outerOwner+0x08]) + 0x2780 (derived context/subobject pointer; exact semantic type not established).
+- [Book+0x0C] = outerOwner pointer itself.
+
+This is consistent with the separate Book update path: 0x0047078B follows Book+0x0C to the outer owner and reads its root collection at outerOwner+0x7C. Therefore Book has at least two distinct external context references: render/resource context at +0x04 and outer UI owner at +0x0C. Do not call Book+0x04 the owner pointer or describe the icon collections as members of the outer owner object.
+
+**Evidence:** 0x004430FF instructions 0x0044310A–0x00443129; Book render 0x00462E3C–0x00462E4A; selector 0x0044794D–0x00447976; Book update 0x0047078B.
