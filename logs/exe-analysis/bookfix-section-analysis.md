@@ -3061,3 +3061,20 @@ Accessors:
 ### Bone fields
 
 AttachWingsToBone, HeadBoneID и EffectBoneID хранятся в ActorEx manager +0x04/+0x08/+0x0C. 0x560BFE строит animation pools, но не читает эти три поля. Их downstream consumer пока не найден; вероятно, они используются при сборке/анимации actor assembly в renderer path после регистрации wrappers.
+
+
+## Actor attachment/effect helper path and unresolved bone-field consumer
+
+Дополнительно разобраны 0x429251, 0x42928F, 0x5550F8 и 0x422534.
+
+- 0x5550F8 получает numeric ID, вызывает 0x422534 и затем ищет соответствующий resource object в parent scene collection [scene+0x3B0].
+- 0x422534 формирует имя по template `e%04i.ed` (VA 0x5C8144), добавляя category offset (вызов 0x5550F8 передаёт category 4).
+- 0x429251 использует переданный ID для получения такого resource object, сохраняет его в [actor+0xA54] и вызывает его virtual slot +0x1C с дополнительным параметром.
+- 0x42928F выбирает фиксированные IDs 0x1B/0x1C в зависимости от attachment mode и использует тот же lookup path.
+- 0x55ECF5 применяет к attachment object transform vector и обновляет дочерние элементы через virtual slot +0x10.
+
+Это подтверждает существование отдельного actor attachment/effect subsystem, работающего с numeric eNNNN.ed resources и transform updates.
+
+Однако прямой dataflow от ActorEx descriptor fields AttachWingsToBone/HeadBoneID/EffectBoneID (+0x04/+0x08/+0x0C) к аргументам 0x429251/0x42928F пока не найден. В частности, Book detail update 0x487EDC напрямую эти helpers не вызывает; возможно, они задействованы в общем actor renderer или в другом consumer-е ActorEx descriptor.
+
+Не следует пока трактовать AttachWingsToBone как имя файла eNNNN.ed или утверждать, что HeadBoneID/EffectBoneID равны фиксированным 0x1B/0x1C. Это остаётся открытой связью.
