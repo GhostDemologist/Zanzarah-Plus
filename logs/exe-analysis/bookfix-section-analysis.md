@@ -4221,3 +4221,31 @@ These functions are the two branches selected by `0x5637DA` based on comparison 
 ### Porting relevance
 
 BookFix's sprite wrapper construction reaches a resource-type registry and a manager-owned auxiliary object. A DLL port must preserve the engine's registered resource handler path; bypassing it with a standalone bitmap load would not reproduce the observed ownership/manager integration.
+
+### Follow-up: manager callback +0x58 is the type-specific object factory
+
+Разобран `0x4EA2C0`, вызываемый из `0x4FC560`/`0x4FC4D0`.
+
+`0x4EA2C0`:
+1. Reads the per-type auxiliary block at `[manager + [0x605ED0] + 0x60]`.
+2. Calls manager callback field `[manager+0x140]` with that block to allocate/obtain a type-specific object.
+3. Initializes the returned object with the supplied resource-record fields (including offsets `+0x0C`, `+0x10`, `+0x14`, `+0x1C`, `+0x1E`, `+0x21`, `+0x22`).
+4. Calls manager callback field `[manager+0x58]` with the initialized object and caller-provided metadata.
+5. If that callback fails, invokes `[manager+0x144]` with the per-type auxiliary block and the newly allocated object; on success, registers the object in observer/context list `0x5D0660` through `0x4F83D0`.
+
+This makes `[manager+0x58]` a creation/registration callback for a resource object, while `[manager+0x5C]` is the corresponding release-side callback used by `0x4EA380`. The exact external backend implementation behind these fields is still unresolved.
+
+`0x4FC328` calls `[manager+0x64]` with the new object, resource record and flags; when successful, it sets bit 0 of object byte `+0x22` if record flags DWORD `[record+0]` has bit 1. This is a subsequent registration/activation step distinct from the factory callback at `+0x58`.
+
+### Updated manager callback semantics (partial)
+
+| Manager field | Observed role |
+|---:|---|
+| `+0x58` | resource object factory/registration callback (`0x4EA2C0`) |
+| `+0x5C` | resource object release/detach callback (`0x4EA380`) |
+| `+0x64` | post-construction registration/activation callback (`0x4FC328`) |
+| `+0x8C` | resource update/coordinate submission callback (`0x4EA800`) |
+| `+0x140` | engine allocation/provider callback |
+| `+0x144` | engine deallocation/provider callback |
+
+These are behavioral labels based on call arguments and side effects, not original symbol names. The manager object layout and initialization of `+0x58/+0x5C/+0x64/+0x8C` remain incomplete.
