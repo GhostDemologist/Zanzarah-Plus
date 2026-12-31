@@ -2735,9 +2735,9 @@ zzio здесь подтверждает архитектурную аналог
 Неидеальное совпадение: `Name` и `Unknown` не входят в этот локальный cluster, а порядок строк сам по себе не доказывает порядок runtime properties. Поэтому статус остаётся «сильная гипотеза», не подтверждённый бинарный факт.
 
 
-### Ограничение: zzio CardId — 32-bit UID, оригинальный Book читает WORD
+### CardId packing: original Book reads the EntityId halfword
 
-В zzio `FairyRow.cs` CardId создаётся как `new UID((uint)cells[3].AsInt32())`. В `zzio/primitives/UID.cs` UID хранится как 32-bit raw value, а `EntityId` вычисляется сдвигом raw на 4 бита; `Module` — raw modulo 16.
+В pinned zzio `zzio/db/FairyRow.cs` CardId создаётся как `new CardId(row.cells[3].Integer)`. Это отдельный тип `zzio/primitives/CardId.cs`, не UID: `Type = (raw >> 8) & 0xFF`, `EntityId = raw >> 16`, `UnknownValidation = raw & 0xFF`. `zzio/primitives/UID.cs` задаёт отдельный формат UID/foreign-key значений.
 
 Оригинальный accessor 0x492980 получает property index 3, читает DWORD [cellValue], записывает его в переданный out-параметр и возвращает адрес этого out-параметра. Book draw path читает WORD [outValue+0x02], то есть старшие 16 бит сохранённого 32-bit значения. Для CardId это ровно CardId.EntityId по раскладке zzio CardId.cs.
 
@@ -3258,7 +3258,7 @@ This is a useful candidate mapping for interpreting .aed animation type values, 
 
 - Original EXE facts: Book grid uses property index 3-derived WORD as globalIndex; property indices 0/2/3/15–23 are read by detail code; Mesh property 0 builds .aed path; ActorEx parser reads Body/Wings/animation/bone fields; Body/Wings wrappers and .ska pools are created and registered.
 - Cross-reference only: zzio maps those indices to FairyRow fields and uses AttachWingsToBone to parent wings to body skeleton; do not assume identical renderer implementation.
-- Open: CardId raw encoding, original direct consumer of AttachWingsToBone/HeadBoneID/EffectBoneID, exact state-child visual role, and runtime verification with actual game assets.
+- Open: direct original consumer of AttachWingsToBone/HeadBoneID/EffectBoneID, exact state-child visual role, and runtime verification with actual game assets.
 
 ## Исследование механизма регистрации UI entries в screen registry (2026-12-31)
 
@@ -3297,7 +3297,7 @@ Book initializer 0x43870E использует 0x4381D1, то есть ищет 
 - pointer, возвращённым 0x492980 для property index 3 глобальной записи;
 - [registeredEntry+0x04] в screen registry.
 
-При совпадении найденный wrapper pointer добавляется в Book local list. Это подтверждает, что Book local list — подмножество уже зарегистрированных объектов screen registry, выбранное по identity pointer, а не созданное Book копирование FairyRow values.
+При совпадении найденный wrapper pointer добавляется в Book local list. Это подтверждает, что Book local list — подмножество уже зарегистрированных объектов screen registry, выбранное по равенству полного raw CardId, а не по равенству адресов FairyRow/cell.
 
 Это также уточняет пределы предыдущего вывода: 0x4381D1 сам по себе не доказывает, что все entries в screen registry являются феями или что всякая запись property index 3 имеет UI wrapper. Он только находит существующий wrapper с тем же pointer.
 
