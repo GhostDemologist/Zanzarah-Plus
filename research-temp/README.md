@@ -1,18 +1,32 @@
 # Temporary research resources
 
-This directory is a temporary research area, not a permanent project dependency. It contains the retained 211 TOML script representations, this README, and `Logs_dump/`, a filtered conversation export containing only Zanzarah-related conversations and their associated attachments. Original FBS resources and all 17 classified CSV/XLSX derivatives have been removed. The per-file review, exact pre-deletion Git blob SHAs, sizes, content categories and documentation references remain recorded below. The TOML corpus is outside the FBS/table cleanup and requires a separate content/necessity review.
+This directory is a temporary research area, not a permanent project dependency. It contains the retained 211 TOML script representations, this README, and `Logs_dump/`: the original filtered conversation export plus a separately preserved supplemental recovery from an older nested export. Original FBS resources and all 17 classified CSV/XLSX derivatives have been removed. The per-file review, exact pre-deletion Git blob SHAs, sizes, content categories and documentation references remain recorded below. The TOML corpus is outside the FBS/table cleanup and requires a separate content/necessity review.
 
 ## Filtered conversation export
 
-`Logs_dump/` was filtered on 2027-01-01 from all 375 conversation records in the export. A conversation was retained when the case-insensitive string `Zanzarah` appeared anywhere in its serialized record (title, message text, or embedded search metadata). This deliberately preserves incidental/title/search-result mentions rather than applying a subjective relevance threshold. The whole conversation was retained, along with attachments whose `origination_thread_id` matches one of the retained conversation IDs.
+The original export was filtered on 2027-01-01 from 375 conversation records. A conversation was retained when the case-insensitive string `Zanzarah` appeared anywhere in its serialized record (title, message text, or embedded search metadata). This deliberately preserves incidental/title/search-result mentions rather than applying a subjective relevance threshold. The whole conversation was retained, along with attachments whose `origination_thread_id` matches one of the retained conversation IDs.
 
+**Original filtered set (unchanged):**
 - 45 conversations retained across seven `conversations-zanzarah-XX.json` files; 330 unrelated conversations removed.
 - 80 associated `.dat` attachments retained; 52 unrelated/unassociated `.dat` files removed.
 - 103 associated library metadata records retained; the filename map contains 66 explicit original-name mappings.
-- The filtered export contains 90 files, including its updated manifest. The previous all-conversation HTML view, user/settings/ads metadata, global summaries and third-party notice file were removed because they were not required to preserve the selected conversation corpus.
-- The retained conversations span 2026-10-30 through 2026-12-29 UTC and contain 4,818 messages (865 user messages).
+- The original filtered export contains 90 files, including its updated manifest.
+- The original 45 conversations span 2026-10-30 through 2026-12-29 UTC and contain 4,818 message-bearing nodes (865 user messages).
 
-The 45 conversations fall into these title-derived navigation groups (groups describe conversation threads, not mutually exclusive technical topics):
+**Supplemental recovery discovered during archive audit:**
+- A nested ZIP attachment, `file_00000000cb9081f4b4ffe5eb019cbe91.dat`, uploaded in conversation `6ae69e60-e8bc-83eb-9dbf-5c1b8b763102`, contains a separate `conversations.json` with five records.
+- Two of those five records mention Zanzarah: one was already in the original 45; one additional conversation, `Поиск байтовой ошибки` (`6ae24a3b-7d2c-83ea-9a91-950ffda826ed`), was absent from all seven original shards. The other three records were not selected.
+- The known relevant archive therefore contains **46 conversations**: the original 45 plus this supplemental conversation. The original seven JSON shards and their 90-file manifest were not rewritten.
+- The supplemental conversation has 101 mapping nodes, 100 message-bearing nodes and no branching. A readable transcript preserves 26 user-visible messages (13 user, 13 assistant); internal service records are not included in that readable copy.
+- Its library metadata contains 11 attachment records: nine thread-associated payloads exist inside the nested ZIP, eight have been extracted separately, and `Screenshots.rar` remains inside the source ZIP. Two further records (`chart-1.png` and `sd_0221_light_test.scn`) are metadata-only in that nested snapshot. An additional `Worlds.rar` record without thread ID is an exact duplicate of `Worlds(1).rar`.
+- Supplemental payloads and their manifest are kept under `Logs_dump/recovered/`; the transcript and its evidence-status summary are under `logs/conversation-archive/segments/bsp-lighting-artifact-6ae24a3b.md`.
+
+**Current combined coverage:**
+- 46 relevant conversations known, 2026-10-28 through 2026-12-29 UTC.
+- 4,918 message-bearing nodes (878 user, 4,040 assistant) across the 46 conversation mappings. The supplemental conversation contributes 100 nodes with messages (13 user, 87 assistant).
+- The original filtered set remains 45 conversations / 4,818 message-bearing nodes; supplemental counts are tracked separately and are not folded into the original export manifest.
+
+The 45 original conversations fall into these title-derived navigation groups (groups describe conversation threads, not mutually exclusive technical topics); the supplemental conversation is shown separately:
 
 | Group | Conversations | Messages |
 |---|---:|---:|
@@ -22,8 +36,10 @@ The 45 conversations fall into these title-derived navigation groups (groups des
 | Branch / related discussions | 4 | 237 |
 | Cross-chat reference | 1 | 35 |
 | Incidental mention | 1 | 30 |
+| Supplemental BSP / SCN lighting investigation | 1 | 100 |
+| **Total** | **46** | **4,918** |
 
-The JSON is raw historical evidence, not an authoritative technical specification. User statements, assistant-generated hypotheses and claims of completed work must be checked against the repository and original EXE before being promoted into project documentation. The retention commit is `67df4ec30b40e24319d66163d0da3a04306d846a`.
+The JSON is raw historical evidence, not an authoritative technical specification. User statements, assistant-generated hypotheses and claims of completed work must be checked against the repository and original EXE before being promoted into project documentation. The retention commit for the original 45-conversation set is `67df4ec30b40e24319d66163d0da3a04306d846a`; the supplemental recovery is tracked separately in the conversation-archive audit.
 
 ## Layout
 
