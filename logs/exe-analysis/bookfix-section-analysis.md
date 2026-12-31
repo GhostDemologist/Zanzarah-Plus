@@ -2536,3 +2536,28 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 Это показывает, что parent screen registry — центральный owning registry, который синхронизируется с локальными коллекциями нескольких UI components. Book activation затем не создаёт эти UI objects, а выбирает из центрального registry те, чей [entry+0x04] совпадает с record pointer из global map.
 
 Точный смысл четырёх component-local collections и type byte +0x05 пока не установлен. Для полной картины остаётся определить, какой из этих component producers создаёт fairy-entry objects, используемые Book grid, и где хранится их record pointer.
+
+
+## Оригинальные asset names FairyBook family в EXE
+
+Проверен полный string table оригинального EXE. В нём присутствуют:
+- `wiz000t` (VA 0x5C8908);
+- `inf000t` / `inf000m` (VA 0x5C8878 / 0x5C8880);
+- `dnd000t` / `dnd000m` (VA 0x5C8A24 / 0x5C8A2C);
+- `col000t` (VA 0x5CA78C).
+
+В resource preload code:
+- 0x435744 передаёт `dnd000t`/`dnd000m` в loader и сохраняет результат в поле +0x320 asset-cache object;
+- 0x435AD5 загружает `wiz000t` в поле +0x410;
+- 0x435CA2 загружает `inf000t`/`inf000m` в поле +0x7D0.
+
+Это прямое подтверждение, что имена Wiz000/Inf000/Dnd000 присутствуют в оригинальном EXE и проходят через оригинальный asset loader, а не только через zzio.
+
+### Сопоставление с BookFix
+
+- BookFix добавляет `col001t.bmp` как первую страницу/фон страницы и `dnd001t.bmp`/`dnd002t.bmp` как два навигационных изображения.
+- Наличие оригинального `col000t` согласуется с семейством книжных page/background assets, но точное отношение col000t → col001t пока не подтверждено прямым вызовом.
+- Наличие оригинальных `dnd000t/m` и новых `dnd001t/2t` согласуется с общей DND resource family.
+- zzio `ScrBookMenu.HandleOpen` использует `Wiz000`, `Inf000`, `Dnd000`; это независимое подтверждение семантических названий, но не доказательство точного соответствия полям +0x140/+0x144 или manager children tags.
+
+Прямой mapping между ресурсными cache slots (+0x320/+0x410/+0x7D0), Book grid pointers ([Book+4]+0x1100/+0x14C0), manager child tags 0x6100–0x6204 и state child +0x198 пока не установлен. Для него нужен разбор полного asset-cache layout/ресурсных descriptors или runtime inspection.
