@@ -610,3 +610,13 @@ A further host-component state handler contains a second direct operation that e
 - No direct call xref to `0x4689B7` was found in `.text`; its caller/virtual dispatch route remains unresolved. The state value 3 and timer condition also lack a gameplay label.
 
 **Interpretation:** Book-visible registry population is not limited to global-map enumeration or explicit transaction-like insertion. The host state machine also ensures that a Fairy currently present in an active slot is represented in the Book registry. This is a plausible synchronization route from active-slot state into the Book registry, but it does not yet prove synchronization from the full saved InventoryCard collection.
+
+#### Book-registry consumer in the host component (`0x4676B6`)
+
+The host component also contains a direct consumer of contextWrapper+0x7C, distinct from the insertion paths:
+
+- Parent state handler calls `0x4676B6` at `0x464FBB` with `ECX=component+0x300`. Constructor `0x46366C` initializes this subcomponent and stores the context wrapper at subcomponent+0xCC; it stores the wrapper's +0x08 target at subcomponent+0xD4.
+- `0x4676B6` queries `contextWrapper+0x7C` through `0x43808D`, passing constant key `0x0A` (10). `0x43808D` constructs a descriptor through `0x498F81` and calls `0x438199`; the latter returns a matching entry only when CardId at entry+0x04 and state byte at entry+0x10 match the descriptor.
+- The result controls whether the component allocates/builds a local UI object and continues the associated branch. The method is therefore a Book-registry presence check for a descriptor keyed by 10, not a direct check of the saved rootScreen+0x7C inventory collection.
+- This establishes another use of the Book-visible registry by the parent UI state machine. The semantic identity of the key-10 descriptor and the gameplay purpose of this branch remain unresolved.
+
