@@ -5948,3 +5948,13 @@ The three branches in `0x4665AD` can now be named structurally by cross-checking
 - The operation first decrements/removes a source CardId entry with state byte 0 through `0x4380B4`, then appends a destination entry with CardType 0/1/2. CardType 2 is a Fairy destination.
 
 **Interpretation:** this is a typed inventory-card conversion/consume-and-create operation over contextWrapper+0x7C. The exact gameplay feature name (trade, reward, purchase, or crafting) remains unproven, but CardType and append semantics are no longer ambiguous.
+## DAT active-slot pointer fix-up after collection rebuild (2026-12-31)
+
+The tail of `0x438360` reconstructs runtime pointers in active-slot objects from serialized indices.
+
+- After the typed InventoryCard collection is rebuilt at rootScreen+0x7C and active slots are inserted at rootScreen+0xC0, `0x438360` iterates active-slot objects from rootScreen+0xD0 (`0x438451–0x438473`). It obtains each active-slot object's Fairy record pointer at +0x284 and calls `0x439ED1`, passing the rebuilt collection.
+- `0x439ED1` loops four positions. For each position whose stored index at activeSlot+0x18+index is not `0xFFFFFFFF`, it calls `0x4399CA` and stores the result at activeSlot+0x28+index.
+- `0x4399CA` checks the pointer cache at activeSlot+0x28+index. If null, it calls `0x43823D` with the stored index and collection pointer.
+- `0x43823D` reads collection+0x10 (internal pointer array) and returns `items[index]`. It is an index lookup, not a CardId search.
+
+**Structure implication:** active-slot object has four stored collection indices at +0x18..+0x24 and four runtime pointer caches at +0x28..+0x34. These caches are rebuilt after load. The fix-up is entirely against rootScreen+0x7C and does not synchronize contextWrapper+0x7C.
