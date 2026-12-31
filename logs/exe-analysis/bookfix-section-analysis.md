@@ -1699,3 +1699,26 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 - `0x004FC328(first, second)` вызывает `[base+0x64](first, second, 0)`. При успехе читает DWORD `[second]`, проверяет bit 1 и устанавливает bit 0 в BYTE `[first+0x22]`.
 
 Это подтверждает асимметричные изменения флагов по результату manager callbacks. Называть их retain/release, lock/unlock или pin/unpin без исследования реализации slots `+0x60/+0x64` нельзя. Для `0x004FC4D0` аргументы — `first=N` (node из контекста `0x005D0620`), `second=M` (manager record); для `0x004FC560` аргументы — `first=M`, `second=R` (descriptor record). Следовательно, одинаковый helper `0x004FC328` вызывается с разными классами объектов в двух setup paths, что дополнительно требует осторожности при именовании полей.
+
+
+### Descriptor record accessors и node context 0x005D0620
+
+Уточнены accessor functions, используемые двумя wrapper setup paths:
+- `0x004E7510(record)` возвращает DWORD `[record+0x04]`;
+- `0x004E7520(record)` возвращает DWORD `[record+0x08]`;
+- `0x004E7530(record)` возвращает DWORD `[record+0x0C]`.
+
+Это только чтение трёх полей. Их доменные имена (например, texture id/format/flags) не установлены. В `0x004FC4D0` значение из `+0x0C` читается, но затем в аргументы `0x004EA2C0` передаются два первых значения и нули; третье значение в наблюдаемом call path не используется. В `0x004FC560` читаются только `+0x04/+0x08`, что соответствует двум аргументам, передаваемым в `0x004EA2C0`.
+
+`0x004E7400(arg0,arg1,arg2)` выделяет node через manager callback `[base+0x140]`, используя текущую indexed manager record `[base + [0x00605EB0]]` как allocation context. При успехе инициализирует node:
+- `+0x00 = 0`;
+- `+0x04 = arg0`;
+- `+0x08 = arg1`;
+- `+0x0C = arg2`;
+- `+0x14 = 0`;
+- `+0x18 = 0`;
+и подключает его к callback chain context `0x005D0620` через `0x004F83D0`.
+
+`0x004E7480(node)` проверяет bit 0 в DWORD `[node]`; если он установлен, вызывает manager release callback `[base+0x134]` для `[node+0x14]`, очищает bit 0 и поля `+0x14/+0x18`. Затем вызывает `0x004F8390(0x005D0620,node)` и manager callback `[base+0x144]` с indexed manager record и node. Это не является доказательством освобождения самой node memory: в теле `0x004E7480` нет прямого освобождения node через `[base+0x134]` для `node` как целого. Поэтому термин «node cleanup/unlink path» точнее, чем «node destructor/free».
+
+В BookFix path `0x004FC4D0` node создаётся с аргументами `(1,1,0x20)`, затем `0x004E74F0` записывает дополнительное значение в `node+0x14`, `0x004FC2D8` связывает node с manager record, и `0x004E7480` выполняет его cleanup/unlink path. Освобождается ли node memory внутри manager callback `[base+0x144]` — зависит от неизвестной реализации callback-а и пока не доказано.
