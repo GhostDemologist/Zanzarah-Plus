@@ -13,9 +13,33 @@
 | Файлы `.dat`, присутствующие в Git tree | 80 |
 | Metadata records всего | 103 |
 | Metadata-only records без `.dat` в экспорте | 23 |
-| Metadata records с Conversation ID вне инвентаризации 45 бесед | 0 |
+| Metadata records с Conversation ID вне исходных 45 бесед | 0 |
+| Attachment records supplemental-беседы из nested metadata | 11 |
+| Payload supplemental-беседы внутри nested ZIP | 9 (8 отдельно извлечены, `Screenshots.rar` остаётся в ZIP) |
+| Metadata-only supplemental-вложения | 2 |
 
-Все 103 metadata records относятся к одной из 45 сохранённых бесед. Для всех 80 файлов `.dat` установлены исходное имя, Conversation ID, message ID и Git blob SHA.
+Все 103 metadata records текущего `library_files.json` относятся к одной из 45 бесед исходной выборки. Дополнительная 46-я беседа восстановлена из вложенного ZIP; её 11 attachment records происходят из отдельного вложенного `library_files.json` и описаны в §4.10. Для всех 80 файлов `.dat` исходного экспорта установлены исходное имя, Conversation ID, message ID и Git blob SHA.
+
+В исходных 80 `.dat` — **68 уникальных payload** по Git blob SHA; повторения составляют 9 групп и 12 дополнительных записей. Распределение по типам:
+
+| Тип | Вложений | Уникальных payload |
+|---|---:|---:|
+| EXE | 15 | 13 |
+| LOG | 15 | 13 |
+| FBS | 6 | 2 |
+| ZIP | 6 | 5 |
+| BMP | 7 | 5 |
+| XLSX | 6 | 6 |
+| RAR | 3 | 3 |
+| WEBP | 4 | 4 |
+| CFG | 2 | 2 |
+| MD | 4 | 4 |
+| TXT | 5 | 4 |
+| INI | 2 | 2 |
+| PNG | 2 | 2 |
+| CSV | 1 | 1 |
+| PATCH | 1 | 1 |
+| CPP | 1 | 1 |
 
 ## 1. Сохранённые файлы
 
