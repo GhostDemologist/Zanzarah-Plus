@@ -5387,3 +5387,18 @@ Revisited the 30 pointer cells previously described as the source for five activ
 
 **Remaining unknown:** how the CVar manager's values are populated before the `0x4A7BFC` bootstrap (console command, script, network/game code, another config source, or some combination). The only confirmed mutation path so far is the console `set` command.
 
+
+## Wizardform CVar configuration-file load path (2026-12-31)
+
+Follow-up on the unresolved source of OWN/OTHER CVar values found a configuration loader that feeds the same manager read by `0x42301C`.
+
+**Sample:** vanilla `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc` (verified against `/mnt/data/zanthp.exe`). The 1366x768 baseline SHA-256 is `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+
+- `0x58A67D` is a shared config-file loader. It builds a filename from argument 1, uses the extension object at VA `0x005ED2B8` (visible `.cfg` bytes begin at `0x005ED2BA`), opens/reads the file through `0x58B75E` and `0x418C88`, then passes the loaded buffer and argument 2 to parser `0x58AA30`.
+- Parser `0x58AA30` iterates the parsed records and calls `0x58AFB2` with the manager returned by `0x58B170`; this inserts/updates named values in the same CVar manager used by `0x58A81C` and `0x42301C`.
+- Direct caller `0x44AD25` (containing method `0x44ACB8`) passes argument 1 as string `WizForm` at VA `0x005C98C8`, and argument 2 as `*` at VA `0x005C7464`. The loader also contains the `.cfg` extension object and the error format `Can't find config-file %s` at VA `0x005ED29C`. This is a static `WizForm` config-load request with wildcard selector; the likely on-disk filename is `WizForm.cfg`.
+- Other direct callers include `0x49D9FA`, passing `DEBUG_AI` (VA `0x005CBDCC`) and `*`, and `0x4B4B45`, passing runtime-built arguments. The loader is shared across multiple config namespaces.
+- `0x58A9CA` remains the direct setter called by console `set` branch `0x4A3AF8`; the new finding adds a distinct bulk config-load path rather than replacing that setter.
+
+**Conclusion / limits:** the original EXE contains a `WizForm` config-load request routed through the same CVar manager that supplies OWN/OTHER Wizardform bootstrap values. This makes the config file a concrete candidate source for those values. The actual `WizForm.cfg` file and contents were not among the available samples, so its existence, exact values, per-key coverage, and runtime load order relative to all CVar registrations are not yet confirmed. The address and call-chain findings above are static disassembly, not a dynamic file-open observation.
+
