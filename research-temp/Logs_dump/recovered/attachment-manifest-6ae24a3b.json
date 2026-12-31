@@ -1,0 +1,161 @@
+{
+  "source_archive": {
+    "path": "research-temp/Logs_dump/file_00000000cb9081f4b4ffe5eb019cbe91.dat",
+    "git_blob_sha": "b530d3a5d026c94c743fb77c08f4aa3e6be3d571"
+  },
+  "conversation": {
+    "id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+    "title": "Поиск байтовой ошибки",
+    "mapping_nodes": 101,
+    "message_bearing_nodes": 100,
+    "visible_messages": 26,
+    "visible_user_messages": 13,
+    "visible_assistant_messages": 13
+  },
+  "attachments": [
+    {
+      "file_id": "file_00000000b174820aaba77f6c9ce8e836",
+      "file_name": "chart-1.png",
+      "size_bytes": 229004,
+      "origination_message_id": "b921a79e-4de5-4d6c-878c-b4b2c24524cc",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": false,
+      "materialized_separately": false,
+      "recovered_path": null,
+      "blob_sha": null,
+      "crc32": null
+    },
+    {
+      "file_id": "file_000000005aec8243b3a70370f507f677",
+      "file_name": "изображение.png",
+      "size_bytes": 147905,
+      "origination_message_id": "d3f3e7fa-ea7d-4cd6-b46a-45482cf5fd5b",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_000000005aec8243b3a70370f507f677.dat",
+      "blob_sha": "e95ea4e16f5dfbd3209f451012711b9bdaa12288",
+      "crc32": "f4c3161a"
+    },
+    {
+      "file_id": "file_000000002c7481f4a62e8e14e27ace49",
+      "file_name": "SD_0421.BSP",
+      "size_bytes": 189248,
+      "origination_message_id": "59cbf515-5277-40c5-bcf4-0f0b567e40e7",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_000000002c7481f4a62e8e14e27ace49.dat",
+      "blob_sha": "6130c0f5815363f0293bb566a738d1111629e761",
+      "crc32": "7ffc02a4"
+    },
+    {
+      "file_id": "file_000000002acc820a822835ff34344c84",
+      "file_name": "SD_0221.BSP",
+      "size_bytes": 216636,
+      "origination_message_id": "59cbf515-5277-40c5-bcf4-0f0b567e40e7",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_000000002acc820a822835ff34344c84.dat",
+      "blob_sha": "63ebeb29dc221e8da271e858c3e232df69e4cd4f",
+      "crc32": "174ab576"
+    },
+    {
+      "file_id": "file_000000000bc081f49e8c0236756ca425",
+      "file_name": "sd_0221_light_test.scn",
+      "size_bytes": 119507,
+      "origination_message_id": "31f0a74a-f38b-4afb-9aae-91459fc7fb92",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": false,
+      "materialized_separately": false,
+      "recovered_path": null,
+      "blob_sha": null,
+      "crc32": null
+    },
+    {
+      "file_id": "file_00000000911c82438e57d79d001d2a61",
+      "file_name": "sd_0421.scn",
+      "size_bytes": 148743,
+      "origination_message_id": "15c0c85e-f7f4-4250-88f3-70d0f7c3fdb9",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_00000000911c82438e57d79d001d2a61.dat",
+      "blob_sha": "c5095e799d33d25ebb4475f2f6526e79fcbcaa0f",
+      "crc32": "37b8b012"
+    },
+    {
+      "file_id": "file_00000000dc2c81f4926b0a0939570789",
+      "file_name": "sd_0221.scn",
+      "size_bytes": 119507,
+      "origination_message_id": "15c0c85e-f7f4-4250-88f3-70d0f7c3fdb9",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_00000000dc2c81f4926b0a0939570789.dat",
+      "blob_sha": "8cb203ce14cfdd59a7ef704247a49c952642c275",
+      "crc32": "53419a99"
+    },
+    {
+      "file_id": "file_000000006a68820aa2f5ae5a100adcf1",
+      "file_name": "sc_0241.scn",
+      "size_bytes": 63292,
+      "origination_message_id": "15c0c85e-f7f4-4250-88f3-70d0f7c3fdb9",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_000000006a68820aa2f5ae5a100adcf1.dat",
+      "blob_sha": "ee4c26f7b8a94969711a69b55fd19707a065b907",
+      "crc32": "590b8dd0"
+    },
+    {
+      "file_id": "file_000000002cd0821197774254f98b4495",
+      "file_name": "sc_0221.scn",
+      "size_bytes": 56590,
+      "origination_message_id": "15c0c85e-f7f4-4250-88f3-70d0f7c3fdb9",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_000000002cd0821197774254f98b4495.dat",
+      "blob_sha": "42b54c03e5b7692ad00427920f8be04ef73c6a6e",
+      "crc32": "3f3fa39a"
+    },
+    {
+      "file_id": "file_00000000339c821185e6598af775e506",
+      "file_name": "Screenshots.rar",
+      "size_bytes": 6164371,
+      "origination_message_id": "b4b3a999-c213-4608-9910-5a59ea841eb3",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": false,
+      "recovered_path": null,
+      "blob_sha": null,
+      "crc32": null
+    },
+    {
+      "file_id": "file_000000002850820a90727dfbbaf36cb7",
+      "file_name": "Worlds(1).rar",
+      "size_bytes": 75525,
+      "origination_message_id": "75253626-17f3-4868-b083-8a2506cb857c",
+      "origination_thread_id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_000000002850820a90727dfbbaf36cb7.dat",
+      "blob_sha": "d3bba25168d09697a52edafe37c120f4e832535c",
+      "crc32": "ea5de9d2"
+    },
+    {
+      "file_id": "file_0000000015cc820ab5f681d9d1cbe894",
+      "file_name": "Worlds.rar",
+      "size_bytes": 75525,
+      "origination_message_id": null,
+      "origination_thread_id": null,
+      "payload_in_source_zip": true,
+      "materialized_separately": true,
+      "recovered_path": "research-temp/Logs_dump/recovered/file_0000000015cc820ab5f681d9d1cbe894.dat",
+      "blob_sha": "d3bba25168d09697a52edafe37c120f4e832535c",
+      "crc32": "ea5de9d2"
+    }
+  ]
+}
