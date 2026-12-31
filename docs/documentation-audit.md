@@ -52,6 +52,7 @@
 - [Аудит исходных FBS](../references/fbs-original-resource-audit.md) остаётся единственным подробным источником по raw FBS01: коэффициент position 25, его распределение и сопоставление с аннотационной таблицей, CardId.EntityId и ограничения интерпретации.
 - [Уровни, EXP и состав фей](reverse-engineering/game-mechanics/level-xp-and-fairy-roster.md) сокращён в части повторного описания FBS01: в нём сохранены внешний контекст Wiki, пользовательские наблюдения о script ordinal, вопросы к оригинальному алгоритму и проектные предложения.
 - EXE-анализ встроенных Fairy property strings и UI consumer `0x0042701F` перенесён из `references/fbs-original-resource-audit.md` в профиль Fairy Book, §5.4. В FBS-аудите оставлена ссылка и граница: связь runtime UI fields с позициями raw FBS01 ещё не доказана.
+- `references/spell-damage.md` сокращён до внешнего референса zzdocs/zzio; подтверждённая формула, машинные условия anti-piracy scaling и открытые вопросы оригинального EXE сосредоточены в `spell-damage-formula.md`. Реестр знаний сохраняет краткие статусы и ссылки на оба источника по назначению.
 - [Fairy Book](reverse-engineering/game-mechanics/fairy-book.md) сохраняет только те значения EntityId и связи CardId, которые нужны для объяснения сетки и выбора; полная ресурсная инвентаризация остаётся в references.
 
 ### Реестр знаний
