@@ -5225,3 +5225,20 @@ The Book constructor's previously noted `+0x198` pointer is now traced to its co
 
 **Interpretation:** `[Book+0x198]` is a resource-state tween/transition object, not a scalar Book state and not a separately identified screen child. Its precise visual purpose depends on the resource/state values passed to `0x47E70C` and `0x55D5B1`; those semantics are still open. The F1-associated input action selects the Book main object, but no proof yet shows that F1 directly invokes `0x47E7C3` on this tween.
 
+
+## FBS01 Name ForeignKey consumer in Book details (2026-12-31)
+
+Follow-up on the open FBS02 name-link question. This trace identifies how the Fairy Book details path consumes FBS01 property 1, but does not yet establish a direct lookup of the referenced FBS02 row or a visible-name assignment.
+
+**Sample:** vanilla `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`. The listed code ranges were byte-compared with `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`; all compared ranges are identical.
+
+- `0x490741` is a generic property-1 accessor: it calls `0x4995EE` with index 1, then returns the cell payload via `0x4995DB`. The Book details path around `0x4662BE` obtains a row from the local iterator and calls `0x490741` at `0x46638E`; `MOV EAX,[EAX]` reads the first DWORD from the payload and stores it in `[details+0x110]` at `0x466393–0x466398`.
+- The raw FBS audit classifies FBS01 position 1 as `ForeignKey` / Name. Therefore the stored first DWORD is consistent with the first 32-bit part of that ForeignKey. This site does not read or interpret the second DWORD of the 8-byte raw field.
+- `0x468528` consumes `[this+0x110]`. It initializes a generic map iterator using key `0x070EE421` (`0x468534–0x468544`), gets the record pointer through `0x48CF3B`, and calls `0x492920` to read property 0 from that record. `0x492920` itself reads cell index 0 through `0x4995DB`; the `push 4` and `[this+0x110]` arguments remain on the caller stack for the subsequent variadic formatting call.
+- The format call is `0x40C561` at `0x468565`, with format string VA `0x005CA678`. The exact bytes at that VA decode as `%s {3%d}x%d`. The arguments include the property-0 string from the record keyed by `0x070EE421`, integer `4`, and the saved value `[this+0x110]`.
+- Direct callers of `0x468528` in the analyzed `.text` are `0x467849` and `0x467CB5`. Both are in the Book details child code. The returned formatted string is passed into subsequent detail/resource setup; the current trace does not prove whether it becomes a visible name, an internal resource key, or a filename component.
+- `0x070EE421` has low nibble 1. This agrees with the external `zzio/primitives/UID.cs` convention `UID.Module = raw % 16` and the resource audit's Text/FBS02 module value 1. Treat that as external corroboration only: original EXE proves a generic map lookup by this fixed key, but not the exact FBS02 row content/meaning.
+- Byte-for-byte compared ranges: `0x46638E–0x4663BB`, `0x468528–0x468570`, `0x490741–0x490776`, `0x492920–0x492928`, `0x48CF06–0x48CF42`, and `0x4995DB–0x4995EE`; all match between the two samples above.
+
+**Conclusion:** original EXE evidence now proves that Book details reads the first DWORD of FBS01 Name ForeignKey and feeds it into a formatted-string/resource path. It does not yet prove direct dereferencing of that UID to an FBS02 text row or assignment to the visible Fairy-name label. Keep the FBS02 linkage partially open.
+
