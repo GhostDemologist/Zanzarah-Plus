@@ -5242,3 +5242,17 @@ Follow-up on the open FBS02 name-link question. This trace identifies how the Fa
 
 **Conclusion:** original EXE evidence now proves that Book details reads the first DWORD of FBS01 Name ForeignKey and feeds it into a formatted-string/resource path. It does not yet prove direct dereferencing of that UID to an FBS02 text row or assignment to the visible Fairy-name label. Keep the FBS02 linkage partially open.
 
+
+### Second Name ForeignKey consumer in Book details child: `0x466704`
+
+A second, independent details-child path uses the same fixed record key and format template. This was found by scanning all immediate xrefs to `0x070EE421` (only `0x466768` and `0x468534` in each compared sample).
+
+- `0x466704` initializes an iterator from `[details+0x24]` through `0x48CF06` at `0x466740`, then obtains the selected Fairy row through `0x48CF3B` at `0x46678F`.
+- It calls property-1 accessor `0x490741` at `0x46679D` and reads `WORD [payload+0x02]` at `0x4667A2`. This is the high WORD of the first DWORD in the 8-byte FBS01 Name ForeignKey payload, not the second DWORD of the ForeignKey.
+- A second iterator is initialized from fixed key `0x070EE421` at `0x466768`; the returned record's property 0 is read through `0x492920` at `0x4667B9`.
+- The code calls `0x40C561` at `0x4667CB` with the format string at `0x005CA678` (`%s {3%d}x%d`). The string argument comes from property 0 of the record keyed by `0x070EE421`; the two numeric arguments are the extracted WORD and `[details+0x20]`.
+- The formatted output is copied into a text object through `0x401267` and passed into the child/resource setup path ending at `0x48164B` (`0x466833–0x466844`). The method also stores the resulting child pointer at `[details+0x1C]`.
+- The full `0x466704–0x466872` range is byte-identical between vanilla and 1366x768 baseline.
+
+**Interpretation boundary:** this confirms a second concrete consumer of FBS01 property 1 and a formatted string built from the fixed record `0x070EE421`. It does not show the EXE looking up the Name ForeignKey UID as a row key in FBS02, and the final string's user-facing label/resource semantics remain unproven.
+
