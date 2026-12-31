@@ -4981,6 +4981,12 @@ For Fairy vtable `0x5A63E4`, virtual slot `+0x18` resolves to `0x439AB2`. It wri
 Therefore this `.dat` is a composite root-screen state descriptor containing a typed registry snapshot, not a proven dedicated Fairy inventory file. The serializer persists the registry entries present in `root+0x7C` at the time of writing. Whether that collection always equals the complete set of owned Fairies remains unproven.
 
 Direct callers of `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE`, `0x46E4B6`, `0x46E4F2`, `0x46E503`, `0x46EDF9`, `0x46EE27`, `0x4704AE`, `0x474740`, `0x4A36EE`, `0x4AE764`, `0x4B1A53`, `0x4B1AD2` and `0x4B1BCD`. These show that descriptor writing is called from multiple root-screen/state paths; the exact semantic trigger of each caller is not yet fully mapped.
+Additional incremental registry paths were also identified:
+
+- `0x43848D` is called from `0x421DF2` inside `0x421D47`. The caller checks `[root+0x500]`, iterates `root+0x33C`, selects items with `[item+0x20] == 0x2A`, builds a temporary collection, and passes it together with `root+0x7C` to `0x43848D`. The callee iterates existing CardType-2 entries and manipulates the temporary collection. The exact source-item meaning and full mutation semantics remain unresolved.
+- `0x43851C` is called from `0x450244`, `0x4724C8` and `0x4731DF`. Each call supplies `root+0x7C` plus four external collection/ranges. The callee branches by CardType and uses collection insertion/removal helpers including `0x40D741` and `0x4221D5`. This is evidence of additional type-aware registry reconciliation; the meaning of the four collections and event triggers is not yet established.
+
+These paths are relevant to the open roster question: they may populate or synchronize registry entries between descriptor load/write. They are not yet evidence that the registry is identical to the complete owned-Fairy roster.
 
 **Граница вывода:** producer and typed registry serialization are confirmed by static analysis. The descriptor's full gameplay meaning, whether registry membership equals owned-inventory membership, and runtime writers of the five global pointer groups remain open.
 
