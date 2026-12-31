@@ -4105,3 +4105,15 @@ Previous notes said that global arrow wrappers may persist until process exit be
 ### Porting requirement
 
 A DLL should not independently call the manager teardown helpers unless it owns the corresponding engine context. The observed manager is shared infrastructure initialized and torn down by the engine root context; BookFix consumes it but does not own it.
+
+### Follow-up: what the observed manager teardown actually releases
+
+Разобраны callees `0x4F8170` and `0x4F7520` used by `0x4EFE80`.
+
+- `0x4F7520` is a one-byte `RET` stub in this executable; both calls from `0x4EFE80` have no effect.
+- `0x4F8170` checks global `[0x607110]`. If non-null, it walks/releases its linked nodes through `0x4F7FE0` with callback `0x4F8130`, calls `0x4F7CB0` on the head, and clears `[0x607110]`.
+- `0x4EFE80` then clears manager state `[manager+0x14C]`; it does not call the resource detach helper `0x4EA380`, does not enumerate resource records, and does not null global `[0x606064]`.
+
+This narrows the previous conclusion: the observed engine-context teardown invokes a separate linked-list cleanup rooted at `0x607110` and resets the manager's initialized flag. It is not evidence that outstanding sprite resource handles are drained. Whether the `0x607110` list is related to render resources is not established; its nodes use a callback-based release contract.
+
+Accordingly, the lifetime of BookFix's global arrow wrappers remains unresolved. The engine teardown path is now understood at the visible call level, but no direct ownership link from arrow wrappers to `[0x607110]` has been found.
