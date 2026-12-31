@@ -2487,3 +2487,28 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 - parent screen registry остаётся владельцем соответствующих UI objects и освобождает их по собственному lifecycle.
 
 Это завершает ownership-контракт grid list: локальный контейнер принадлежит Book object, а его элементы — внешнему screen object.
+
+
+## КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: parent screen registry +0x7C владеет UI objects
+
+Предыдущая запись о том, что registry +0x7C является non-owning collection, была преждевременной. Проверены его constructor и destructor:
+
+- 0x437E32 вызывает 0x55E604 с capacity 0x100000 и ownership flag 1.
+- 0x55E604 записывает этот флаг в BYTE [collection+0x20].
+- 0x437E4D вызывает 0x4382F4, а тот вызывает 0x55E660.
+- 0x55E660 обходит все элементы collection и вызывает 0x56BE9B для каждого ненулевого entry.
+- 0x56BE9B при BYTE [collection+0x20] != 0 вызывает vtable slot 0 элемента с аргументом 1, затем очищает pointer в collection.
+- После этого 0x437E4D освобождает backing storage через 0x40D482.
+
+Следовательно, parent screen registry +0x7C действительно является owning collection: при уничтожении screen object он вызывает deleting-destructor каждого зарегистрированного UI object.
+
+### Исправленная ownership-модель
+
+- Parent screen object owns registry +0x7C и зарегистрированные в нём UI objects.
+- Book object хранит back-reference на parent screen в +0x0C.
+- Book local list +0x170 содержит non-owning pointers на UI objects из parent registry.
+- Book local list очищается при повторной активации и освобождает только собственный backing buffer при уничтожении.
+- UI objects уничтожаются parent screen registry, а не Book local list.
+- Отдельный Book manager +0x1C независимо owns шесть собственных child objects.
+
+Таким образом, Book grid — это временная view на объекты, принадлежащие parent screen registry. Нельзя освобождать элементы +0x170 из Book destructor: их уничтожает внешний screen object через collection ownership flag.
