@@ -6001,3 +6001,13 @@ The previously open host+0xB08 setter is now traced through the root-screen and 
 5. `0x463DE5` calls `0x463E44(1,-1)`, sets host state to 3 through `0x46400D`, and calls `0x469973`. Later the host state handler calls `0x4689B7`; its state-3 path uses host+0xB08, reads selected index at manager+0xF4 and active-slot collection at manager+0xC0, then ensures the corresponding Fairy entry in rootScreen+0x7C and active-slot object in rootScreen+0xC0.
 
 **Result:** host+0xB08 is not an unexplained pointer. Its source is rootScreen+0x294, which is published by embedded-subobject+0xA54. The full normal runtime timing and UI semantics of each state transition remain open, but the object-pointer lifecycle is now reconstructed.
+## Active-manager publish callsite corrected to function `0x46B2E4` (2026-12-31)
+
+The instruction at `0x46B37C` is a basic block inside the function beginning at `0x46B2E4`, not a separate function entry.
+
+- `0x46B2E4` receives the embedded-subobject pointer in ECX, reads its manager pointer at +0xA54, and at block `0x46B37C` passes that pointer to `0x421775` with ECX=rootScreen (`this-0xA8`).
+- `0x421775` publishes the manager at rootScreen+0x294 and stores its +0x74 field at rootScreen+0x298; rootScreen+0x488 is set to 1.
+- The +0xA54 field is zeroed by `0x428621`; methods `0x429251`/`0x42928F` set a pointer returned by `0x5550F8`, while `0x4292DF` clears it via `0x555351`. Their code paths use the same +0xA54 offset, but exact object identity with the `0x46B2E4` receiver is still being validated.
+- `0x463E44` then copies rootScreen+0x294 to host+0xB08 when null. `0x4689B7` consumes host+0xB08 in its state-3 active-Fairy path.
+
+**Correction:** refer to `0x46B2E4` as the method and `0x46B37C` as its internal setter block.
