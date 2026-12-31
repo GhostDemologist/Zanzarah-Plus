@@ -1914,3 +1914,43 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 При ненулевом descriptor `+0x14` функция использовала бы переданный pointer для сравнения и при первом символе не-NUL выбрала бы `0x004FC4D0`; это общий альтернативный path, но не путь текущих трёх descriptors. Не назначать семантическое имя полю +0x14 без исследования других descriptor constructors.
 
 Также `0x005EF440` многократно передаётся в string construction/copy helpers по другим call sites как source/default; это согласуется с ролью empty-string sentinel, но точный C++-тип/объект по адресу пока не установлен.
+
+
+## Сводка подтверждённой wrapper/owner схемы и migration implications (2026-12-31)
+
+### Metadata wrapper fields
+
+Проверены короткие getters, используемые 0x005637DA:
+- 0x004E7530(handle) возвращает DWORD [handle+0x0C], записываемый в wrapper +0x0C.
+- 0x004EA440(handle) возвращает DWORD [handle+0x10], записываемый в wrapper +0x10.
+- 0x0050E370(handle) возвращает BYTE, записываемый в wrapper +0x14.
+- 0x00563984(wrapper) повторно получает значения +0x0C/+0x10 из текущего handle.
+
+Это подтверждает, что wrapper +0x0C/+0x10 — копии двух полей resource handle object, используемые BookFix для вычисления центрирования/координат. Термины width/height остаются рабочей интерпретацией, а не доказанными именами полей.
+
+### Page vs arrows: lifetime различается
+
+- Page wrapper хранится в поле [book+0x180], заменяется при переключении страницы и освобождается в BookFix slot +0x10 cleanup (0x0047087B) через 0x0056397B + 0x004D02E4.
+- Arrow wrappers создаются lazy через 0x00682C10 и хранятся в глобальных slots 0x00682F04/0x00682F08. Их pointers не являются частью book object fields и не очищаются телом 0x0047087B.
+- В текущем .zbook image прямые references к этим slots есть только из arrow draw path 0x0068291B и 0x0068295C; явного release/reset path не найдено. Наиболее осторожное описание: process/global cache с неустановленным teardown. Это не доказанная утечка.
+- Page descriptor и оба arrow descriptors имеют +0x14=0; поэтому общий initializer выбирает 0x004FC560 для всех трёх ресурсов. Ветка 0x004FC4D0 остаётся общим альтернативным вариантом для descriptor с непустым вторым параметром, но не используется этими тремя BookFix descriptors.
+
+### Минимальные требования, которые уже следуют для возможного DLL port
+
+1. Hook/patch contract должен сохранять не только адреса, но и точные displaced byte spans, registers/flags assumptions и continuation addresses. Несколько sites перекрывают часть multi-byte instructions; нельзя механически заменять их обычными function detours.
+2. Book child object должен сохранять layout/ABI, используемый родительским controller: parent constructor выделяет 0x19C, вызывает 0x0046FC48, хранит pointer в [parent+0x64]; teardown сначала вызывает current-child vtable slot +0x10 через 0x004278E9, затем deleting slot +0x08 через 0x00426DFF.
+3. Slot +0x10 для BookFix должен оставаться доступен как 0x0047087B или быть заменён эквивалентной cleanup операцией до освобождения самого object. Он освобождает page wrapper handle и wrapper memory, auxiliary object +0x164 и сбрасывает state +0x198.
+4. Wrapper memory и underlying resource handle — разные ownership layers. Создание/обновление/отрисовка/освобождение handle идёт через исходный resource subsystem; нельзя освобождать только wrapper memory.
+5. Page replacement path должен сохранять старый wrapper при allocation failure нового и освобождать старый только после успешного создания/инициализации нового.
+6. Arrow wrapper slots имеют global lifetime и пока не имеют найденного explicit teardown. DLL port должен либо сохранять совместимую process lifetime, либо вводить доказуемо безопасный shutdown path с проверкой повторного открытия книги.
+7. Конфигурация ZanzarahBook.ini читается через динамический GetProcAddress(kernel32.dll, GetPrivateProfileIntA) с секцией FairyBook, ключом Pages, default 5 и clamp 1..999.
+
+### Оставшиеся неизвестные, влияющие на полноту migration spec
+
+- Runtime подтверждение, что Book child всегда становится current child [parent+0x38] до teardown, и что slot +0x10 выполняется в каждом close scenario.
+- Explicit cleanup/ownership судьба global arrow wrappers.
+- Реализации manager callbacks +0x60/+0x64/+0x144 для context 0x00606064 и точный initialization route global manager base. Текущие выводы о wrapper lifetime основаны на caller-side static evidence, а не на именах callbacks.
+- Семантика некоторых fields +0x164/+0x198 и координатных полей; типы не следует фиксировать до дальнейшего call/data-flow анализа.
+- Runtime поведение при ошибках resource acquisition и повторном открытии/закрытии.
+
+Эта сводка не является готовой DLL implementation spec: она фиксирует уже подтверждённые ABI/lifetime constraints и отделяет их от оставшихся вопросов.
