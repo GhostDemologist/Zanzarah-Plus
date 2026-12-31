@@ -3985,3 +3985,16 @@ The semantic labels Item/Spell/Fairy are supported by the exact row-field crossw
 **Sample comparison:** BookFix and baseline code bytes are identical in ranges 0x00481C34–0x00481E5B, 0x0044794D–0x00447975, 0x0055D5B1–0x0055D5FB, 0x00462E3C–0x00462E75 and 0x004629CA–0x00462BC4 (zero differing bytes in each range). These are shared original-game routines, not new BookFix patches.
 
 **Remaining questions:** low byte of CardId-like DWORD; precise schema/type of 20-byte icon records and their loaders; complete owner collection lifecycle at +0x1100/+0x1160/+0x11C0; exact runtime source of state16 and payload; whether arg1 mode is always equal to arg2 low-nibble tag or merely correlated by producers.
+
+
+## Parser branch `load`: ESI is delimiter position, not a parsed state integer (2026-12-31)
+
+Revisited the parser branch around 0x004A3770 and helper 0x004A40D5:
+- The parser constructs delimiter string at VA 0x005CCAA4: `(),; `.
+- It calls 0x004A40D5 with the source text object, start offset 0 and this delimiter set.
+- 0x004A40D5 scans the source text from the requested offset, tests each character against the delimiter set via 0x00534120, and returns the position of the first matching character. If none is found, it returns sentinel [0x005A5498].
+- The `load` branch at 0x004A3784 checks that the result is not the sentinel and writes that position (ESI) to [parent+0x7320+0x284] through 0x00421073.
+
+Therefore ESI is a token/delimiter offset, not a decimal integer parsed from the load argument. For a conventional four-character `load` token followed immediately by a delimiter, the expected offset would be 4; however, no runtime input sample has been observed, so do not claim a concrete value for all syntaxes. This branch is not evidence that `load` sets Book dispatch code 16. The Book handler still requires code 16; its actual reachable producer remains unresolved.
+
+The literal `exit` branch independently sets state code 4 through 0x004A5CD3. No direct flow from `exit` or `load` to Book dispatch code 16 has been proven.
