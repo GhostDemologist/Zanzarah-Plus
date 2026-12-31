@@ -5573,3 +5573,17 @@ A follow-up checked the direct constructor callsites rather than treating `[cont
 - Client game constructor `0x4BDAD0` allocates its `+0x54` controller and calls `0x4CC4B0` at `0x4BDC0D`, passing `[clientManager+0x04]` and `clientManager+0x08`.
 - Both derived constructors call `0x4CEBC0`, which stores the first argument at `controller+0x74` and the second at `controller+0x78`. Shared synchronizer `0x4CED10` follows the first argument `+0x08` field and then uses that target `+0x7C` registry. It does not use the second argument at `controller+0x78` for this lookup.
 - This narrows the pointer chain to a context object supplied by the owning server/client manager, followed by its `+0x08` member. The exact runtime identity of that member with the large Book UI root (`[Book+0x0C]`) or the compact `0x58ED7E` model remains unproven. No pointer-identity claim is added.
+
+
+## Correction: owner of the +0xB4 reconciliation subobject (2026-12-31)
+
+A constructor-level reassessment found that the previous sections “Book+0xB4 global registry reconciliation” attributed `0x46D282` to the wrong containing object. This is a substantive object-model correction, not merely a naming preference.
+
+- The Fairy Book main constructor is `0x46FC48`; it calls `0x477BD9` for its own member at `Book+0xB4`, then installs Book vtable `0x005A6ED0). `0x477BD9` calls `0x41283F`, which writes four converted color bytes at the start of that member, and initializes a nested object at `+0x10` through `0x564AD6`; it does not install vtable `0x005A6CF0`.
+- A separate, much larger host/root-screen constructor begins at `0x462F61`. It calls `0x48EBD1` with `ECX=host+0xB4`, then writes vtable `0x005A6CF0` to `[host+0xB4]` at `0x46316B`; its own vtable is set to `0x005A6E3C` at `0x463165`.
+- The vtable containing `0x46D282` is therefore the vtable of the **host+0xB4 embedded subobject**, not the Fairy Book's own +0xB4 member. Its slot `+0x54` still resolves to `0x46C16C`; its slot `+0x148` still resolves to `0x46D282`.
+- In `0x46D282`, `[this-0xA8]` resolves to `[host+0x0C]` under the constructor-proven `this=host+0xB4) layout. The code then accesses `[host+0x0C]+0x7C). This is structurally similar to the Book's `[Book+0x0C]+0x7C` access, but the equality of the two context pointers has not been established.
+- The earlier static findings about singleton enumeration, the `<0x4D` guard, and slot `+0x54) dispatch to `0x46C16C` remain valid for the host subobject. What is withdrawn is the claim that this is a Book-owned method or a proven Book roster-population path.
+- The runtime trigger remains unresolved: `0x48F84B` is used by four observed callers with temporary objects carrying base vtable `0x005A75E4`, whose slot `+0x148) is `0x45D7B9`; no observed caller passes the `host+0xB4) subobject. A direct static call/jump xref to `0x46D282` was not found.
+
+**Next checks:** trace the root/host constructor's incoming owner and the value stored at `host+0x0C`; compare it with the context passed into the Fairy Book constructor at `0x46FC48); identify any event/update route that supplies `host+0xB4` to the generic dispatcher; and establish the singleton's actual loaded record membership. Do not treat this routine as a complete owned-Fairy roster source until those links are proven.
