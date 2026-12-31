@@ -201,6 +201,20 @@ The Book main object contains a subobject at `Book+0xB4` that performs a broader
 Direct callers of writer `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE`, `0x46E4B6`, `0x46E4F2`, `0x46E503`, `0x46EDF9`, `0x46EE27`, `0x4704AE`, `0x474740`, `0x4A36EE`, `0x4AE764`, `0x4B1A53`, `0x4B1AD2` and `0x4B1BCD`. These show that descriptor writing is called from multiple root-screen/state paths; the exact semantic trigger of each caller is not yet fully mapped.
 
 **Граница вывода:** descriptor writer and typed registry serialization, Book-specific lazy registration, and the global-object reconciliation path are confirmed by static analysis. The global collection's semantic membership, the runtime trigger for `0x46D282`, whether it covers the complete owned roster, and runtime writers of the five global pointer groups remain open.
+#### Root-screen five-slot random Fairy initialization (`0x422048` / `0x423621`)
+
+A second, distinct root-screen population path uses the same global map and the same parent-screen registry fields:
+
+- Root-screen method `0x422048` starts by clearing active-slot collection `root+0xC0` through `0x42F9F3` and the typed UI registry `root+0x7C` through `0x4382F4`.
+- It iterates five fixed Class0 values `{1, 3, 7, 9, 11}`. For each value it calls `0x423621` with the root-screen pointer in ECX, two caller-supplied DWORD arguments, and the current Class0 value as the third stack argument.
+- `0x423621` enumerates the singleton map through `0x48CF06`/`0x48CF3B`, obtains property index 3 via `0x492980`, and constructs a temporary Fairy UI entry through `0x438B66` using the EntityId from that CardId. It keeps candidates with EntityId `< 0x4A`; when the Class0 argument is nonzero it also compares it with `0x49294D`, which reads FairyRow property index 2 (Class0). The candidate array is capped at 500 entries. A random candidate is selected using `0x521610`.
+- For the selected record, `0x423621` calls `0x437EC1` on `root+0x7C` with `(-1, EntityId)`, then resolves/initializes the selected Fairy's secondary data through `0x492C13` and `0x439124`.
+- Back in `0x422048`, four related wrappers are obtained through `0x4233C3`/`0x4234F2` and attached to the Fairy UI entry through `0x439960`. A `0x324`-byte active-slot object is then constructed through `0x42CF4A` and inserted into `root+0xC0` through `0x42FB9D`. This repeats for all five Class0 values.
+- The only direct caller of `0x422048` found is `0x4B138C`; it passes `ECX = [EBX+0x3D0]` and arguments from `[EBX+0x284]`/`[EBX+0x288]`. This is a root-screen context, but static analysis alone does not establish that this runtime root pointer is the exact parent instance stored in a particular Book object's `+0x0C`.
+
+**Interpretation:** this path proves that the global singleton map contains records that can be used as Fairy-selection candidates, and that the root-screen registry can be explicitly cleared and repopulated with five Class0-selected Fairy UI entries. It does not populate the complete owned roster. The `<0x4A` test is local to this random-selection path, not a universal EntityId limit. The relationship between this path's root instance and the Book parent root remains to be established dynamically or through a stronger caller/object chain.
+
+
 ## 5. Сетка, выбор и панель подробностей
 
 ### 5.1. Сетка и страницы
