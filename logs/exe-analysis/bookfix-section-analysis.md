@@ -5511,3 +5511,15 @@ The code ranges `0x420AC1–0x420B3A`, `0x420C0C–0x420C63`, `0x420D1A–0x420E
 
 **Not confirmed:** the three user-provided hex dumps have no original filenames/paths, so they cannot yet be attributed specifically to `_NNNN.dat`; the writer serializes the current collection contents and does not prove that the collection always contains every owned Fairy. The producer/synchronization paths that populate the Book-visible registry before `0x43870E`, the completeness of the roster, and runtime behavior remain open. No dynamic file-open trace was performed.
 
+### DAT prefix follow-up: ZZVersion, save name and post-name DWORDs
+
+A further pass mapped the prefix helper `0x420AC1` rather than leaving it as generic context data:
+
+- It calls `0x4174DB` with `ECX=[root+0x08]+0x7244`. The serializer writes a length-prefixed string at structure `+0x00`, DWORDs at `+0x10/+0x14/+0x18/+0x1C`, a length-prefixed string at `+0x20`, another length-prefixed string at `+0x30`, then DWORDs at `+0x40/+0x44`. This field order/width matches the ZZVersion structure documented by zzdocs/zzio (Author, build fields, Date, Time, Year, Unknown2).
+- `0x420B3D` returns `root+0x60`; `0x420AC1` writes this string through `0x418FBC`. This is the save-name string in the position immediately after ZZVersion.
+- It then writes DWORD `[root+0x474]`.
+- It calls `0x425A8C` on the scene-state collection at `root+0x264`; that helper counts collection entries and returns `count * 100 / 102` (integer division). The result is written as the next DWORD. This is strongly progress-like by its formula.
+- Thus the original writer places two DWORDs after the save name before the location block: first `[root+0x474]` (likely corresponding by position to `secondsPlayed` in `zzio.Savegame.ReadNew`, but the original semantic name is not proven), then the progress-like `count*100/102` value. This supports the ordering used by `ReadNew` and shows that the omission of these fields in `zzio.Savegame.Write` is not a faithful representation of the original writer for this sample.
+- The exact semantics/source of `[root+0x474]` remain open. Its initialization and other uses need separate tracing before calling it a play-time counter. The user-provided three dumps still lack source filenames/paths, so they cannot yet be matched directly to `_NNNN.dat`.
+
+
