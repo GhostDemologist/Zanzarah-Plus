@@ -5377,3 +5377,13 @@ Revisited the 30 pointer cells previously described as the source for five activ
 
 **Interpretation boundary:** variable names establish OWN and OTHER sets, and the branch behavior is statically confirmed. The exact runtime meaning of OTHER, the source that populates the CVar manager before the bootstrap, and whether the console `set` command is used in normal gameplay remain unresolved.
 
+
+### CVar registration table and value-source boundary
+
+- The 60 CVar registration wrapper addresses (`0x449D04`, then `+0x43` intervals through `0x44AC75`) appear as 60 DWORD function pointers in `.data` at VA `0x005C3258–0x005C3344`. The surrounding table at `0x005C3240` also contains other initializer-like callbacks. This is consistent with a static initializer callback table; the runtime dispatcher was not traced.
+- `0x58B170` lazily initializes singleton manager `[0x00619958]`; `0x58B05F` searches its name-keyed tree; `0x58A81C` returns the value storage at node `+0x1C`. `0x58A535` stores that pointer at CVar object `+0x04` and sets a new variable's default float to 0.
+- `0x58A9CA` is the CVar text setter. The only direct caller found is the console-command handler's `set` branch at `0x4A3AF8` (literal `set` at `0x005CC4D4`); it parses the string and writes the float value. No direct CVar file-loader call was identified.
+- The `game.cfg` string at `0x005C68E8` and `..\\configs` at `0x005C72C0` belong to a separate input-configuration path around `0x4167D7–0x41738F`, which uses `ConfigInput`, `ConfigInputOptions`, `ConfigInputBindings`, and `ConfigInputEnd`. No call path from this parser to the Wizardform CVar manager was found, so this is not evidence that `game.cfg` supplies OWN/OTHER values.
+
+**Remaining unknown:** how the CVar manager's values are populated before the `0x4A7BFC` bootstrap (console command, script, network/game code, another config source, or some combination). The only confirmed mutation path so far is the console `set` command.
+
