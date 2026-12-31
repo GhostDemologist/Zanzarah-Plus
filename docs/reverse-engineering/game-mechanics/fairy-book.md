@@ -292,7 +292,7 @@ Details child не полагается на pointer из Book local list как
 
 - Book globalIndex — CardId.EntityId, не FairyRow UID и не индекс списка.
 - Fairy UI entry — 0xD4-byte object от 0x437EC1; generic 0x18-byte wrapper от 0x437FC2 — другой тип.
-- 0x46D282 и guard <0x4D не доказывают лимит в 77 Fairy EntityIds; downstream handler игнорирует CardType 2.
+- `0x46D282` и guard `<0x4D` не доказывают лимит в 77 Fairy EntityIds. Для Book+0xB4 virtual slot `+0x54` разрешается в `0x46C16C`, который обрабатывает CardType 2 и создаёт Fairy UI entry; прежнее утверждение об игнорировании CardType 2 относилось к другой функции `0x46CD5B` (slot `+0x124`) и было исправлено.
 - .aed filename строится из FairyRow.Mesh (property 0), не непосредственно из EvolCId/EvolVar.
 - Fairy index memory-corruption/crash cause не установлен. Для base FBS01 EntityIds 0–76, 140 и 141 остаются в пределах 200-byte cleared marker buffer; в прослеженных Book/registry paths другой прямой EntityId-indexed fixed array не найден. Это не исключает проблемы в не исследованных подсистемах, malformed descriptors или object lifetime.
 
