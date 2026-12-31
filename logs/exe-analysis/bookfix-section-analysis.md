@@ -4995,12 +4995,13 @@ Producer for the descriptor file is now identified in the original EXE:
 - `0x420D1A` serializes two groups through `0x420AC1` and `0x420C0C`, then closes the stream through `0x418D35`.
 - `0x420AC1` serializes data associated with `[root+0x08]+0x7244`, root fields `+0x60` and `+0x474`, and the object at `root+0x264`.
 - `0x420C0C` writes 8 bytes from `root+0x46C`, serializes `root+0x264` through `0x425C04`, root registry `root+0x7C` through `0x438306`, `root+0x47C` through `0x42A70F`, global object `0x5FAD30` through `0x48D084`, and an additional structure through `0x443984`.
+- `0x420C0C` first writes DWORD `8` followed by the 8-byte location block. `0x48D084` writes immediate count `0x31` (49) and then 49 pairs of DWORDs from `0x5FAD30`; `0x443984` writes global DWORD `[0x005C8B8C]`, whose default `9999` is assigned by `0x4439A3`. These are direct EXE facts and align with the external DAT schema's GlobalVar and SwitchGameMinTries fields.
 
 `0x438306` serializes the generic registry by writing its header/count field, iterating entries through `0x42386B`, writing each entry's packed CardId DWORD `[entry+0x04]` through `0x498FB0`, then calling `0x48156F`. The common serializer `0x48156F` writes `[entry+0x08]`, `[entry+0x0C]`, BYTE `[entry+0x10]`, and dispatches virtual slot `+0x18` for the type-specific payload.
 
 For Fairy vtable `0x5A63E4`, virtual slot `+0x18` resolves to `0x439AB2`. It writes Fairy-specific fields: DWORDs `+0x38..+0x4C`, four 3-byte components from `+0x80`, 16 bytes at `+0x18`, active-slot index `+0x7C`, DWORD `+0x68`, 20 bytes at `+0xB4`, DWORDs `+0x58/+0x5C`, and the string at `+0x8C`. The corresponding load/update virtual slot `+0x1C` is `0x439B98`, reached through `0x4815A5`.
 
-Therefore this `.dat` is a composite root-screen state descriptor containing a typed registry snapshot, not a proven dedicated Fairy inventory file. The serializer persists the registry entries present in `root+0x7C` at the time of writing. Whether that collection always equals the complete set of owned Fairies remains unproven.
+The `.dat` written by `0x420D1A` is a DAT savegame container, not merely a UI snapshot: `0x420C0C` emits the main sections in a sequence matching zzdocs' DAT schema—8-byte location block, GameState/scene collection, typed card/inventory collection, two-DWORD block, 49 GlobalVar pairs, and SwitchGameMinTries. `root+0x7C` is therefore a typed card/inventory collection in this save path. The writer serializes the entries present there at save time; whether every owned Fairy is always present depends on the still-open inventory producer/synchronization paths. The three user-supplied hex dumps have matching high-level markers, but their original paths/names were not supplied, so their identity as these exact `_NNNN.dat` files is not yet established.
 
 Direct callers of `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE`, `0x46E4B6`, `0x46E4F2`, `0x46E503`, `0x46EDF9`, `0x46EE27`, `0x4704AE`, `0x474740`, `0x4A36EE`, `0x4AE764`, `0x4B1A53`, `0x4B1AD2` and `0x4B1BCD`. These show that descriptor writing is called from multiple root-screen/state paths; the exact semantic trigger of each caller is not yet fully mapped.
 Additional incremental registry paths were also identified:
@@ -5014,7 +5015,7 @@ These paths must be accounted for as consumers/view builders, but they do not es
 
 ### Текущий статус и следующий вопрос
 
-FBM-001 частично выполнена: caller chain пяти active slots, writer `0x420D1A`, composite descriptor layout and typed registry serialization are reconstructed. `0x43851C` is a component-local view builder, not a root-registry producer; `0x43848D` merges existing registry data into a temporary collection, with source semantics still open. Next trace direct `0x437EC1` callers and determine which paths create Fairy entries beyond the five active slots.
+FBM-001 частично выполнена: caller chain пяти active slots, DAT savegame writer `0x420D1A`, main section order and typed card/inventory serialization are reconstructed; completeness of the owned-Fairy roster in `root+0x7C` remains open. `0x43851C` is a component-local view builder, not a root-registry producer; `0x43848D` merges existing registry data into a temporary collection, with source semantics still open. Next trace direct `0x437EC1` callers and determine which paths create Fairy entries beyond the five active slots.
 
 ## Сверка итогов General Book-mechanics audit с последующими результатами (2026-12-31)
 
