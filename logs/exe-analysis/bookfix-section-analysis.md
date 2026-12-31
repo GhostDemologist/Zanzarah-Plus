@@ -5981,3 +5981,12 @@ A full constructor-argument re-audit resolved the collection-owner confusion. Th
 contextWrapper+0x7C is still a separate inline collection because contextWrapper is at rootScreen+0x08 and has its own +0x7C member. None of the Book list or host paths above uses it. Its semantic role and population lifecycle remain open.
 
 **Withdrawn interpretation:** the prior model “rootScreen+0x7C = DAT inventory, contextWrapper+0x7C = Book-visible registry” is wrong. The Book grid and DAT use rootScreen+0x7C. This correction supersedes the earlier notes that assigned `0x46D282`, `0x46C560`, `0x4665AD`, `0x4689B7`, or `0x4676B6` to contextWrapper+0x7C.
+## Qualification: contextWrapper+0x7C is not yet proven to be a collection (2026-12-31)
+
+The corrected constructor chain proves that Book+0x0C and root-screen host+0x0C point to rootScreen, while rootScreen+0x08 points to contextWrapper. The previously inferred contextWrapper+0x7C “collection” came from the wrong owner calculation.
+
+- All confirmed Book-grid, DAT, controller and host-side InventoryCard paths use rootScreen+0x7C.
+- No current constructor or call path in this trace proves that contextWrapper+0x7C is an InventoryCard collection. It may be another object/field; its type and semantics must remain unknown until a constructor or consumer establishes them.
+- Earlier journal statements that called contextWrapper+0x7C a separate Book registry are superseded by the constructor correction above.
+
+**Rule going forward:** refer to contextWrapper+0x7C only as an untyped field until its initialization and consumers are traced.
