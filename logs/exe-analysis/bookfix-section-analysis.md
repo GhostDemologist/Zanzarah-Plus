@@ -4079,3 +4079,29 @@ The alternate pair `0x4F7E90/0x4F7E60` is a dynamic buffer/iterator-oriented imp
 - Confirmed: BookFix resource detach ultimately delegates through provider callback `[manager+0x134]` in the normal startup mode.
 - Not yet confirmed: what concrete object/function is stored at `+0x134`, what resource lifetime transition it performs, and whether manager shutdown drains all outstanding resource handles.
 - Porting requirement: a DLL must use the host engine's live manager/provider interface or a verified equivalent. Hardcoding `0x4EF720`/`0x4EF700` is not sufficient because they are only thunks and their target fields are runtime-owned.
+
+## Resource-manager owner lifecycle: startup and teardown caller (2026-12-31)
+
+Проверен caller `0x40D932` и его paired teardown path `0x40D9A4`.
+
+### Startup ownership
+
+`0x40D932` is a constructor-like initializer for a larger engine/root context. It stores two external/context pointers in `[this+0x20]` and `[this+0x24]`, initializes its internal fields, calls `0x4EFEC0(0,1)`, then sets `[context+0x08]=1` and invokes several subsystem initializers (`0x512250`, `0x525AE0`, `0x521370`, `0x5216A0`, `0x523690`, `0x526690`, `0x52EDA0`).
+
+This establishes that the global resource-manager setup is part of a broader engine context initialization, not a Book-specific startup path.
+
+### Teardown
+
+`0x40D9A4` is the paired teardown path for that context. It calls `0x4EFE80`, clears `[context+0x08]`, then destroys two owned collection-like members at `this+0x10` and `this` via `0x489CF0`.
+
+`0x4EFE80` checks global state `[0x606060]`. If nonzero, it returns without running its shutdown sequence. If zero, it calls `0x4F8170`, calls `0x4F7520` twice, and clears `[manager+0x14C]`. The helper does not explicitly null `[0x606064]` in the visible code.
+
+Therefore a manager-related teardown hook exists and is called by the owning engine context destructor, but the exact release of all resource handles is not yet demonstrated. In particular, the visible `0x4EFE80` path does not iterate BookFix's global arrow slots or call `0x56397B`/`0x4D02E4` on them.
+
+### Revised arrow lifetime conclusion
+
+Previous notes said that global arrow wrappers may persist until process exit because no per-slot release was found. This remains plausible, but now there is a known engine-context teardown path. It is still **not proven** that `0x4F8170`/`0x4F7520` release the arrow wrappers or that the global resource manager drains all outstanding handles. The arrow ownership question remains open rather than resolved as either a leak or an intentional cache.
+
+### Porting requirement
+
+A DLL should not independently call the manager teardown helpers unless it owns the corresponding engine context. The observed manager is shared infrastructure initialized and torn down by the engine root context; BookFix consumes it but does not own it.
