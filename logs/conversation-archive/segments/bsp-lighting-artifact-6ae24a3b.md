@@ -2,7 +2,7 @@
 
 **Conversation ID:** `6ae24a3b-7d2c-83ea-9a91-950ffda826ed`  
 **Дата:** 2026-10-28 (UTC)  
-**Источник:** вложенный экспорт `research-temp/Logs_dump/file_00000000cb9081f4b4ffe5eb019cbe91.dat` (Git blob SHA `b530d3a5d026c94c743fb77c08f4aa3e6be3d571`), внутренний файл `conversations.json`.  
+**Источник:** вложенный экспорт `research-temp/Logs_dump/file_00000000cb9081f4b4ffe5eb019cbe91.dat` (Git blob SHA `b530d3a5d026c94c743fb77c08f4aa3e6be3d571`), прикреплённый в беседе `6ae69e60-e8bc-83eb-9dbf-5c1b8b763102`, message `78f1a466-ac48-45e8-9496-96019b1932e1`; извлечён внутренний `conversations.json`.  
 **Структура:** 101 mapping node, 100 message-bearing nodes, без ветвления. В читаемую копию включены 26 пользовательских/обычных текстовых сообщений; внутренние служебные записи экспортной структуры не включены.
 
 ## Тематическая сводка

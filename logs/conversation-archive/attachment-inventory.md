@@ -275,7 +275,7 @@ SHA здесь — Git blob SHA, а не SHA-256 файла. Сопоставл�
 
 ### 4.10. Восстановление дополнительной беседы и BSP/SCN-вложений
 
-Внутренние `conversations.json` и `library_files.json` вложенного ZIP `file_00000000cb9081f4b4ffe5eb019cbe91.dat` были извлечены и сопоставлены. Найдена дополнительная релевантная беседа `Поиск байтовой ошибки` (`6ae24a3b-7d2c-83ea-9a91-950ffda826ed`), отсутствующая во всех семи JSON-шардах основного набора. Её читаемая копия сохранена в `logs/conversation-archive/segments/bsp-lighting-artifact-6ae24a3b.md`.
+Внутренние `conversations.json` и `library_files.json` вложенного ZIP `file_00000000cb9081f4b4ffe5eb019cbe91.dat` (прикреплён в беседе `6ae69e60-e8bc-83eb-9dbf-5c1b8b763102`, message `78f1a466-ac48-45e8-9496-96019b1932e1`) были извлечены и сопоставлены. Найдена дополнительная релевантная беседа `Поиск байтовой ошибки` (`6ae24a3b-7d2c-83ea-9a91-950ffda826ed`), отсутствующая во всех семи JSON-шардах основного набора. Её читаемая копия сохранена в `logs/conversation-archive/segments/bsp-lighting-artifact-6ae24a3b.md`.
 
 Для этой беседы в старом `library_files.json` найдено 11 attachment records. Девять payload присутствуют в ZIP; восемь из них материализованы в отдельные `.dat` файлы, девятый (`Screenshots.rar`, 6 164 371 байт) остаётся внутри исходного ZIP. Ещё два объекта (`chart-1.png`, 229 004 байта; `sd_0221_light_test.scn`, 119 507 байт) представлены только metadata и в ZIP отсутствуют.
 

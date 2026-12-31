@@ -1,7 +1,11 @@
 {
   "source_archive": {
     "path": "research-temp/Logs_dump/file_00000000cb9081f4b4ffe5eb019cbe91.dat",
-    "git_blob_sha": "b530d3a5d026c94c743fb77c08f4aa3e6be3d571"
+    "git_blob_sha": "b530d3a5d026c94c743fb77c08f4aa3e6be3d571",
+    "original_name": "2b3cc9aa7c25f38ae828379b90f0af9c3ea79f9958501d00227ae29b6c607c69-2026-11-01-03-00-45-38f7549e4d7b48329774d5cc51ff1ca8.zip",
+    "file_id": "file_00000000cb9081f4b4ffe5eb019cbe91",
+    "origination_thread_id": "6ae69e60-e8bc-83eb-9dbf-5c1b8b763102",
+    "origination_message_id": "78f1a466-ac48-45e8-9496-96019b1932e1"
   },
   "conversation": {
     "id": "6ae24a3b-7d2c-83ea-9a91-950ffda826ed",
