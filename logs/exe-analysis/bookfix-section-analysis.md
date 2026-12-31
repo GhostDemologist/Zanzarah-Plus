@@ -5551,4 +5551,17 @@ A review of root field `+0x474` found a semantic ambiguity that must not be hidd
 - Therefore the original EXE confirms two DWORD positions after the save name and strongly confirms the second as progress-like. It does **not** confirm that the first is `secondsPlayed`. `zzio.Savegame.ReadNew` labels that position `secondsPlayed`, but this is an external interpretation that remains unverified against the original object semantics.
 - Do not use the `secondsPlayed` label in EXE-facing documentation until the `+0x474` field's writer/lifecycle is resolved. Exact attribution of the three user hex dumps to `_NNNN.dat` also remains open.
 
+### User DAT dump parsing: post-name fields confirmed by three samples
+
+The three hex dumps supplied in the conversation were re-read with the length-prefixed save-name boundary rather than visually treating `0x3A` as part of the name. This resolves the prior uncertainty about the first DWORD:
+
+| Save name | Name length | secondsPlayed DWORD | progress DWORD | Location size | Scene ID | Entry ID | Scene count |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Jani Test Bug` | 13 | 3130 (`0x0C3A`) | 24 | 8 | 3011 (`0x0BC3`) | 0 | 25 |
+| `Amy` | 3 | 826 (`0x033A`) | 6 | 8 | 1243 (`0x04DB`) | 0 | 11 |
+| `Walkthrough` | 11 | 699 (`0x02BB`) | 9 | 8 | 2420 (`0x0974`) | 0 | 10 |
+
+For the first two samples, byte `0x3A` is the low byte of the secondsPlayed DWORD (`3A 0C 00 00` and `3A 03 00 00`), not a colon appended to the save name. The third sample begins its first DWORD with `BB 02 00 00`. All three then show location block size 8, scene ID, entry ID 0, and the indicated scene count. This aligns with both the original EXE writer order and `zzio.Savegame.ReadNew`.
+
+**Updated interpretation:** the three samples provide direct evidence for interpreting `[root+0x474]` as secondsPlayed in the DAT save context, and the next DWORD as progress. The separate `0x42104A` → `0x443B8C` callsite that passes the address of `[root+0x474]` as a `%s` argument remains an unexplained context-specific use; it does not outweigh the consistent three-sample save layout. Exact original filenames/paths are still unavailable, so attribution to `_NNNN.dat` remains unconfirmed.
 
