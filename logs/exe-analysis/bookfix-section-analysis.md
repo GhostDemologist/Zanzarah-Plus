@@ -3775,3 +3775,42 @@ Entry 0x004AE523 не имеет найденного прямого CALL/JMP xr
 - 0x0058D91D–0x0058DA00 (manager teardown).
 
 Таким образом, вся исследованная event-state pipeline присутствует одинаково в baseline и BookFix samples и не является новой логикой BookFix patch.
+
+
+## Polymorphic event object variants in parent+0x7860 (2026-12-31)
+
+Проверены все найденные constructor call sites для parent field +0x7860. Это не один конкретный event class, а polymorphic pointer, который в разных paths может указывать на разные derived objects.
+
+### Book-dispatch variant
+
+- Constructor: 0x004A973D, вызван из 0x004A2395.
+- Allocation size: 0x300.
+- Base initializer: 0x004A5BA9 with discriminator/size argument 0x10000.
+- Vtable: 0x005A7888.
+- Slot +0: 0x004A982B (destructor wrapper).
+- Slot +4: 0x00413587 (false-return stub).
+- Slot +8: 0x004A98C2 (state-code dispatcher).
+- Base pointer layout: eventObject+0x08 = parent+0x7320; +0x0C = parent+0x77AC; +0x2FC = parent+0x77E8.
+
+Это единственный из проверенных constructors, для которого slot +8 ведёт к Book-related state dispatcher 0x004A98C2.
+
+### Other variants
+
+Два других constructors создают object variants через тот же base initializer 0x004A5BA9, но с discriminator 0x20000:
+- 0x004B0D95, call site 0x004A272E;
+- 0x004B0F96, call site 0x004A2B29.
+
+Оба устанавливают vtable 0x005A78D0; slot +8 у этого vtable = 0x004B11C0, а не 0x004A98C2. В call sites parent+0x7320 и parent+0x77AC передаются в обратном порядке относительно Book-dispatch variant; поэтому нельзя переносить mapping eventObject+8 = parent+0x7320 на все instances в parent+0x7860.
+
+Оба variants используются вместе с state code 30, тогда как Book-dispatch variant создаётся в path, где owner state code устанавливается в 9. Это показывает, что 0x004A3D6B является generic polymorphic dispatch site: реальная функция определяется runtime vtable event object.
+
+### Implications
+
+- Call site 0x004A3D6B → virtual +8 является подтверждённым generic event dispatch point.
+- Book activation chain 0x004A98C2 → table index 16 → 0x004ADEB1 относится только к object variant vtable 0x005A7888.
+- Нельзя трактовать state code 16 как универсальный код для всех object variants в parent+0x7860: у derived variant vtable 0x005A78D0 slot +8 ведёт в отдельный handler 0x004B11C0.
+- Constructor path 0x004A2395 создаёт Book-dispatch variant, но конкретный event/input, который затем вызывает state16 writer 0x004AE523, пока не найден.
+
+**Подтверждено:** три constructor paths; allocation sizes/discriminators where directly visible; vtable/slot mapping; reversed linked-pointer layout in non-Book variants; generic virtual +8 dispatch behavior.
+
+**Открыто:** complete vtable 0x005A78D0 handler contract; caller/registration for 0x004AE523; whether code16 can be set through additional variant or only through 0x005A7888 path.
