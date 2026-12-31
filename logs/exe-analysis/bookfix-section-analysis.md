@@ -3060,3 +3060,50 @@ Base initializer 0x0044B71B:
 5. Сравнить reset/repopulation path 0x00422048 с event-sequence path 0x0041F3F3; оба меняют collection state, но их назначение пока различается.
 
 **Следующий приоритет:** caller graph виртуального slot +0 (0x0041F3F3) и источник входных байтов. Это должно установить, является ли sequence parser игровым input mechanism, UI action handler или другим компонентом owner lifecycle. DLL migration requirements пока не фиксировать.
+
+
+## Дополнение: vtable lifecycle owner class 0x005A5DC0 (2026-12-31)
+
+### Vtable map
+
+Для Book-owner class vtable 0x005A5DC0 дополнительно сопоставлены первые slots и тела методов:
+
+| Offset | Target | Наблюдаемый контракт |
+|---|---:|---|
+| +0x00 | 0x0041F3F3 | обработка входного BYTE и последовательностей; при совпадении изменяет owner collection +0x7C |
+| +0x04 | 0x0041F22A | настройка/обновление нескольких embedded members, включая selection subobject +0xC0; полный контракт требует отдельного разбора |
+| +0x08 | 0x0041F356 | release/reset path: очищает связанный объект по [this+8]+0x184C, вызывает virtual +8 у объектов +0x58, +0x54, +0xC0 и +0x188; очищает связанные state flags |
+| +0x0C | 0x0041ECAF | deleting destructor wrapper: вызывает 0x0041ED58 и при bit 0 аргумента освобождает this через 0x004D02E4 |
+| +0x10 | 0x00424C67 | не исследован в этом проходе |
+| +0x14 | 0x00421702 | не исследован в этом проходе |
+| +0x18 | 0x004217B1 | helper вызывает 0x00421B4E и 0x00422812 |
+| +0x1C | 0x00422008 | helper очищает/перестраивает часть component state; тело изучено частично |
+| +0x20 | 0x00422E08 | не исследован в этом проходе |
+| +0x24 | 0x00422031 | вызывает virtual +0x20 текущего owner object и затем 0x00422ACD |
+| +0x28 | 0x00421F02 | конструктор/инициализатор отдельного embedded helper object; не исследован полностью |
+
+### Destructor 0x0041ED58
+
+0x0041ED58 восстанавливает vtable 0x005A5DC0, затем выполняет последовательность очистки:
+- child/subobject +0x188 через 0x004278E9;
+- objects по +0x58 и +0x54 через их virtual +0x0C, затем обнуляет поля;
+- несколько embedded members по +0x3FC, +0x39C, +0x35C, +0x308, +0x2C0, +0x2A0, +0x264;
+- subobject +0x188 через 0x00426DFF;
+- embedded member +0x148 через 0x0041ED0F;
+- embedded member +0xFC через 0x0041ECCB;
+- в конце вызывает 0x00422774 для component по this, то есть для root collection +0x7C и secondary subobject +0xC0.
+
+Это подтверждает, что Book-owner component cleanup происходит в составе общего destructor owner class, после перечисленных выше member cleanup calls. 0x0041ECAF является deleting wrapper, а 0x0041ED58 — основная последовательность cleanup; не смешивать эти две функции.
+
+### Runtime/lifecycle implications
+
+- Root collection +0x7C и secondary selection component +0xC0 имеют общий component destructor 0x00422774, но могут также проходить отдельный in-place reset.
+- Owner class vtable +8 path 0x0041F356 способен очищать ряд связанных объектов/состояний, включая +0xC0, без доказательства уничтожения самого owner object.
+- Поэтому при анализе Book state transitions важно различать: release/reset vtable +8; in-place collection reset 0x00422048; full owner destructor 0x0041ED58 → 0x00422774.
+- Полный порядок взаимодействия с Book object по [parent+0x64] ещё не восстановлен в этом фрагменте; не считать приведённый destructor map доказательством освобождения Book child.
+
+**Подтверждено статически:** vtable owner class и ключевые lifecycle slots; полный destructor path до 0x00422774; separate reset/release paths.
+
+**Не установлено:** точная семантика slots +4/+0x10/+0x14/+0x20/+0x28; вызовы vtable +0 в runtime; момент, когда owner destructor наступает относительно закрытия Book; полный cleanup Book pointer [parent+0x64].
+
+**Следующий приоритет:** caller/state-transition graph для slots +0/+8/+0x18/+0x20 и восстановление полного порядка освобождения Book pointer [parent+0x64] относительно owner component. Для переноса в DLL необходима именно эта lifetime boundary.
