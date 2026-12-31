@@ -5164,3 +5164,17 @@ Cross-check performed against the external `zzio` reference pinned in the reposi
 - Original `0x499632` appears to read a uniform third DWORD and payload byte count for every cell; `zzio` has type-specific decoding and reads String as ZString. Exact type numbering, string termination/length handling, and ForeignKey representation in original EXE remain to be established.
 - Need compare a known original FBS binary row byte sequence with the `0x499632` read sequence, or trace the actual database file opened by `0x48A05A`. Without that, do not rename the wrapper to `FBSRow` or treat the original reader as identical to `zzio`.
 
+
+## Book mouse-coordinate producer: bounded follow-up (2026-12-31)
+
+Preflight confirmed that the open question is specifically the producer of `[Book+0x5C]` and `[Book+0x60]`; the Book hit-test consumer is already documented at `0x47037D` and the Book event handler at `0x470460`.
+
+- `0x47037D` reads the two DWORDs `[Book+0x5C]` and `[Book+0x60]` as the current pointer coordinates, compares them with the grid origin at `Book+0x184/+0x188`, computes a 9×9 cell index, and resolves a Fairy entry from the Book local list.
+- `0x470460` does not write those coordinate fields. It calls `0x4070F1` on `[Book+0x08]` (pending input-action query), updates child/detail components through `0x487C1E` and `0x477D23`, then invokes the grid hit-test `0x47037D`.
+- `0x4070F1` constructs a two-part input query (`type=1`, action code `0x0C`) and calls `0x417A6A` through the input device at `[inputContext+0x04]`. The observed code returns an input-state byte; it does not write Book coordinates.
+- Parent event path `0x42824A` first calls `0x4431D7` on the current child, then calls `0x427FAB` and keyboard/state handler `0x427B1B`. `0x427FAB` forwards the event argument to virtual slot 0 of `[parentContext+0x54]`; the static trace has not yet proven that this object is the Book instance.
+- `0x443171` and `0x47869B` perform hit-testing with coordinates stored on a separate container object (`container+0x5C/+0x60`) and resolve its child through a component list. These fields are not the Book's own `[Book+0x5C/+0x60]`; no direct copy between the two pairs was found in the traced path.
+- The root-screen constructor at `0x41EA5D` creates a helper at `root+0x2A0` through `0x425746`; that helper contains a transform child constructed by `0x431834`. The transform method `0x431897` consumes a vector-like event object and performs coordinate transforms, but no proven dataflow connects its output to the Book's `+0x5C/+0x60` fields. Treat it as a candidate dependency only, not as the confirmed mouse producer.
+
+**Conclusion:** the Book coordinate consumer and part of the parent event-dispatch chain are known, but the upstream writes to the Book's two coordinate fields have not been identified. Several nearby `+0x5C/+0x60` stores belong to unrelated objects/classes and must not be conflated. The next static target is to establish the object identity at `0x427FAB` and inspect the base/child dispatch method that receives the event before `0x470460`; runtime pointer tracing would be the most direct confirmation.
+
