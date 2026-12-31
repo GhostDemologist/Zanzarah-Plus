@@ -472,3 +472,17 @@ The controller/registry findings above were initially disassembled in `zanthp.13
 - Fairy Book constructor range `0x46FC48–0x470407) and following range `0x47040C–0x470460) are also identical. The only difference in this tested span is the five-byte BookFix patch at `0x470407–0x47040C), the known relative JMP from `0x470407` to `.zbook+0x57` (`0x682057`).
 
 **Scope:** the new host/controller/registry facts are not artifacts of the 1366×768 baseline; they are present in the original executable and BookFix target. The BookFix-specific behavior begins at the patched callsite `0x470407`; the constructor and synchronization code compared above remains unchanged.
+
+
+#### DAT inventory collection versus Book-visible registry
+
+The two inline collections have now been assigned distinct owners and roles:
+
+- The DAT writer `0x420EAD) is called with `ECX=&[parent+0x7320]` at `0x4A20DC`. The object at parent+0x7320 is the root-screen UI instance constructed by `0x41E99D). Its `+0x7C) collection is the collection passed to `0x438306) by the save writer and rebuilt by `0x438360) on load. This is the serialized typed InventoryCard collection.
+- `0x438360) receives `ECX=&[rootScreen+0x7C]` and the root-screen pointer as its second argument. It clears/rebuilds that collection and active slots at `rootScreen+0xC0). The root-screen constructor `0x4226D6) also constructs its own inline collection at `rootScreen+0x7C) through `0x437E32).
+- The Book-visible registry is different: `[Book+0x0C]) is the shared context wrapper at parent+0x38, and the Book/host use the inline collection at `contextWrapper+0x7C). The root-screen instance stores this same wrapper pointer at `rootScreen+0x08), but its own inventory collection remains at `rootScreen+0x7C).
+- Book local-list builder `0x43870E) initializes `Book+0x170), iterates the global database map, reads each record's property 3 (CardId), looks up that CardId in `contextWrapper+0x7C) through `0x4381D1), and appends the found entry pointer. This function does not directly inspect the serialized inventory collection `rootScreen+0x7C) or filter on the entry's `+0x10) byte.
+- Both the DAT inventory path and Book registry path can create the same 0xD4 Fairy entry type through `0x437E7C)/`0x437EC1). This establishes shared entry structure, not shared collection identity or shared object pointers.
+- `0x4387E9) is a separate collection-count routine. It iterates a supplied collection, filters CardType 2, and checks entry byte `+0x10 == 1) before counting by Fairy class. This is consistent with the serialized `isInUse/isUsed) byte, but its exact gameplay meaning should not be expanded to “owned” without further evidence.
+
+**Interpretation:** the savegame InventoryCard collection and the Book-visible Fairy registry are separate containers that can hold the same entry type. The Book's current local-list construction is driven by the global database map plus presence in the context-wrapper registry; it does not directly filter the savegame inventory. The mechanism that synchronizes ownership/use state between these containers remains unresolved.
