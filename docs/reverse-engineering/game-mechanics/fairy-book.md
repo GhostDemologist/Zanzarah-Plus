@@ -58,6 +58,8 @@ Book сохраняет root screen pointer в [Book+0x0C] и при актив�
 
 Book manager по Book+0x1C владеет шестью дочерними объектами: пять tagged children с IDs 0x6100, 0x6101, 0x6102, 0x6103, 0x6204 и отдельным state child с tag 0. Объект Book+0x198 — отдельная heap allocation, принадлежащая manager, а не embedded substructure.
 
+Book main object constructor `0x46FC48` first calls shared base constructor `0x4430FF`, which initializes the base UI context and component-manager field `+0x1C` and temporarily installs base vtable `0x005A64C0`. The derived Book constructor then installs final vtable `0x005A6ED0`; its slot 0 is input/event method `0x470460`, and slot `+0x04` is method `0x470506`. Generic dispatch helpers `0x4431D7` and `0x4431FA` use the final vtable of the object passed in ECX, not a fixed wrapper vtable.
+
 Список по Book+0x170 — **не владеющий** список указателей на уже зарегистрированные Fairy UI entries. Book находит entries в root registry, но не создаёт и не удаляет их в процессе обычного построения списка.
 
 ## 4. Fairy UI entry и идентификаторы
