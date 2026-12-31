@@ -5,6 +5,10 @@
       "size_bytes": 4631
     },
     {
+      "path": "conversation_summaries.json",
+      "size_bytes": 953
+    },
+    {
       "path": "conversations-zanzarah-01.json",
       "size_bytes": 1643369
     },
@@ -789,6 +793,12 @@
     "library_files.json": {
       "files": [
         "library_files.json"
+      ],
+      "sharded": false
+    },
+    "conversation_summaries.json": {
+      "files": [
+        "conversation_summaries.json"
       ],
       "sharded": false
     }
