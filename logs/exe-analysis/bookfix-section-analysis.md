@@ -6114,3 +6114,25 @@ Byte ranges were compared in `zanthp.exe`, `zanthp.1366x768.exe`, and `zanthp.13
 - `0x420F06–0x421006` and `0x421013–0x421063` (DAT/reset paths)
 
 **Conclusion:** manager lifecycle is more than a single setter: +0x294 is the live pointer, +0x298 is a retained identity key used by client re-resolution, and +0x488 is a validity byte. The unbind helper preserves the key by design or at least by observable behavior. Exact no-match runtime behavior and the full ownership/destruction semantics of the manager object remain open.
+## Manager +0x74 generated identity and client lookup key provenance (2026-12-31)
+
+Tracing the object constructor used by the server manager creation path explains the meaning of rootScreen+0x298.
+
+### Constructor chain
+- Server-side workflow at `0x4AE6A3` calls `0x58F3A3`; EAX is retained as the object later published to rootScreen+0x294 at `0x4AE6DA`.
+- `0x58F3A3` allocates a 0x1CC-byte object and calls `0x474834` to construct it. It then inserts the resulting object into the owning collection at owner+0x10 via `0x43C03A`.
+- `0x474834` calls `0x4226D6` with type value 3, initializes its derived fields and sets vtable `0x005A71C4`.
+- `0x4226D6` calls base constructor `0x4242E3`, then initializes the five-slot subobject at +0xC0 through `0x42F947`. This corresponds to the active-slot collection whose internal pointer array is at +0xE0 and selected index at +0xF4.
+- `0x4242E3` reads global DWORD `0x005C8158` into object+0x74, then increments the global. The only direct `.text` references found for this global are the read and increment in this constructor.
+
+### Key semantics
+- `0x421775` copies manager+0x74 to rootScreen+0x298.
+- Client handler `0x4AF0FA` passes rootScreen+0x298 to `0x43AF97`; the latter enumerates the manager collection and compares each candidate's +0x74 against the key.
+- Thus +0x74 is a generated per-object serial/identity in the constructor chain, and +0x298 is the retained identity lookup key used for client-side re-resolution. It is not a raw pointer. It is not proven to be a network ID or player ID.
+- `0x58F3A3` has additional callers at `0x4A7CBB`, `0x58F634`, and `0x58F86E`; these also use the shared object-construction path, but their complete gameplay semantics remain open.
+- The initial value, wraparound handling, persistence across process/session, and whether server/client serial spaces are globally coordinated are not established. The client lookup's null-return edge case remains open.
+
+### Binary identity
+Ranges `0x4242E3–0x424388`, `0x4226D6–0x422755`, `0x474834–0x474939`, `0x58F3A3–0x58F4A6`, and `0x43AF97–0x43AFC1` were compared across original `zanthp.exe`, 1366x768 baseline and BookFix executable; all bytes are identical.
+
+**Conclusion:** the manager-binding lookup key now has a concrete structural origin: it is derived from a generated serial stored in manager+0x74. The key's wider lifetime domain and runtime no-match behavior still require further tracing.
