@@ -5199,3 +5199,16 @@ Follow-up on the active-deck overlay flag `[FairyUIEntry+0x10]` already describe
 
 **Conclusion:** the active-state flag writer is `0x481565`; the Fairy-entry lifecycle wrappers are `0x439A1A` (set) and `0x439A0E` (clear). The state changes at active-slot insertion/removal and registry rebuild, rather than in the Book drawing code. The exact visual use of the flag remains in the previously traced Fairy overlay draw path.
 
+
+## Parent input action that selects the Book main object (2026-12-31)
+
+Follow-up on the documented F1/Book activation path distinguishes the Book main object from the separate state/tween helper at `+0x198`.
+
+- Parent state object constructor at `0x426895` allocates child slot `[parent+0x64]` with size `0x19C` and constructs it through `0x46FC48`. That constructor installs Book main vtable `0x005A6ED0` and initializes Book fields including `+0x164`, `+0x170`, `+0x180` and `+0x194`.
+- In parent input handler `0x427B1B`, input action code `0x18` is queried through `0x407099` at `0x427F39`. If active, the handler sets internal action value `7` and calls `0x42701F`.
+- `0x42701F` dispatches action 7 through jump-table index 6 at `0x0042785D` to `0x4272E0`, which loads `[parent+0x64]` and stores it as the current child at `[parent+0x38]`. Thus the internal action code `0x18` selects the object constructed by `0x46FC48`, i.e. the Book main object.
+- The same parent constructor's `[parent+0x60]` child is a different object constructed through `0x47093C` (vtable `0x005A6EFC`); it is not the Book main object.
+- The separate helper `0x4708CF` calls `0x47E7C3` on `[ECX+0x198]`, but its only observed direct call is at `0x427C68` in a different parent state branch, where the current child is checked against `[parent+0x78]`. This is not the keyboard branch at `0x427F39`; do not describe the `+0x198` helper activation as the F1 action without further object-identity evidence.
+
+**Conclusion:** the static F1-associated input action path selects the Book main object through `[parent+0x64]`. The separate `Book+0x198` state/tween object exists and is destroyed by the Book destructor, but its user-facing role and any direct F1 relationship remain unresolved. The physical key binding for internal input action code `0x18` remains grounded in the existing documented/user-observed mapping, not in this EXE code alone.
+
