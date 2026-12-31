@@ -3171,3 +3171,29 @@ Base initializer 0x0044B71B:
 **Не установлено:** полный контракт 0x00470323; точный момент cleanup относительно UI state transition и финального outer destructor; возможны ли несколько Book allocations за lifetime одного source object.
 
 **Следующий приоритет:** разобрать 0x00470323, его callers и связь с state switch helper; затем установить, очищается ли Book pointer при каждом выходе из Book state либо только при teardown nested source object.
+
+
+## Уточнение paired destructor nested source object и Book virtual cleanup (2026-12-31)
+
+Constructor 0x00426835 имеет paired cleanup function 0x00426E04 (vtable nested source object 0x005A5EB8). В destructor:
+
+1. восстанавливается vtable 0x005A5EB8;
+2. вызывается 0x004278E9 для самого nested source object;
+3. последовательно освобождаются/очищаются embedded pointers по +0x60, +0x68, +0x70, +0x6C, +0x74, +0x78, +0x7C, +0x80, +0x84, +0x88, +0x8C, +0x90, +0x94, +0x98, +0x9C, +0xA0, +0xA4 и +0xA8 через соответствующие virtual slot +8;
+4. pointer [sourceObject+0x64] (Book object) проверяется отдельно и при ненулевом значении получает virtual slot +8 с аргументом 0;
+5. cleanup продолжается по оставшимся embedded members.
+
+Для Book vtable 0x005A6ED0 virtual +8 = 0x00470323. Этот метод вызывает 0x0047033F, который:
+- восстанавливает Book vtable;
+- очищает vector object по Book+0x170 через 0x00489CF0;
+- вызывает 0x00443163 для cleanup subobject по Book+0x1C.
+
+0x00443163 переключает vtable этого subobject на 0x005A64C0 и передаёт управление в 0x004785AF с ECX=Book+0x38. Таким образом, Book virtual +8 cleanup не ограничивается освобождением самого Book allocation: он также очищает vector и связанный subobject/resource collection path. После возврата nested source destructor продолжает очистку остальных своих members.
+
+Отдельно Book vtable +0x10 = 0x0047087B. Этот метод освобождает page image wrapper [Book+0x180] через 0x0056397B и 0x004D02E4, очищает [Book+0x164] через 0x00487B3A/0x004D02E4 и вызывает 0x0047E7D5 для [Book+0x198]. Он не является тем же методом, что destructor slot +8. Предыдущая запись о lifecycle должна сохранять это различие: +0x10 выполняет отдельный release/exit operation, +8 — destructor-like cleanup.
+
+**Подтверждено статически:** nested source destructor 0x00426E04 вызывает Book virtual +8 по [source+0x64]; Book +8 очищает vector и subobject +0x1C; Book +0x10 отдельно освобождает page image/auxiliary objects.
+
+**Не установлено:** точный порядок вызова Book +0x10 относительно Book +8 во всех state transitions; гарантируется ли вызов +0x10 перед каждым финальным destructor; полный контракт 0x004785AF и 0x0047E7D5; освобождает ли 0x004785AF весь ресурсный граф Book+0x1C.
+
+**Следующий приоритет:** разобрать 0x004785AF и 0x0047E7D5, затем проверить state switch/cleanup callers, чтобы восстановить, когда вызывается Book +0x10 и в каких сценариях nested source destructor напрямую вызывает только +8.
