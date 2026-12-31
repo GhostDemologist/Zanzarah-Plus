@@ -112,7 +112,7 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 - Wrapper constructor 0x4A5BA9 сохраняет указатель на этот root screen в собственном поле +0x08. В state-transition path 0x4A7B03 вызывает 0x4A7BFC; тот очищает root+0xC0 и root+0x7C, затем вызывает 0x42301C на root screen с параметром 1.
 - В ветви parameter=1 функция 0x42301C пять раз вызывает virtual slot +0x28, передавая slot indices 0–4 и шесть значений, полученных из пяти групп global pointer cells. 0x535370 преобразует прочитанные float values в integer arguments.
 - 0x421F02 интерпретирует аргумент 2 как Fairy EntityId, аргумент 3 передаёт в Fairy-record lookup, аргументы 4–7 использует для создания до четырёх дополнительных 0x20-byte generic wrappers. Для каждого вызова создаётся 0xD4-byte Fairy UI entry через 0x437EC1, 0x324-byte active-slot object и запись в root+0xC0 по slot index.
-- Пять групп global pointer cells находятся в zero-filled virtual tail секции .data, за пределами raw data, и заполняются во время выполнения. По дисковому EXE нельзя установить текущие EntityId/auxiliary values или их runtime producer.
+- Пять групп global pointer cells находятся в zero-filled virtual tail секции .data, за пределами raw data. Прямой xref scan всего .text находит только чтения этих 30 cells в 0x42301C; absolute writes в сами cells не обнаружены. Это не исключает indexed/indirect writes или записи из другого модуля. По дисковому EXE нельзя установить текущие EntityId/auxiliary values или их runtime producer.
 
 Этот caller path подтверждает создание пяти active-slot entries. Он сам по себе не доказывает, что так создаются все Fairy, принадлежащие игроку.
 
