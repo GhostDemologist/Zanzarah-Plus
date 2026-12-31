@@ -3769,3 +3769,20 @@ Therefore duplicate UI entries with the same raw CardId are structurally possibl
 Potential consequence (not runtime-confirmed): if one duplicate wrapper is linked to an active slot while an earlier duplicate is not, Book may display the active-state overlay from the first wrapper rather than the wrapper actually used by the active-slot collection. This is a possible state-consistency issue, not a demonstrated cause of the reported crashes or memory corruption.
 
 Mitigating lifecycle path: `0x438360` clears the owning registry via `0x4382F4` before rebuilding from the screen descriptor, so duplicates created during a full rebuild do not accumulate across that rebuild. Direct add paths such as `0x421F02` still need caller-side uniqueness/cleanup analysis.
+
+## Root registry reference count and lookup/removal contracts (2026-12-31)
+
+Дополнительно разобраны registry helpers `0x437EC1`, `0x4380B4`, `0x438138`, `0x438168`, `0x4381D1` and `0x4381FF`.
+
+- `0x437EC1` constructs a new typed UI entry (Fairy variant 0xD4), registers it in the root collection, and increments `[entry+0x0C]`. This field is a reference/count field, distinct from active state `[entry+0x10]`.
+- `0x4380B4` searches by raw CardId `[entry+0x04]` and state byte `[entry+0x10]`, subtracts the supplied count from `[entry+0x0C]`, and removes/destroys the entry through `0x438879` when the count reaches zero.
+- `0x4381D1` searches by raw CardId and returns the first matching entry.
+- `0x4381FF` searches by the record UID/key exposed at `[entry+0x14]` (the value `[record+0x14]`) plus state byte, and returns the matching entry.
+- `0x438138` removes all registry entries whose `[entry+0x1C]` owner/reference field equals the supplied pointer.
+- `0x438168` performs a lookup by `[entry+0x1C]` owner/reference field and returns the associated entry/index value.
+
+This refines the duplicate-entry model: `0x437EC1` itself does not deduplicate by CardId, but registry entries have a separate count/reference field at `+0x0C` and several release/lookup APIs. Duplicate CardIds are structurally possible; whether a given producer reuses/releases an existing entry or intentionally creates a separate wrapper depends on its call sequence.
+
+Do not conflate the two state dimensions:
+- `[entry+0x0C]`: registry reference/count field;
+- `[entry+0x10]`: active Fairy slot state for CardType 2 (mirrored from root+0xC0 membership).
