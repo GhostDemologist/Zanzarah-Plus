@@ -5531,4 +5531,13 @@ The exact external source was checked at commit `16a1aa90e818e8b568727f7480d5835
 - This maps directly by order/width to the original EXE serializer `0x439AB2`: six DWORDs `+0x38..+0x4C`; four 3-byte records `+0x80..+0x8B`; 16 bytes `+0x18`; slotIndex `+0x7C`; status `+0x68`; unknown3 `+0xB4`; mhpChangeCount/currentMHP `+0x58/+0x5C`; string `+0x8C`.
 - The correspondence is now substantially stronger than a generic shape match because each serialized field group and width aligns in sequence. Still, `zzio` remains an independent reimplementation: these semantic names are external labels mapped onto original EXE offsets, not original symbols. The byte-level EXE evidence remains primary.
 
+### Qualification: first post-name DAT DWORD is not proven to be secondsPlayed
+
+A review of root field `+0x474` found a semantic ambiguity that must not be hidden by the positional match with `zzio.Savegame.ReadNew`:
+
+- Root-screen initializer/helper `0x42104A` zeroes DWORDs `[root+0x474]` and `[root+0x478]`, then passes the **address** `root+0x474` to `0x443B8C` with format string `MESSAGE: %s` (VA `0x005C8BAC`). The formatter uses the passed address as a string argument.
+- This is consistent with string/buffer-like use of the field in that context, not enough to identify it as an elapsed-time counter. The writer `0x420AC1` saves only the first DWORD at `root+0x474`; the next DWORD is the progress-like `count*100/102` value from `0x425A8C`.
+- Therefore the original EXE confirms two DWORD positions after the save name and strongly confirms the second as progress-like. It does **not** confirm that the first is `secondsPlayed`. `zzio.Savegame.ReadNew` labels that position `secondsPlayed`, but this is an external interpretation that remains unverified against the original object semantics.
+- Do not use the `secondsPlayed` label in EXE-facing documentation until the `+0x474` field's writer/lifecycle is resolved. Exact attribution of the three user hex dumps to `_NNNN.dat` also remains open.
+
 
