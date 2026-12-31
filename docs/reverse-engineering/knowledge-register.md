@@ -230,10 +230,11 @@
 
 ### REF-F-005 — Savegame model
 
-- **Статус:** подтверждено — внешний источник; оригинальный формат требует реального save-файла и проверки EXE.
-- **Источники:** zzdocs Internal / Global variables и ZZVersion; zzio commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`, `Savegame.cs`, `ZZVersion.cs`, `InventoryCard.cs`.
-- **Результат:** модель zzio содержит 49 GlobalVar (две uint32 каждая), inventory records, scene state и прочие поля.
-- **Важное замечание:** в этом commit `Savegame.ReadNew` читает secondsPlayed/progress после имени, а `Savegame.Write` не записывает эти два поля в соответствующей позиции. Это расхождение реализации zzio, не установленная особенность оригинального формата.
+- **Статус:** внешняя схема подтверждена источниками zzdocs/zzio; три пользовательских hex-дампа содержат предварительные признаки реальных DAT savegame, но полный разбор исходных файлов ещё не выполнен.
+- **Источники:** zzdocs Internal / Global variables и ZZVersion; zzio commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`, `Savegame.cs`, `ZZVersion.cs`, `InventoryCard.cs`; три пользовательских hex-представления (без имён файлов и SHA-256).
+- **Результат:** в трёх дампах видны `Funatics`, даты/время и имена сохранений; далее — DWORD `49` (`31 00 00 00`) с повторяющимися парами DWORD и завершающий DWORD `9999` (`0F 27 00 00`). Это согласуется с внешней моделью 49 GlobalVar по два uint32 и SwitchGameMinTries=9999, но точные границы и полный порядок полей пока не проверены.
+- **Важное замечание:** в этом commit `Savegame.ReadNew` читает secondsPlayed/progress после имени, а `Savegame.Write` не записывает эти два поля в соответствующей позиции. Это расхождение реализации zzio, не установленная особенность оригинального формата. Hex-наблюдения не доказывают идентичность обычного DAT savegame и внутреннего `..\\Save\\_NNNN.dat` descriptor из EXE.
+- **Следующий шаг:** получить исходные DAT-файлы с именами/путями и SHA-256, разметить блоки и сопоставить сериализацию с `0x420C0C`/`0x438306` и Fairy payload `0x439AB2`.
 - **Основной документ:** [savegame-format.md](../../references/savegame-format.md).
 
 ---
