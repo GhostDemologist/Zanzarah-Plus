@@ -3888,3 +3888,26 @@ Arrow wrappers created by `0x682C10` use the same `0x533FDC(0xC8)` + `0x5637DA` 
 ### Multi-instance warning
 
 `currentPage`, `pageCount`, page-image cache index and arrow pointers are process-global `.zbook` state, while page image itself is stored per Book instance at `+0x180`. Consequently, simultaneous/re-entrant Book instances would share navigation and arrow state. The original parent lifecycle may enforce only one active Book at a time, but that invariant has not yet been proven. A DLL port should not assume per-instance isolation unless caller/lifecycle analysis confirms it.
+
+## Binary identity and allocator/resource-release xref cross-check (2026-12-31)
+
+### Analysed executable identity
+
+Повторный локальный disassembly pass выполнен по файлу `zanthp.1366x768_book_fix.exe` (PE32/i386, SHA-256 `d25d3d50edd01a3f343f8ea32ab5b251280a8be6b4a3efe9e7f7f41cc34bf860`).
+
+### Cross-reference observations
+
+Static direct-call scan of the full `.text` found numerous calls to `0x4EA380` and `0x535397`, confirming both are shared engine helpers rather than BookFix-specific routines. The BookFix-specific page image cleanup is one consumer among many; other engine subsystems also detach resource handles and release engine-heap allocations.
+
+Direct `call 0x4EA380` sites include `0x4074F8–0x407536`, `0x4E4DBF`, `0x4E4FC9–0x4E50CB`, `0x4E5327–0x4E54E8`, `0x4E5EF2`, `0x4ECB6F`, `0x4EE71B–0x4EF23D`, `0x4FC492–0x4FC4B4`, `0x5615BB`, `0x56397D`, `0x5658C3`, `0x5921DF` and `0x592342`. Direct `call 0x535397` sites likewise occur throughout allocator/manager code, not only at `0x4D02E4`.
+
+These cross-references establish that the resource-release and heap-release helpers are generic infrastructure. They do **not** identify a destructor for the two `.zbook` arrow slots: no direct callsite passes `[0x682F04]` or `[0x682F08]` into either release path in the current static xref scan.
+
+### Confidence boundary
+
+- Confirmed: page image wrapper uses paired resource detach + engine heap free.
+- Confirmed: arrow wrappers are allocated from the same engine heap and use the same resource manager.
+- Confirmed: the two global arrow slots have no discovered explicit release/reset path in the analysed image.
+- Not established: whether resource manager shutdown globally releases all remaining handles, whether another indirect/vtable path owns the arrows, or whether the wrappers intentionally persist for process lifetime.
+
+Runtime instrumentation or a complete manager shutdown call graph would be required to distinguish intentional process-lifetime caching from a leak. This is not a blocker for understanding normal Book navigation, but it remains a DLL-port lifecycle requirement.
