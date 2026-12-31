@@ -3830,3 +3830,19 @@ Left/right arrow wrappers are allocated lazily by `0x682C10`, initialized from `
 No release or slot-reset path for these two global pointers has been found in `.zbook`, Book cleanup `0x47087B`, or Book deleting destructor `0x470323`. Current evidence therefore supports process-lifetime cached arrow wrappers rather than per-Book ownership. A separate global shutdown cleanup remains possible but has not been located.
 
 Implication for a future DLL port: do not copy the global pointer lifetime blindly. Either reproduce process-lifetime singleton ownership with explicit module shutdown handling, or attach arrow objects to a well-defined owner and release them safely. No implementation decision is made at this research stage.
+
+## Reassessment of Fairy-index memory-corruption hypothesis within traced Book path (2026-12-31)
+
+After confirming `Book globalIndex == CardId.EntityId`, the traced Book/registry path was reviewed for direct EntityId-based array indexing.
+
+Observed uses of EntityId in the traced path:
+- `0x470547`: page/local marker index; BookFix converts it to `EntityId % 81` after filtering by `EntityId / 81`.
+- `0x47037D`: hit-test target compared against `[entry+0x06]`; no EntityId-indexed array access.
+- `0x43870E`/`0x4381D1`: raw CardId key lookup; no ordinal indexing.
+- `0x4387E9`: used to create/resolve a temporary Fairy entry and query Class0; no EntityId-indexed array access.
+- `0x487E1C`: scans global Fairy records and compares CardId.EntityId; no ordinal indexing.
+- `0x421F02`/`0x46C560`: pass EntityId to typed UI-entry constructors; no direct EntityId-indexed array access in the observed code.
+
+No second fixed array indexed directly by Fairy EntityId has been identified in the currently traced Book and registry paths. The original stack marker buffer is the only direct EntityId-derived local index found so far; for base FBS01 IDs 0–76, 140 and 141 it remains within its 200-byte cleared range.
+
+Consequently, the earlier suspected Fairy-index memory overrun is not confirmed by the current Book dataflow. It remains possible in other, not-yet-traced gameplay/renderer paths, in malformed screen descriptors, or through object-lifetime/duplicate-entry problems, but those are separate hypotheses and must not be presented as an established Book crash cause.
