@@ -3519,25 +3519,25 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 
 ## Уточнение typed-record property reads в Book content helper 0x004629CA (2026-12-31)
 
-Разобраны immediate property indexes, используемые helper-ами в трёх mode branches 0x004629CA. Они проходят через typed-record accessors 0x004995DB/0x004995EE и string conversion helpers.
+Разобраны immediate property indexes, используемые helper-ами в трёх mode branches 0x004629CA. Они проходят через typed-record accessors 0x004995DB/0x004995EE и string conversion helpers. Повторный разбор показал, что каждая ветвь читает три свойства, а не только два.
 
-| arg1 mode | Primary string/property accessor | Secondary property accessor |
-|---:|---|---|
-| 0 | 0x00490782 → 0x00490778, property index 2 | 0x00490741, property index 1 |
-| 1 | 0x004947D4 → 0x004947CA, property index 6 | 0x00494761, property index 2, returns DWORD through output pointer |
-| 2 | 0x00492A63 → 0x00492A59, property index 15 | 0x00492980, property index 3 |
+| arg1 mode | Primary text property | Packed/numeric property → Book+0x1A8 | Additional text property → Book+0x1AC |
+|---:|---:|---:|---:|
+| 0 | 2 (0x00490782 → 0x00490778) | 1 (0x00490741) | 0 (0x00494680 → 0x00494676) |
+| 1 | 6 (0x004947D4 → 0x004947CA) | 2 (0x00494761) | 0 (0x00494680 → 0x00494676) |
+| 2 | 15 (0x00492A63 → 0x00492A59) | 3 (0x00492980) | 1 (0x00492928 → 0x0048B5A0) |
 
 В каждой ветви:
 - arg2 преобразуется в строковый/typed-record lookup input;
 - primary accessor извлекает property по mode-specific index и результат преобразуется в string object, передаваемый в Book+0xB4 через 0x00477E84;
-- secondary accessor извлекает ещё одно значение, сохраняемое в Book+0x1A8;
-- итоговая строка формируется и сохраняется в Book+0x1AC; arg3 сохраняется в Book+0x1BC и при значении >1 участвует в decimal formatting.
+- packed/numeric accessor извлекает значение, сохраняемое в Book+0x1A8;
+- additional text property извлекается отдельным accessor-ом, а затем итоговая строка формируется и сохраняется в Book+0x1AC; arg3 сохраняется в Book+0x1BC и при значении >1 участвует в decimal formatting.
 
-Это уточняет, что 0x004629CA не просто копирует произвольные три параметра: он выбирает пару typed-record properties в зависимости от mode 0/1/2. Однако индексы являются индексами typed-record property accessors; их доменные имена/семантика не установлены. Не отождествлять property 2/6/15/1/2/3 с FBS column IDs или конкретными полями fairy record без crosswalk.
+Это уточняет, что 0x004629CA не просто копирует произвольные три параметра: он выбирает тройку typed-record properties в зависимости от mode 0/1/2. Однако индексы являются индексами typed-record property accessors; их доменные имена/семантика не установлены. Не отождествлять property 0/1/2/3/6/15 с FBS column IDs или конкретными полями fairy record без crosswalk.
 
 **Подтверждено:** mode-to-property-index mapping выше, string conversion path, destinations Book+0xB4/+0x1A8/+0x1AC/+0x1BC.
 
-**Открыто:** typed-record class/type, meaning of properties 2/6/15/1/2/3, lookup semantics of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
+**Открыто:** typed-record class/type, meaning of properties 0/1/2/3/6/15, lookup semantics of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
 
 
 ## Consumers Book fields +0x1A8/+0x1AC/+0x1BC: render path and state snapshot (2026-12-31)
@@ -3877,3 +3877,23 @@ This explains why the Book activation handler does not immediately switch child 
 - mode 2: primary property 15, secondary property 3 (0x00492980).
 
 Вызов 0x00494680 в mode 1 расположен после извлечения secondary property и относится к последующему helper path; он не является property-0 accessor. Прежнее утверждение mode1 secondary index 0 отозвано. Не считать эти индексы FBS column IDs без отдельного crosswalk.
+
+
+### Erratum: helper reads three properties per mode, not two (2026-12-31)
+
+Further inspection of the full mode branches shows a third property accessor after the value stored at Book+0x1A8. This third result is the additional string value used to construct Book+0x1AC. Correct complete mapping:
+
+| Mode | Primary text | Packed/numeric value | Additional text |
+|---:|---:|---:|---:|
+| 0 | property 2 | property 1 | property 0 |
+| 1 | property 6 | property 2 | property 0 |
+| 2 | property 15 | property 3 | property 1 |
+
+Evidence from call sites:
+- Mode 0 at 0x00462B25: 0x00490782 (primary), 0x00490741 (packed value), 0x00494680 → 0x00494676 (additional text property 0).
+- Mode 1 at 0x00462A96: 0x004947D4 (primary), 0x00494761 (packed value), 0x00494680 → 0x00494676 (additional text property 0).
+- Mode 2 at 0x00462A03: 0x00492A63 (primary), 0x00492980 (packed value), 0x00492928 → 0x0048B5A0 (additional text property 1).
+
+The accessor 0x00494680 is not the mode-1 packed-property accessor; it is the additional string/property-0 accessor executed after 0x00494761. In mode 2, 0x0048B5A0 explicitly reads property index 1. The earlier two-column mapping omitted this third property and its role; the corrected table above supersedes it.
+
+The packed/numeric value is stored as a DWORD at Book+0x1A8. Renderer 0x00462E3C reads byte +0x1A9 and word +0x1AA separately, then uses the word to index a 20-byte-stride record under a pointer returned by 0x0044794D. The meaning of the packed fields and table remains unknown.
