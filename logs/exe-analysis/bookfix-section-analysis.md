@@ -3603,7 +3603,7 @@ Book's overlay condition `BYTE [FairyEntry+0x10] != 0` is now tied to actual act
 - The screen descriptor's exact source format and producer are not yet identified; its field 0 is a global-map lookup key, but should not yet be named FairyRow UID without schema-level confirmation.
 - It remains to be established whether all owned Fairy records are always present in the root registry descriptor or whether additional inventory conditions filter them.
 - The exact semantics of other descriptor fields copied into the 0xD4 Fairy UI entry are only partially mapped.
-- `0x43848D` and `0x43851C` related registry synchronization/update paths remain to be fully integrated into this lifecycle.
+- `0x43851C` is understood as a component-local view builder and does not populate root registry; `0x43848D` merges existing CardType-2 registry entries into a temporary collection, but its input meaning remains open.
 
 ## Fairy descriptor UID key: resolving the same row through the global map (2026-12-31)
 
@@ -4983,16 +4983,16 @@ Therefore this `.dat` is a composite root-screen state descriptor containing a t
 Direct callers of `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE`, `0x46E4B6`, `0x46E4F2`, `0x46E503`, `0x46EDF9`, `0x46EE27`, `0x4704AE`, `0x474740`, `0x4A36EE`, `0x4AE764`, `0x4B1A53`, `0x4B1AD2` and `0x4B1BCD`. These show that descriptor writing is called from multiple root-screen/state paths; the exact semantic trigger of each caller is not yet fully mapped.
 Additional incremental registry paths were also identified:
 
-- `0x43848D` is called from `0x421DF2` inside `0x421D47`. The caller checks `[root+0x500]`, iterates `root+0x33C`, selects items with `[item+0x20] == 0x2A`, builds a temporary collection, and passes it together with `root+0x7C` to `0x43848D`. The callee iterates existing CardType-2 entries and manipulates the temporary collection. The exact source-item meaning and full mutation semantics remain unresolved.
-- `0x43851C` is called from `0x450244`, `0x4724C8` and `0x4731DF`. Each call supplies `root+0x7C` plus four external collection/ranges. The callee branches by CardType and uses collection insertion/removal helpers including `0x40D741` and `0x4221D5`. This is evidence of additional type-aware registry reconciliation; the meaning of the four collections and event triggers is not yet established.
+- `0x43848D` is called from `0x421DF2` inside `0x421D47`. The caller checks `[root+0x500]`, iterates `root+0x33C`, selects items with `[item+0x20] == 0x2A`, builds a temporary collection, and passes it together with `root+0x7C` to `0x43848D`. The callee appends 8-byte records derived from existing CardType-2 registry entries to the temporary collection. This is a collection merge/view path; direct mutation of the root registry is not established. The meaning of the source items remains open.
+- `0x43851C` is already documented in the earlier “Generic screen-registry view synchronization” section. It rebuilds four component-local non-owning pointer lists from the root registry by CardType; it does not mutate the root registry or active-slot collection in the observed path. It is not a root-registry producer and is not repeated here.
 
-These paths are relevant to the open roster question: they may populate or synchronize registry entries between descriptor load/write. They are not yet evidence that the registry is identical to the complete owned-Fairy roster.
+These paths must be accounted for as consumers/view builders, but they do not establish the missing source of root registry entries. The next useful target is the set of direct callers of Fairy-entry constructor `0x437EC1` and related helpers `0x437F43`/`0x437FC2`.
 
 **Граница вывода:** producer and typed registry serialization are confirmed by static analysis. The descriptor's full gameplay meaning, whether registry membership equals owned-inventory membership, and runtime writers of the five global pointer groups remain open.
 
 ### Текущий статус и следующий вопрос
 
-FBM-001 частично выполнена: caller chain пяти active slots, writer `0x420D1A`, composite descriptor layout и typed serialization root registry реконструированы. Следующий анализ должен установить, какие caller/event paths наполняют `root+0x7C`, соответствует ли registry полному owned roster, и откуда берутся пять global pointer groups.
+FBM-001 частично выполнена: caller chain пяти active slots, writer `0x420D1A`, composite descriptor layout and typed registry serialization are reconstructed. `0x43851C` is a component-local view builder, not a root-registry producer; `0x43848D` merges existing registry data into a temporary collection, with source semantics still open. Next trace direct `0x437EC1` callers and determine which paths create Fairy entries beyond the five active slots.
 
 ## Сверка итогов General Book-mechanics audit с последующими результатами (2026-12-31)
 
