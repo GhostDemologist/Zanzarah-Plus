@@ -4063,3 +4063,24 @@ Cross-reference to pinned zzio CardId.cs: CardType.Unknown = -1; Type is decoded
 
 **Confirmed in EXE:** constructor default DWORD -1; renderer uses byte +1 and word +2; type values >2 produce no collection; low byte is not consumed in this Book render path.
 **Unknown:** valid low-byte values in original item/spell/fairy rows; whether -1 is globally designated CardId.None or only a Book-local empty sentinel.
+
+## Book content helper arg3: exact formatting branch and state-16 writer reachability audit (2026-12-31)
+
+### Arg3 formatting
+
+At 0x004629CA, arg3 is stored unchanged in [Book+0x1BC]. After the mode-specific strings have been composed into [Book+0x1AC], the helper branches on this value:
+- if arg3 <= 1, it takes the no-multiplier formatting path;
+- if arg3 > 1, it converts the DWORD to a base-10 string via 0x005362C7 (radix argument 10), then combines the result with Book+0x1AC through 0x0042CD4A and 0x00419108.
+- The relevant literal fragments are VA 0x005CA60C = double quote and VA 0x005CA604 = double quote, space, x, space (verified from .data bytes in both samples).
+
+This confirms a count-like decimal suffix branch with an explicit quote/x token when arg3 > 1. Do not assign a semantic name such as quantity/stack size until the event payload producer is identified; the EXE proves only the comparison, decimal conversion and string fragments.
+
+### State-16 writer audit
+
+- Enumerated all direct CALL xrefs to 0x004A5CD3 in the BookFix disassembly. The only visible direct call that passes immediate 0x10 is 0x004AEA08 inside 0x004AE523 (input DWORD tag 17 branch).
+- Enumerated direct calls to field setter 0x00421073. The observed immediate values include 9, 30, 11, 10 and 0; the load parser passes dynamic delimiter offset. No other direct setter call with immediate 16 was found.
+- Searched the entire BookFix image for little-endian absolute VA 0x004AE523 and image RVA 0x000AE523. Neither value occurs as a 32-bit pointer. No direct CALL/JMP xref to 0x004AE523 was found in the disassembly.
+- Therefore the type-17 → state-16 branch is confirmed as code present in the image, but static reachability is still unresolved. It may be invoked through a dynamically constructed/relative dispatch mechanism, or may be dormant/unreachable in this build. Do not describe it as a confirmed runtime producer.
+- This is not proof that state16 can never be set: field [parent+0x7320+0x284] has many generic accesses, and indirect writes through other object identities cannot be excluded without exact object dataflow/runtime trace.
+
+**Next checks:** inspect the call/registration tables used by the command/event processing path around 0x004A2CCB and 0x004AE523; compare the input tag17 record layout with other tags in the same dispatcher; identify whether the event object type 0x005A7888 is ever constructed with a callback capable of reaching 0x004AE523.
