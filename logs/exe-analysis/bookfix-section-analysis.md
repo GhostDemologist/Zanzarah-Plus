@@ -3204,3 +3204,15 @@ Original EXE ActorEx manager constructor 0x560856 initializes:
 Pinned zzio `zzio/AnimationType.cs` defines numeric animation types from Idle0=0 through JumpHigh=41, with Count=42. The original runtime pool stores each parsed AnimationType as BYTE (0x4165C9), which is sufficient for this range.
 
 This is a useful candidate mapping for interpreting .aed animation type values, but exact enum identity/order in the original EXE is not proven by names alone. For any future port, preserve the raw numeric type byte and validate its meaning against original animation behavior before replacing it with a named enum.
+
+
+### Контракт named-field lookup в оригинальном .aed parser
+
+Разобраны helpers, используемые 0x560905:
+- 0x419089 копирует запрошенное имя в локальную string buffer и выполняет named lookup через 0x403643; это accessor по имени поля/секции, а не позиционный reader.
+- 0x416E2E проверяет наличие/непустоту named value в descriptor и возвращает boolean.
+- 0x560905 последовательно запрашивает известные keys, проверяя optional values перед сохранением.
+
+Следовательно, оригинальный ActorEx parser работает поверх generic named-field descriptor object. Он не зависит от фиксированного порядка всех полей в .aed: он запрашивает конкретные имена. Неизвестные дополнительные поля, вероятно, остаются незатронутыми, но точное поведение при malformed/unknown sections не установлено.
+
+Это важно для переноса: надёжнее сохранять original descriptor/parser contract, чем предполагать, что .aed — простой позиционный массив полей.
