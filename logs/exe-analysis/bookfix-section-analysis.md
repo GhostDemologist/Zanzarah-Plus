@@ -5653,3 +5653,16 @@ The generic manager update path now gives a concrete candidate route for the con
 - The manager+0x08 collection is a separate pointer-array object initialized by `0x4C6AA0). It must not be conflated with the manager+0x0C indexed wrapper array populated by `0x4BBC50)/`0x4BDD20). The latter holds wrappers constructed through `0x4C83D0)/`0x4CD0D0), each with a model pointer at wrapper+0x08 from `0x4CF6B0); whether those entries supply the manager handler's ESI payload remains open.
 
 **Current confidence:** the manager loop and virtual slot+0x1C call are confirmed; mapping the receiver to the server/client controller and mapping the ESI payload to a model-wrapper pointer are hypotheses awaiting object-population/callsite evidence.
+
+
+## Cross-binary verification of controller and registry findings (2026-12-31)
+
+The current trace was byte-compared across original `zanthp.exe`, `zanthp.1366x768.exe`, and `zanthp.1366x768_book_fix.exe`.
+
+- Original SHA-256: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- 1366×768 baseline SHA-256: `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+- BookFix SHA-256: `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`.
+- All three are byte-identical over the relevant ranges: `0x462F61–0x463400), `0x46D282–0x46D3B0), `0x4CEBC0–0x4CED50), `0x4C7F00–0x4C8140), `0x4CCCE0–0x4CD100), `0x4BC370–0x4BC8E0), `0x4BE3D6–0x4BE500), and `0x4CED10–0x4CEF20).
+- Fairy Book constructor bytes are identical up to `0x470407) and from `0x47040C) onward through `0x470460). Only the five-byte range `0x470407–0x47040C) differs in BookFix; it is the known JMP to `.zbook+0x57) at `0x682057).
+
+**Result:** the host ownership correction and controller/registry synchronization logic apply to the original EXE and the BookFix binary. The only observed BookFix-specific alteration in the tested Book constructor span is the jump at `0x470407); the surrounding constructor and controller logic are unchanged.
