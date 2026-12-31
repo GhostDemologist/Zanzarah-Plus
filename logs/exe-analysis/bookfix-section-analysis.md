@@ -3950,3 +3950,31 @@ Thus `0x56397B` performs a multi-stage render-resource detach/release protocol, 
 ### Porting consequence
 
 A DLL must not replace `0x56397B` with `free(resourceHandle)` or assume that releasing the wrapper allocation is sufficient. The wrapper's resource handle is managed by the engine's global render manager and notification chain. The correct host API/ownership contract must be identified before porting or reimplementing this operation.
+
+## Exact resource descriptor fields consumed by 0x5637DA (2026-12-31)
+
+Повторно разобран `0x5637DA` вместе с фактическими descriptor bytes, передаваемыми BookFix для page image и arrow wrappers.
+
+### Descriptor layout directly read by the engine
+
+`0x5637DA(wrapper, descriptor)` reads:
+- `DWORD [descriptor+0x04]`: resource-name/path pointer. If null, substitutes default string pointer `0x5A54A8`.
+- `BYTE [descriptor+0x14]`: resource format/type selector. If zero, the wrapper uses the `0x4FC560` resource construction path; nonzero uses the alternate `0x4FC4D0` path after the `0x534AA0` condition check.
+
+The function then stores the returned resource handle at `[wrapper+0x00]`, resolves and stores two manager-derived handles at `[wrapper+0x0C]` and `[wrapper+0x10]`, and stores a byte returned by `0x50E370` at `[wrapper+0x14]`. Wrapper coordinates are `[wrapper+0x04]` and `[wrapper+0x08]`.
+
+Helpers `0x563A04` and `0x5639E4` further branch on wrapper type byte `[wrapper+0x14]`: values `0x10` and `0x20` receive special width/format handling; other values take the default path. This is a wrapper resource-format discriminator, not a Book page number or Fairy CardType.
+
+### Actual BookFix descriptors
+
+- Page image descriptor at `0x682600`: `[+0x04] = 0x682620`, which points to `"col001t.bmp"`; `[+0x14] = 0`.
+- Left arrow descriptor at `0x682D00`: `[+0x04] = 0x682D30`, which points to `"dnd001t.bmp"`; `[+0x14] = 0`.
+- Right arrow descriptor at `0x682D18`: `[+0x04] = 0x682D3C`, which points to `"dnd002t.bmp"`; `[+0x14] = 0`.
+
+All three BookFix assets therefore use the default resource construction branch (`0x4FC560`). Their descriptors leave the optional type selector at zero. This confirms that the image/arrow wrapper is built from a filename pointer plus a format discriminator; the descriptor is not simply a raw bitmap path string.
+
+### Scope and remaining questions
+
+The other descriptor members are passed through to `0x4E7FE0`, `0x4E79D0`, and `0x534AA0` during construction, but their precise schema and semantics are not yet established. The page and arrow descriptors currently contain zero in those fields, so their effect on these three assets is limited. Do not generalize this minimal BookFix descriptor to every engine resource descriptor.
+
+Also unresolved: the exact meaning of the resource handles stored at wrapper `+0x0C/+0x10`, and the concrete manager-side semantics of `0x4EA800` update and `0x4EA380` detach.
