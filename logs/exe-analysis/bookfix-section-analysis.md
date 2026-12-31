@@ -3912,3 +3912,33 @@ The packed/numeric value is stored as a DWORD at Book+0x1A8. Renderer 0x00462E3C
 
 **Подтверждено:** tree lookup by DWORD key; node key at +0x0C; payload pointer at node+0x10; low-nibble tag extraction; property array bounds/presence checks.
 **Не установлено:** global registry owner/type at 0x5FA218, key encoding beyond low nibble, tag meaning, row-to-FBS crosswalk and runtime arg2 values.
+
+
+## Crosswalk hypothesis: Book modes match ItemRow / SpellRow / FairyRow layouts (2026-12-31)
+
+Сопоставление complete property triples из 0x004629CA с независимой FBS schema в repository references/fbs-schema.md и zzio commit 16a1aa90e818e8b568727f7480d5835c22b5ad35 выявило точное совпадение позиций трёх полей:
+
+| Book mode | EXE properties (primary text, packed value, additional text) | Matching zzio row schema | Corresponding fields |
+|---:|---:|---|---|
+| 0 | (2, 1, 0) | ItemRow | Info, CardId, Name |
+| 1 | (6, 2, 0) | SpellRow | Info, CardId, Name |
+| 2 | (15, 3, 1) | FairyRow | Info, CardId, Name |
+
+Specific external references:
+- zzio/db/ItemRow.cs: Name cells[0], CardId cells[1], Info cells[2].
+- zzio/db/SpellRow.cs: Name cells[0], CardId cells[2], Info cells[6].
+- zzio/db/FairyRow.cs: Name cells[1], CardId cells[3], Info cells[15].
+- zzio/primitives/CardId.cs: CardType enum values Item=0, Spell=1, Fairy=2; Type is decoded from raw bits 8..15 in this zzio snapshot.
+- Repository schema summary: references/fbs-schema.md sections 2, 4 and 5; this summary explicitly distinguishes positional Row.cells indexes from raw FBS ColumnIndex.
+
+### Hypothesis (strong, not confirmed in original EXE)
+Book mode 0/1/2 likely selects Item/Spell/Fairy record variants, and 0x004629CA reads their Info, CardId and Name fields. The fact that all three indices match the three FBS row layouts is strong evidence for an FBS-derived typed-record model. The numeric field at Book+0x1A8 is consistent with CardId; renderer reads byte +0x1A9 and word +0x1AA, so its packed interpretation may expose CardId subfields to the renderer. The additional text property likely supplies the card name; the primary text property likely supplies Info/description. These meanings remain hypotheses until original resource/runtime dataflow confirms them.
+
+### Important non-equivalence / open discrepancy
+zzio CardId decodes CardType from bits 8..15, while EXE wrapper 0x0048CF06 extracts low nibble (input DWORD & 0xF) as a separate registry/type tag and then uses the full DWORD as a tree key. This is not a direct bit-layout match. Do not equate the EXE low-nibble tag with zzio CardId.Type. It may be another handle/tag layer, a different encoding, or an unrelated selector. Need establish the exact arg2 values and tree owner at runtime, and inspect original FBS row loading/mapping.
+
+### Evidence classification
+- **Confirmed in EXE:** mode-specific accessor indices; three property roles and destination fields; arg2 lookup uses a type/tag byte plus DWORD tree key.
+- **Confirmed only in zzio:** row-cell field positions and CardType enum semantics in the pinned commit.
+- **Strong hypothesis:** EXE modes map Item/Spell/Fairy and properties correspond to Info/CardId/Name.
+- **Not established:** identical row model in original EXE; whether arg2 is raw CardId or another key; actual Book mode frequencies; whether Book displays item/spell/fairy details on all modes.
