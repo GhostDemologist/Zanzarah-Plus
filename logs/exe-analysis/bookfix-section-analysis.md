@@ -1830,3 +1830,26 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 - `0x0056397B` передаёт текущий `[this]` в `0x004EA380` — это release path, используемый перед освобождением wrapper memory.
 
 Это уточняет два уровня lifetime: wrapper memory (BookFix alloc/free через `0x00533FDC/0x004D02E4`) и изменяемый handle внутри wrapper (acquisition/submit/release через `0x004FC4D0`/`0x004FC560`, `0x004EA800`, `0x004EA380`). Они не должны сливаться в одну операцию cleanup при проектировании переноса.
+
+
+## Сопоставление BookFix redirect sites с baseline EXE (2026-12-31)
+
+Сопоставлены BookFix EXE и baseline `zanthp.1366x768.exe` по исходным адресам redirect sites. Важно: анализ BookFix бинарника показывает redirect stubs и продолжения, baseline нужен для восстановления оригинальных displaced instructions. Ниже не предполагается, что 5-byte JMP заменяет ровно одну исходную инструкцию: несколько redirects намеренно перекрывают часть последующей инструкции, а .zbook continuation возобновляет выполнение на выбранной границе.
+
+| Redirect site | Baseline bytes / поведение | BookFix continuation / наблюдение |
+|---|---|---|
+| `0x470407` | `sub edi,ebx` (2 байта), `test ecx,ecx` (2), `pop ebx` (1) | `.zbook 0x682057` пересчитывает/проверяет page-relative index и возвращает в `0x47040C` либо `0x47045D`; это заменяет не только вычисление, но и ветвление проверки |
+| `0x4704FB` | `mov ecx,esi` + начало `call 0x47037D` | `0x682800` реализует page-navigation hit-test/update и в fallback вызывает `0x47037D`; продолжение в `0x470502` |
+| `0x470514` | `mov ecx,[esi+0x180]` (6 байт), затем `call 0x56399F` | redirect перекрывает первые 5 байт шестибайтного MOV; custom path задаёт ECX новым/текущим wrapper и продолжает с `0x47051A`, где остаётся исходный CALL `0x56399F` |
+| `0x470526` | `mov ecx,[esi+0x164]` (6 байт), затем `test ecx,ecx` | custom path отрисовывает navigation wrappers и возвращает в `0x47052C`, где выполняется исходный TEST; последний байт MOV пропускается |
+| `0x47059A` | начало `cmp BYTE PTR [ebp+edi-0xDC],0` (7 байт), далее JNE | `0x682000` реализует проверку page index/record state и передаёт управление на `0x4705A2`; оригинальный CMP/переход заменены собственным вычислением флагов/ветвлением |
+| `0x4705ED` | начало draw call setup: `push edi`, локальная запись и выставление visited byte перед `0x55D5B1` | `0x682024` подменяет участок до исходного CALL `0x55D5B1`; в BookFix между redirect и CALL присутствует padding, continuation — `0x4705F9` |
+| `0x47061D` | `cmp DWORD PTR [ebx+0x194],edi` (6 байт), далее JNE | `0x682040` вычисляет page-adjusted index и сравнивает его с `[ebx+0x194]`; продолжает с исходного JNE `0x470623` |
+| `0x4706B4` | начало `mov [esi+0x180],eax` (6 байт), затем исходный conditional branch | `0x682A90` загружает конфигурацию Pages и затем `0x6824A0` записывает результат в `[esi+0x180]`; возвращается к исходному branch `0x4706BA` |
+
+### Значение для DLL migration analysis
+
+- Redirects надо переносить как семантические hook sites с точными displaced-byte spans и continuation addresses, а не как «заменить функцию по адресу». В частности, sites `0x470514`, `0x470526`, `0x47059A`, `0x47061D`, `0x4706B4` входят в инструкции, которые в baseline длиннее пяти байт.
+- Некоторые original instructions остаются выполняться после custom code (например, CALL `0x56399F` после `0x470514`, TEST после `0x470526`, conditional branches после `0x47061D` и `0x4706B4`). DLL hook должен сохранять ожидаемые регистры/флаги/стек для этих продолжений.
+- BookFix заменяет часть оригинального fairy-book rendering/navigation loop, но продолжает использовать original helper calls `0x56399F`, `0x55D5B1`, `0x47037D` и object fields. Это подтверждает смешанную архитектуру: custom page logic поверх исходного object/render pipeline.
+- Это сравнение статическое. Runtime register/flags validation не выполнялась.
