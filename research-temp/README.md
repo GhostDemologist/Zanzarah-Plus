@@ -2,6 +2,29 @@
 
 This directory is a temporary research area, not a permanent project dependency. It contains the retained 211 TOML script representations, this README, and `Logs_dump/`, a filtered conversation export containing only Zanzarah-related conversations and their associated attachments. Original FBS resources and all 17 classified CSV/XLSX derivatives have been removed. The per-file review, exact pre-deletion Git blob SHAs, sizes, content categories and documentation references remain recorded below. The TOML corpus is outside the FBS/table cleanup and requires a separate content/necessity review.
 
+## Filtered conversation export
+
+`Logs_dump/` was filtered on 2027-01-01 from all 375 conversation records in the export. A conversation was retained when the case-insensitive string `Zanzarah` appeared anywhere in its serialized record (title, message text, or embedded search metadata). This deliberately preserves incidental/title/search-result mentions rather than applying a subjective relevance threshold. The whole conversation was retained, along with attachments whose `origination_thread_id` matches one of the retained conversation IDs.
+
+- 45 conversations retained across seven `conversations-zanzarah-XX.json` files; 330 unrelated conversations removed.
+- 80 associated `.dat` attachments retained; 52 unrelated/unassociated `.dat` files removed.
+- 103 associated library metadata records retained; the filename map contains 66 explicit original-name mappings.
+- The filtered export contains 90 files, including its updated manifest. The previous all-conversation HTML view, user/settings/ads metadata, global summaries and third-party notice file were removed because they were not required to preserve the selected conversation corpus.
+- The retained conversations span 2026-10-30 through 2026-12-29 UTC and contain 4,818 messages (865 user messages).
+
+The 45 conversations fall into these title-derived navigation groups (groups describe conversation threads, not mutually exclusive technical topics):
+
+| Group | Conversations | Messages |
+|---|---:|---:|
+| Early Zanzarah research | 7 | 2,698 |
+| Modular architecture | 18 | 869 |
+| Modification catalogue | 14 | 949 |
+| Branch / related discussions | 4 | 237 |
+| Cross-chat reference | 1 | 35 |
+| Incidental mention | 1 | 30 |
+
+The JSON is raw historical evidence, not an authoritative technical specification. User statements, assistant-generated hypotheses and claims of completed work must be checked against the repository and original EXE before being promoted into project documentation. The retention commit is `67df4ec30b40e24319d66163d0da3a04306d846a`.
+
 ## Layout
 
 - Original `fbs/` files (`_fb0x00.fbs`–`_fb0x06.fbs`) were removed in cleanup commit `6cbab9b24002cdca7b36a3ef53916f694e3805d2`; their pre-deletion inventory is preserved below.
@@ -68,16 +91,3 @@ The detailed list of derivative filenames is intentionally not repeated here: th
 ## Cleanup
 
 Durable findings from the deleted FBS inputs and derivatives are recorded in the appropriate `docs/` or `references/` documents. The retained 211 TOML files require a separate corpus-level review before any removal or rewriting; do not treat this completed cleanup as blanket authorization to delete them.
-
-## Filtered conversation export
-
-`Logs_dump/` was filtered on 2027-01-01 from the 375 conversation records in the export. A conversation was retained when the case-insensitive string `Zanzarah` appeared anywhere in its serialized record (title, message text, or embedded search metadata). This deliberately preserves incidental/title/search-result mentions rather than applying a subjective relevance threshold. The whole conversation was retained, along with attachments whose `origination_thread_id` matches one of the retained conversation IDs.
-
-- 45 conversations retained across seven `conversations-zanzarah-XX.json` files; 330 unrelated conversations removed.
-- 80 associated `.dat` attachments retained; 52 unassociated/unrelated `.dat` files removed.
-- 103 associated library metadata records retained; the filename map contains 66 explicit original-name mappings.
-- The filtered export contains 90 files, including its updated manifest. The previous all-conversation HTML view, user/settings/ads metadata, global summaries and third-party notice file were removed because they were not required to preserve the selected conversation corpus.
-- The retained conversations span 2026-10-30 through 2026-12-29 UTC and contain 4,818 messages (865 user messages).
-
-The JSON is raw historical evidence, not an authoritative technical specification. User statements, assistant-generated hypotheses and claims of completed work must be checked against the repository and original EXE before being promoted into project documentation. The retention commit is `67df4ec30b40e24319d66163d0da3a04306d846a`.
-
