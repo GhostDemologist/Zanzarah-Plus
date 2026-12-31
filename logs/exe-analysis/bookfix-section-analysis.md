@@ -3301,3 +3301,34 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 **Не установлено:** какие игровые события инициируют переход от Book state 7; существует ли повторный вход в Book state с тем же allocation; возможен ли финальный destructor без предшествующего deactivation; точная связь state value 7 с именованным состоянием (имя не присваивается).
 
 **Следующий приоритет:** найти caller graph 0x004278E9 для Book parent и подтвердить state transition paths входа/выхода; проверить повторное открытие Book и повторное использование сохранённого pointer [parent+0x64].
+
+
+## Коррекция номера Book state в helper 0x0042701F (2026-12-31)
+
+Повторно разобран jump table state dispatcher 0x0042701F по фактическим DWORD targets в .text. Важная коррекция прежней рабочей формулировки «state 7 выбирает Book child»:
+
+- Book allocation создаётся конструктором 0x00426835 и сохраняется в [sourceObject+0x64].
+- State dispatcher 0x0042701F записывает аргумент напрямую в [sourceObject+0x3C], затем индексирует jump table по (state - 1).
+- Для state value **6** target = 0x004272E0, который загружает [sourceObject+0x64] и сохраняет указатель в [sourceObject+0x38] как active child.
+- Для state value **7** target = 0x0042732E, который загружает [sourceObject+0x90], а не Book pointer +0x64.
+- Следовательно, по текущему коду Book child соответствует numeric state **6**, а не 7.
+
+Дополнительные проверки в начале 0x0042701F не меняют этот mapping:
+- state 2 проверяет наличие key 0x3B в owner collection;
+- state 7 проверяет key 0x3A;
+- state 1 проверяет key 0x1D;
+- при провале соответствующая ветвь может заменить запрошенный state на 1.
+
+Это статическая коррекция прежней интерпретации. Именованный enum для state 6 не установлен; использовать только numeric value. Предыдущие записи, где state 7 назывался Book state, считать устаревшими и заменёнными этим уточнением.
+
+### Исправленная последовательность Book activation/deactivation
+
+1. Book pointer создаётся в 0x00426835 и хранится в sourceObject+0x64.
+2. Запрос state 6 проходит state dispatcher 0x0042701F, который вызывает 0x004278E9 для деактивации прежнего child.
+3. Dispatcher записывает state 6 в +0x3C и выбирает Book pointer из +0x64 в active child +0x38.
+4. При следующем state transition 0x004278E9 вызывает virtual +0x10 текущего child, то есть Book 0x0047087B, если Book остаётся активным.
+5. Финальное уничтожение source object вызывает virtual +8 Book (0x00470323) через [sourceObject+0x64].
+
+**Подтверждено статически:** Book state numeric 6; state 7 — другой child at +0x90; state dispatcher вызывает active-child deactivation before storing/selecting new child.
+
+**Открыто:** кто и при каких условиях запрашивает state 6; как часто state 6 повторно активируется; в каких ветвях validation заменяет state на 1; runtime sequence не проверена.
