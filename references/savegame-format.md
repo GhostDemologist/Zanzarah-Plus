@@ -1,7 +1,7 @@
 # Savegame — структура сохранения (внешний референс)
 
 > **Статус:** модель формата по внешним источникам; не подтверждённый полный дамп оригинального save-файла.  
-> **zzdocs:** [Internal / Global variables](https://helco.github.io/zzdocs/internal/GlobalVars/) и [Internal / ZZVersion](https://helco.github.io/zzdocs/internal/ZZVersion/), дата обращения 2026-12-29.  
+> **zzdocs:** [Resources / DAT](https://helco.github.io/zzdocs/resources/DAT/) (порядок секций Savegame и описание InventoryCard/InventoryFairy), [Internal / Global variables](https://helco.github.io/zzdocs/internal/GlobalVars/) и [Internal / ZZVersion](https://helco.github.io/zzdocs/internal/ZZVersion/), дата обращения 2026-12-31.  
 > **zzio:** [Savegame.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/Savegame.cs), [ZZVersion.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/ZZVersion.cs), [InventoryCard.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/InventoryCard.cs).  
 > **Commit zzio:** 16a1aa90e818e8b568727f7480d5835c22b5ad35.
 
@@ -71,6 +71,14 @@ ReadNew и Write читают и записывают поля в этом по�
 В том же файле Savegame.Write(BinaryWriter) после записи ZZVersion и name сразу пишет location block size, sceneId и entryId. Он **не записывает** secondsPlayed и progress, хотя ReadNew читает эти два int32 сразу после name.
 
 Это явное несоответствие методов чтения и записи в исследуемом commit zzio. Нельзя использовать Write как доказательство полного/корректного порядка оригинального формата. Возможные объяснения (не установленные): неполная реализация, устаревшая схема, ошибка сериализатора или отличие предназначения метода. Требуется проверить более новые commits и реальные save-файлы.
+
+## Сверка схемы DAT из zzdocs
+
+Страница [Resources / DAT](https://helco.github.io/zzdocs/resources/DAT/) описывает последовательность: `ZZVersion`, имя игрока, location block size (8), scene ID, entrance trigger ID, число `GameStateScene`, массив `InventoryCard`, два счётчика pixies, число `GlobalVar` (49), массив `GlobalVar` и `SwitchGameMinTries`. В этой схеме после имени сразу идёт location block; поля `secondsPlayed` и `progress`, присутствующие в `zzio.Savegame.ReadNew`, не перечислены.
+
+Для `InventoryCard` zzdocs подтверждает поля `CardId`, `atIdx`, `dbUID`, `amount`, `isUsed` и type-specific payload. Для Fairy описаны `InventoryFairy` данные, включая level/XP, spell requirements/indices, deck slot, status, current HP и name. Это полезный внешний ориентир для анализа связи inventory Fairy с runtime Fairy registry, но не доказательство, что оригинальный EXE сериализует их именно в таком виде.
+
+**Неразрешённое расхождение:** `zzio.Savegame.ReadNew` читает `secondsPlayed` и `progress`, тогда как страница zzdocs DAT их не указывает; `zzio.Savegame.Write` в исследованном commit также не записывает эти два поля. Пока нет реального оригинального save-файла, нельзя определить, какая схема соответствует конкретной версии игры и является ли расхождение ошибкой/неполнотой zzio или документации.
 
 ## Инвентарные записи
 
