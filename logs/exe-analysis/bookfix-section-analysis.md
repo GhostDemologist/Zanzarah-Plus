@@ -2843,3 +2843,31 @@ Page Heap/Application Verifier не являются универсальным 
 - Наличие у проекта готового средства memory-corruption tracing: не подтверждено.
 - Page Heap/Application Verifier + WinDbg предложены как первый внешний диагностический набор; применимость к внутренним пулам игры требует проверки.
 - Не следует пока менять запись BOOK_FIX или создавать подтверждённый bug-fix entry. Кандидат FIX_BOOK_ORDINAL_CRASH остаётся неподтверждённым до локализации дефекта и A/B runtime-теста.
+
+
+## Восстановление FairyRow property-index map из оригинальных accessors
+
+В оригинальном EXE обнаружена серия специализированных getters, которые проверяют длину property vector через 0x4995EE и читают нужный индекс через 0x4995DB. В Book detail update 0x487EDC используются:
+
+| Original accessor | Property index | zzio FairyRow field |
+|---|---:|---|
+| 0x492952 | 2 | Class0 |
+| 0x492980 | 3 | CardId |
+| 0x492A59 / 0x492A63 | 15 | Level8 |
+| 0x4929B7 | 16 | Level9 |
+| 0x492A88 | 17 | EvolCId |
+| 0x492AA8 | 18 | EvolVar |
+| 0x492AC8 | 19 | MovSpeed |
+| 0x492AE7 | 20 | JumpPower |
+| 0x492B06 | 21 | CriticalHit |
+| 0x492B25 | 22 | Glow |
+| 0x492B44 | 23 | Sphere |
+
+Эта последовательность совпадает с cell indices в `zzio/db/FairyRow.cs`. В оригинальном EXE property 15–23 реально используются при построении Book detail content; это уже не просто совпадение имён в string table.
+
+Статус:
+- Подтверждённые факты оригинального EXE: перечисленные property indices вызываются и читаются указанными accessors.
+- Высокоуверенная cross-reference интерпретация: соответствие этих indices FairyRow fields из zzio, поддержанное порядком schema strings в оригинальном EXE.
+- Не доказано: идентичность внутреннего object/cell layout оригинала и zzio, а также точная ширина/кодировка каждого значения.
+
+Особенно важно для дальнейшего анализа модели: detail update обращается к EvolCId (index 17) и EvolVar (index 18), а затем строит actor resource descriptors. Поэтому модель может выбираться через evolution/class metadata, а не только через Mesh field; точная связь property → filename ещё не восстановлена.
