@@ -2029,3 +2029,10 @@ This confirms the navigation model is a left/right hit band aligned with the two
 - 0x005658A8 выполняет resource/manager teardown для [aux+0x10]: использует 0x004E9DB0, 0x004E9DA0, 0x004EA380, 0x004E9D80, 0x004E7510, 0x00516210, 0x004EBB00 и 0x004EA040; затем обнуляет [aux+0x10]/[aux+0x0C] и очищает вложенный member aux+0x14 через 0x00412978.
 
 Это подтверждает, что [book+0x164] — не простой координатный buffer: это отдельный крупный объект с двумя virtual-deleted subobjects и собственным resource-manager handle. Тип/домен объекта не установлен. Для DLL port его безопаснее сохранять через исходные constructor/destructor helpers, пока не восстановлены все внутренние ownership dependencies; освобождение только блока 0xB90 без вызова 0x00487B3A было бы некорректным.
+
+
+### Уточнение: Book entry vector пересобирается, а не накапливает дубликаты
+
+Уточнён первый вызов в 0x0043870E: он передаёт текущие [book+0x174] (begin) и [book+0x178] (end) в 0x005693F6. Эта helper копирует диапазон только если переданный source end отличается от текущего [container+8]; в данном call site source end равен текущему end, поэтому копирования нет, а [container+8] устанавливается в begin. То есть перед фильтрацией/добавлением entries текущий vector очищается логически (capacity allocation остаётся).
+
+После этого 0x0043870E проходит source object [parent+0x7C], извлекает/проверяет records через iterator/query helpers и добавляет выбранные DWORD pointers через 0x0055A5DD. Это объясняет, почему population helper вызывается из update path без накопления повторных копий: он сначала сбрасывает vector end к begin, затем формирует актуальный список заново.
