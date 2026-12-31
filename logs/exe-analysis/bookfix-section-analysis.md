@@ -5412,3 +5412,15 @@ Rechecked the object constructed by `0x58F3A3` through its constructor chain. Th
 - `0x477503` has the same seven-argument shape and parallel Fairy/active-slot insertion path as `0x421F02`, but it is not identical: it updates level through repeated `0x43910D`/`0x439124` calls and constructs the `0x324` active-slot object through `0x42D0EF` rather than `0x42CF4A`.
 - Vtable `0x005AAE04` and method `0x58EFCF` belong to a different class and must not be used to identify the `0x58F3A3` object.
 
+
+### CVar writer inventory and loader entry stub
+
+Additional static cross-reference pass in vanilla `zanthp.exe`:
+
+- `0x449CE4` sets `ECX=0x005F8A28` and tail-jumps to `0x44ACB8`, the method that calls `0x58A67D` with `WizForm` and `*`. The object address lies in the same `.data` region as the OWN Wizardform CVar wrappers. This does not establish global callback execution order.
+- Direct `.text` calls to manager insertion helper `0x58AFB2`: `0x58A7AD` from CVar creation/default path `0x58A755`, and `0x58ABFE` from config parser `0x58AA30`.
+- Direct `.text` call to value setter `0x58A9CA`: console `set` branch at `0x4A3AF8`.
+- Direct `.text` calls to config loader `0x58A67D`: `0x44AD25` (WizForm + `*`), `0x49D9FA` (DEBUG_AI + `*`), and `0x4B4B45` (runtime-built arguments).
+
+These direct-call scans identify the visible create/default, config-parse and console-set routes. They do not exclude indirect calls or writes through a resolved value pointer, and no dynamic trace of actual config file opening was available.
+
