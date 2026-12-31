@@ -3538,3 +3538,47 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 **Подтверждено:** mode-to-property-index mapping выше, string conversion path, destinations Book+0xB4/+0x1A8/+0x1AC/+0x1BC.
 
 **Открыто:** typed-record class/type, meaning of properties 2/6/15/0/3, lookup semantics of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
+
+
+## Consumers Book fields +0x1A8/+0x1AC/+0x1BC: render path and state snapshot (2026-12-31)
+
+### 1. Initialization and representation
+
+Book constructor path 0x00462699:
+- initializes DWORD [Book+0x1A8] to -1 via 0x005840AC → 0x00498FAC;
+- initializes string object at Book+0x1AC;
+- sets DWORD [Book+0x1BC] = 0.
+
+Book content helper 0x004629CA later overwrites:
+- +0x1A8 with a DWORD returned by mode-specific typed-record property accessor;
+- +0x1AC with a constructed string object;
+- +0x1BC with arg3.
+
+Thus +0x1A8 is a packed DWORD descriptor/value, not proven to be a pointer. +0x1A9 is its second byte and +0x1AA is its WORD at offset 2.
+
+### 2. Render consumer 0x00462E??
+
+В Book render/update code around 0x00462E3C:
+- reads BYTE [Book+0x1A9] and passes it to 0x0044794D;
+- reads WORD [Book+0x1AA], computes index*5, and uses it to address a table/array through a returned object;
+- uses resulting metrics/coordinates in calls to 0x0055D5B1 and 0x0055D656;
+- later calls 0x004786D5 for Book+0x1C and 0x00422345 for Book+0x44.
+
+This confirms +0x1A8 influences the rendering path through two packed subfields. Their meanings (font/style, text category, layout index, etc.) are not yet established. Do not assign semantic names to the byte/WORD.
+
+### 3. String lifecycle and state snapshot
+
+Book destructor cleanup at 0x0046282B clears:
+- string object at +0x1AC;
+- string-related fields at Book+0xB4/+0xC4;
+- Book+0x1C subobject via 0x00443163.
+
+Function 0x00475065 copies three DWORDs starting at Book+0x1A8 into Book+0x1B4..+0x1BC as a state snapshot during an update/transition branch. It also updates fields +0x19C/+0x1A0/+0x1A4 and timing floats +0x1C4/+0x1C8. This indicates that the descriptor/string/numeric fields participate in a state-transition/interpolation path, but the exact animation semantics require further analysis of the containing function and callers.
+
+### 4. Current conclusions
+
+**Confirmed:** +0x1A8 is a packed DWORD consumed as BYTE +1 and WORD +2 by the renderer; +0x1AC is a string object; +0x1BC stores arg3 and is used in numeric formatting; +0x1B4..+0x1BC receives a snapshot of the first three DWORDs starting at +0x1A8 in 0x00475065.
+
+**Unknown:** meaning of packed descriptor subfields, property data semantics, actual text string in runtime, relationship of +0x1BC to visible page number/level/quantity, and exact state transition controlled by 0x00475065.
+
+**Next priority:** inspect full 0x00475065 caller graph and determine whether its snapshot is used during Book open/close or text animation; map table indexed by WORD [Book+0x1AA] and contract of 0x0044794D.
