@@ -2512,3 +2512,27 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 - Отдельный Book manager +0x1C независимо owns шесть собственных child objects.
 
 Таким образом, Book grid — это временная view на объекты, принадлежащие parent screen registry. Нельзя освобождать элементы +0x170 из Book destructor: их уничтожает внешний screen object через collection ownership flag.
+
+
+## Синхронизация parent screen registry: 0x43851C
+
+Для уточнения происхождения UI objects в registry +0x7C разобран 0x43851C.
+
+Метод принимает:
+- ECX = central registry (вызовы передают [screen+0x0C]+0x7C);
+- четыре local collection pointers как аргументы.
+
+В начале 0x43851C вызывает 0x5693F6 для подготовки/сброса iterator state каждой из четырёх local collections. Затем:
+- обходит текущие registry entries через 0x42386B;
+- читает type byte [entry+0x05];
+- в зависимости от типа сравнивает ключи объектов через 0x439A2F;
+- использует 0x40D741 для вставки и 0x40D482/связанные helpers для удаления/обновления entries.
+
+Прямые call-sites, передающие именно [screen+0x0C]+0x7C, обнаружены как минимум в:
+- 0x450244;
+- 0x4724C8;
+- 0x4731DF.
+
+Это показывает, что parent screen registry — центральный owning registry, который синхронизируется с локальными коллекциями нескольких UI components. Book activation затем не создаёт эти UI objects, а выбирает из центрального registry те, чей [entry+0x04] совпадает с record pointer из global map.
+
+Точный смысл четырёх component-local collections и type byte +0x05 пока не установлен. Для полной картины остаётся определить, какой из этих component producers создаёт fairy-entry objects, используемые Book grid, и где хранится их record pointer.
