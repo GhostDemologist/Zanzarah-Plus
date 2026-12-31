@@ -2720,3 +2720,16 @@ zzio здесь подтверждает архитектурную аналог
 **Уточнённая гипотеза:** property index 3 в оригинальном Fairy record соответствует CardId; WORD [value+0x02] может быть 16-bit entity/card identifier, используемый Book как globalIndex/tile index.
 
 Ограничение: наличие строки CardId и совпадение индекса 3 в zzio не доказывают бинарный layout оригинала. Не установлено, является ли WORD [value+0x02] полным CardId, его EntityId или другим представлением. Для подтверждения всё ещё нужны FBS03 sample records или runtime memory values.
+
+
+### Структурное совпадение FairyRow schema field names
+
+В оригинальном EXE обнаружен непрерывный cluster строк полей:
+`CardId`, `LevelUp`, `Sphere`, `Glow`, `CriticalHit`, `JumpPower`, `MovSpeed`, `EvolVar`, `EvolCId`, `MHP`, `Level9` … `Level0`, `Class1`, `Class0`, `Mesh`.
+
+В zzio `FairyRow.cs` порядок соответствующих ячеек:
+`Mesh(0)`, `Name(1)`, `Class0(2)`, `CardId(3)`, далее Unknown/MHP/Class1/Level0…Level9/EvolCId/EvolVar/MovSpeed/JumpPower/CriticalHit/Glow/Sphere/LevelUp.
+
+Порядок string cluster оригинального EXE согласуется с обратным перечислением большей части FairyRow fields; `CardId` присутствует отдельно перед ним. В совокупности с original property accessor index 3 это усиливает гипотезу, что оригинальное property index 3 — CardId.
+
+Неидеальное совпадение: `Name` и `Unknown` не входят в этот локальный cluster, а порядок строк сам по себе не доказывает порядок runtime properties. Поэтому статус остаётся «сильная гипотеза», не подтверждённый бинарный факт.
