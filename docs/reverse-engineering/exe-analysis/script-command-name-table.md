@@ -277,3 +277,18 @@ Base initializer 0x004A5BA9 сохраняет arg2 в eventObject+0x08, arg1 в
 В 0x004AE523 branch for input type/tag 17 устанавливает state code 16 через 0x004A5CD3 и копирует input fields +0x08/+0x04/+0x0C в eventObject +0x28/+0x2C/+0x30 соответственно. Эти поля затем читаются Book handler 0x004ADEB1. Entry 0x004AE523 не имеет найденного прямого static xref; reachability остаётся открытой.
 
 Коррекция vtable: event object vtable 0x005A7888 slot +4 = 0x00413587 (возвращает false), slot +8 = 0x004A98C2 (state-code dispatcher). Поэтому call site 0x004A3B10 с CALL [EAX+4] не является вызовом dispatcher.
+
+
+### Дополнение: реальный вызов state-code dispatcher из outer update
+
+Call path 0x004A98C2 подтверждён через parent update:
+- 0x004A3E5F вызывается из 0x0040340B;
+- в конце 0x004A3E5F вызывает 0x004A3D6B(this, ESI) на 0x004A4099;
+- 0x004A3D6B проверяет [parent+0x7860] и при ненулевом event object вызывает virtual slot +8;
+- vtable 0x005A7888 slot +8 = 0x004A98C2, state-code dispatcher.
+
+До этого dispatcher outer update вызывает vtable slot +0 у embedded objects parent+0x7320, +0x77AC и +0x77E8. Последний — отдельный callback manager (vtable 0x005A7840), update method 0x0058C443 проходит две callback collections (+0x2C..+0x30 и +0x3C..+0x40, stride 0x14) и вызывает virtual +0 каждого entry. Точная связь callback entries с Book activation code16 пока не установлена.
+
+Таблица 0x004A98C2 проверена по DWORD entries: index 16 → 0x004A9976 → 0x004ADEB1; index 15 → 0x004A990D → 0x004AADC9. Поэтому Book handler однозначно относится к state code 16.
+
+Функция 0x004AE523 содержит branch input tag 17, который устанавливает state code 16 и копирует input+8/+4/+0C в event payload +0x28/+0x2C/+0x30. Прямой static caller/registration для 0x004AE523 пока не найден; это кандидатный writer path, reachability остаётся открытой.
