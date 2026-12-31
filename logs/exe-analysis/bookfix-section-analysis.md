@@ -1664,7 +1664,9 @@ Vtable по 0x5A99A8 начинается с:
 
 Так как +0x64 создаётся как основной объект книги через 0x46FC48, книга может становиться текущим активным дочерним объектом.
 
-### Update dispatch
+### Update dispatch (initial interpretation; superseded by later wrapper trace)
+
+**Superseded interpretation:** the original conclusion below that `0x4431D7` calls Book vtable slot 0 was incorrect. Later tracing showed it calls slot 0 on the wrapper object, then dispatches child components through `0x478716`/`0x478C27` to child slot `+0x04`. See the correction section at the end of this journal.
 
 Виртуальный метод родительского контейнера 0x42824A:
 1. проверяет указатель [this+0x38];
@@ -1678,7 +1680,9 @@ Vtable по 0x5A99A8 начинается с:
 
 Для объекта книги слот 0 vtable 0x5A6ED0 указывает на 0x470460. Следовательно, когда книга находится в поле активного объекта +0x38, update-диспетчер вызывает оригинальный метод книги 0x470460. Внутри него обновляется дочерний объект +0x164 и базовый компонент по +0xB4.
 
-### Draw dispatch
+### Draw dispatch (initial interpretation; superseded by later wrapper trace)
+
+**Superseded interpretation:** the original direct chain from `0x4431FA` to Book vtable slot 1 was incorrect. `0x4431FA` jumps to the wrapper object's own vtable slot `+0x04`; see the correction section at the end of this journal.
 
 Виртуальный метод родительского контейнера 0x428274:
 - если [this+0x38] ненулевой, вызывает 0x4431FA;
@@ -1701,8 +1705,8 @@ Vtable по 0x5A99A8 начинается с:
 Для основного объекта книги статически восстановлена рабочая цепочка:
 - родитель 0x426835 создаёт книгу в поле +0x64;
 - логика выбора дочернего компонента устанавливает активный указатель +0x38;
-- parent update 0x42824A вызывает vtable[0] книги → 0x470460;
-- parent draw 0x428274 вызывает vtable[1] книги → 0x470506;
+- parent update 0x42824A calls wrapper method `0x4431D7`; the wrapper calls its own slot 0 and iterates child components through `0x478716`/`0x478C27`. If the Book is present as an enabled child component, this path can call Book vtable slot `+0x04` (`0x470506`), not slot 0 (`0x470460`).
+- parent draw/state path 0x428274 calls `0x4431FA`, which jumps to wrapper vtable slot `+0x04` (`0x535B0E` for wrapper vtable `0x5A64C0`); this does not establish a direct call to Book vtable slot `+0x04`.
 - BookFix hooks встраиваются в исходные hit-test/draw/update точки;
 - parent input path может вызвать 0x4708CF на активной книге;
 - parent destructor 0x426DFF вызывает deleting-destructor книги через поле +0x64.
@@ -2087,8 +2091,8 @@ Cleanup:
 2. 0x46FC48 создаёт manager +0x1C и шесть зарегистрированных heap children (пять tagged + один state child).
 3. Parent state selection 0x4272DB выбирает Book child и сохраняет его в [parent+0x38].
 4. Через vtable+0x0C вызывается 0x47065D — активация/инициализация книги и BookFix hook 0x682A90.
-5. Parent update 0x42824A вызывает vtable[0] → 0x470460.
-6. Parent draw 0x428274 вызывает vtable[1] → 0x470506.
+5. Parent update 0x42824A calls wrapper method `0x4431D7`; it invokes wrapper slot 0 and then iterates child components via `0x478716`/`0x478C27`. An enabled Book child can receive its own vtable slot `+0x04` (`0x470506`); this path does not call Book slot 0 (`0x470460`).
+6. Parent draw/state path 0x428274 calls `0x4431FA`, which jumps to the wrapper's vtable slot `+0x04` (`0x535B0E` for vtable `0x5A64C0`); no direct Book draw-slot call is established by this path.
 7. Parent input state machine 0x427B1B может вызвать 0x4708CF на активном Book child.
 8. Parent destructor 0x426DFF вызывает deleting-destructor через vtable+0x08 → 0x470323.
 9. Cleanup 0x47087B освобождает +0x180/+0x164, сбрасывает +0x198; базовый destructor 0x443163 уничтожает manager +0x1C и все его шесть children.
@@ -5425,4 +5429,17 @@ Additional static cross-reference pass in vanilla `zanthp.exe`:
 
 The `main` Git tree was enumerated recursively (301 entries, not truncated): it contains no `.cfg` file and no `WizForm.cfg`; local `/mnt/data` was also checked and contains no `.cfg` file. The available uploaded binaries are EXEs only. These direct-call scans identify the visible create/default, config-parse and console-set routes. They do not exclude indirect calls or writes through a resolved value pointer, and no dynamic trace of actual config file opening was available. Absence from the project tree/uploads is an availability limitation, not evidence that the game installation lacks the file.
 - Byte-for-byte comparison against `zanthp.1366x768.exe` confirmed identical ranges: `0x58A67D–0x58A754`, `0x58AA30–0x58AC6A`, `0x58B75E–0x58B77A`, `0x41893C–0x41897A`, `0x418C88–0x418CDC`, `0x44ACB8–0x44AD56`, `0x449CE4–0x449CE9`, `0x58AFB2–0x58B05C`, `0x58A535–0x58A5ED`, and data strings `0x005C98C8`/`0x005ED29C–0x005ED2BF`.
+
+
+## Correction: wrapper dispatch does not invoke Book vtable slot 0 (2026-12-31)
+
+Rechecked the exact implementations of `0x4431D7`, `0x4431FA`, `0x478716`, and `0x478C27` after finding that earlier journal sections over-attributed the Book event method.
+
+- `0x4431D7` receives the current wrapper object. It calls pre-update `0x443171`, then calls the wrapper's own vtable slot 0, and then calls `0x478716` on `[wrapper+0x1C]`.
+- `0x478716` iterates child component wrappers and calls `0x478C27` for each eligible child. `0x478C27` checks `BYTE [childWrapper+0x0C]`; if enabled, it calls the child's vtable slot `+0x04`.
+- The Book main vtable `0x005A6ED0` has slot 0 → `0x470460` and slot `+0x04` → `0x470506`. Therefore this wrapper/child iteration can reach Book slot `+0x04` (`0x470506`) when the Book is an enabled child, but it does not establish a call to Book slot 0 (`0x470460`).
+- `0x4431FA` is a thunk that jumps to wrapper vtable slot `+0x04`. For wrapper vtable `0x005A64C0`, that slot is `0x535B0E`, not Book method `0x470506`.
+- Parent `0x42824A` calls `0x4431D7` on the current wrapper; parent `0x428274` calls `0x4431FA`. These are wrapper-level dispatch paths. The actual runtime virtual caller of Book slot 0 `0x470460` remains unresolved; its occurrence at `0x005A6ED0` is a vtable entry, not a direct code-call xref.
+
+**Current conclusion:** the Book's slot-0 input method is confirmed as a virtual method and its internal hit-test path is known, but the parent wrapper chain traced here does not invoke it. Do not claim `0x42824A → 0x4431D7 → Book vtable[0]`.
 
