@@ -184,14 +184,23 @@ A separate path must not be conflated with the parent root registry used by the 
 
 This is a Book-local typed UI registry/update path. It is distinct from the parent screen registry `[Book+0x0C]+0x7C` that `0x43870E` enumerates to build the Book grid. Do not count `0x4665AD` as a producer for the Book-visible parent registry without separate evidence.
 
-#### Property-index-3 global scan and deferred UI update
+#### Book+0xB4 global registry reconciliation
 
-`0x46D282` is another registry-related path. It enumerates global records, resolves property index 3 through `0x492980`, and checks for an existing wrapper in the parent screen's `+0x7C` registry via `0x4381D1`. If no wrapper is found and `WORD [property3Value+0x02] < 0x4D`, it calls a virtual slot `+0x54` on the current object with arguments `(1, BYTE [property3Value+0x01], WORD [property3Value+0x02])`.
+The Book main object contains a subobject at `Book+0xB4` that performs a broader registry scan:
 
-`0x46D282` does not itself call an add helper or construct a registry entry; it delegates to the virtual method. The runtime vtable pointer/constructor of this object and the target method's effect remain unresolved. The threshold `0x4D` is a local branch condition, not proof of a global 77-Fairy limit. Для FBM-001 приоритетнее проследить direct callers Fairy-entry constructor `0x437EC1` и связанные producers `0x437F43`/`0x437FC2`, а также оставшийся `0x43848D` context.
+- The Book constructor at `0x462F61` initializes the subobject at `Book+0xB4` through `0x48EBD1`, then installs its derived vtable pointer `0x005A6CF0` at `0x46316B`.
+- In that vtable, slot `+0x54` (`0x005A6D44`) points to `0x46C16C`, and slot `+0x148` (`0x005A6E38`) points to `0x46D282`. Thus the virtual call inside `0x46D282` has a statically identified target for this Book subobject.
+- Both methods recover the parent root screen through `this-0xA8`, which for the `Book+0xB4` subobject is `[Book+0x0C]`. They therefore operate on the same parent registry `[Book+0x0C]+0x7C` used by `0x43870E` and the Book main-object lazy path `0x4689B7`.
+- `0x46D282` creates an iterator with `0x48CF06` for category/index `0`, then walks the singleton collection rooted at `0x005FA218` using `0x48CF3B` and `0x42388B`. The singleton is lazily initialized by `0x489FFF`/`0x489F22`; its `+0x04` field supplies the collection being iterated. The exact semantic membership of this global collection is not yet established.
+- For each object, `0x46D282` reads property index 3 via `0x492980`, checks whether a wrapper already exists in the Book parent registry through `0x4381D1`, and, if absent and `WORD [property3Value+0x02] < 0x4D`, calls vtable slot `+0x54` with `(1, BYTE [property3Value+0x01], WORD [property3Value+0x02])`.
+- The target `0x46C16C` treats the first argument as a count (it loops/decrements it), the second as CardType, and the third as EntityId. It builds a typed descriptor through `0x498F81` and creates the entry through `0x437E7C` in `[Book+0x0C]+0x7C`. For CardType 2 it performs additional Fairy-specific setup, including secondary wrapper creation/attachment through `0x437F43`/`0x439960` and conditional active-slot object creation through `0x42CF4A`/`0x42FB9D`.
+- The only observed call site for virtual slot `+0x148` is `0x48F84B`, which dispatches that slot on the current object's vtable. The Book+0xB4 vtable maps the slot to `0x46D282`; the exact runtime event and proof that this dispatch instance is the Book+0xB4 subobject remain open.
+
+**Interpretation:** this is a Book-specific global-object reconciliation path that can populate the exact parent root registry used by the Book grid, rather than only the Book-local registry. It processes objects exposed by the global singleton collection and only requests missing entries when EntityId is below `0x4D` (77). This is a local filter, not proof of a universal 77-Fairy limit. The global collection may represent all loaded database objects, owned objects, or another subset; its membership and the relationship to the complete owned roster remain unproven.
+
 Direct callers of writer `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE`, `0x46E4B6`, `0x46E4F2`, `0x46E503`, `0x46EDF9`, `0x46EE27`, `0x4704AE`, `0x474740`, `0x4A36EE`, `0x4AE764`, `0x4B1A53`, `0x4B1AD2` and `0x4B1BCD`. These show that descriptor writing is called from multiple root-screen/state paths; the exact semantic trigger of each caller is not yet fully mapped.
 
-**Граница вывода:** producer and registry serialization are confirmed by static analysis. The descriptor's full gameplay meaning, whether registry membership equals owned-inventory membership, and runtime writers of the five global pointer groups remain open.
+**Граница вывода:** descriptor writer and typed registry serialization, Book-specific lazy registration, and the global-object reconciliation path are confirmed by static analysis. The global collection's semantic membership, the runtime trigger for `0x46D282`, whether it covers the complete owned roster, and runtime writers of the five global pointer groups remain open.
 ## 5. Сетка, выбор и панель подробностей
 
 ### 5.1. Сетка и страницы
