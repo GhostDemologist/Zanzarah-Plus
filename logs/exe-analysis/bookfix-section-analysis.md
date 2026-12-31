@@ -6071,3 +6071,14 @@ Reinspection of `0x48A05A` shows that `_fb0x00.fbs` is a default filename in a d
 - The raw FBS audit still says `_fb0x00.fbs` is a 51-entry column-name index and `_fb0x01.fbs` is the 79-row Fairy table. Since `_fb0x00.fbs` is the dialog default, this alone does not prove which module was actually loaded or that the singleton map equals FBS00 or FBS01.
 
 **Correction:** treat `_fb0x00.fbs` as a default dialog filename only. Do not claim direct loading of FBS01 or direct mapping of FBS00 rows without further evidence.
+## FBS reader/parser primitives partially reconstructed (2026-12-31)
+
+The `0x48A05A` database-connect path uses a reusable stream reader and parser object:
+
+- `0x499391` constructs a parser object with vtable `0x005A7750`, BYTE mode at +0x04, vector begin/end at +0x08/+0x0C and count/related field at +0x10 (all cleared initially).
+- `0x499632` reads a header value through `0x41906D`, then reads a count and loops over 0x10-byte descriptor records. It reads multiple DWORD fields per descriptor and allocates/reads a variable-length payload when the descriptor length field is nonzero. Exact field semantics remain unknown.
+- `0x419027` is the underlying byte-counted stream read wrapper. It uses stream state +0x20/+0x24, calls imported `ReadFile` when no buffered reader exists, or uses `0x419AB8` for the buffered path.
+- `0x41906D` reads 4 bytes, `0x41907B` reads 1 byte, and `0x4190B1` reads a DWORD length followed by that many bytes and null-terminates a temporary buffer.
+- `0x48A05A` creates the parser with `0x499391` and calls `0x499632` against the selected stream before later record/map processing.
+
+**What this does not prove:** the exact FBS file selected at runtime, the meaning of parser descriptor fields, or how the resulting records become the property-3/CardId records consumed by the Book list. The `_fb0x00.fbs` dialog default is not sufficient evidence for any of those.
