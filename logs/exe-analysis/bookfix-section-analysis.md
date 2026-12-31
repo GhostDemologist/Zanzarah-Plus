@@ -4930,6 +4930,8 @@ Several code blocks in the section are reached through internal relative branche
 
 Все перечисленные cells расположены в virtual tail секции .data: RVA находится за пределами raw size 0x2B000, хотя внутри VirtualSize 0x59604. Их значения не сохранены в PE raw data и заполняются во время выполнения. Поэтому статический файл позволяет установить адреса cells и их роль в call path, но не текущие EntityId/auxiliary values и не producer этих значений.
 
+Дополнительный xref scan по полному .text для всех 30 global cell addresses выявил только чтения из 0x42301C (по одной абсолютной ссылке на каждую cell). Прямых absolute writes в эти адреса в исследованном .text не найдено. Это не исключает indexed/indirect writes, инициализацию через общий base pointer или записи из другого модуля; конкретный writer остаётся открытым.
+
 В 0x421F02:
 - аргумент 1 — active slot index 0–4;
 - аргумент 2 — Fairy EntityId, передаваемый в 0x437EC1 для создания 0xD4-byte Fairy UI entry;
