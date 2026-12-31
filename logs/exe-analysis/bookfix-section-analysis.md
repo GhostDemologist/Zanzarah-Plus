@@ -5149,6 +5149,7 @@ Cross-check performed against the external `zzio` reference pinned in the reposi
 - `0x499632` reads one DWORD and stores it at wrapper `+0x14`, then reads a DWORD count.
 - For each counted entry it reads three DWORD fields, allocates a `0x10`-byte cell-like structure, stores those fields at `+0x04`, `+0x08`, `+0x0C`, and when the third field is nonzero allocates that many bytes and reads the payload into the pointer at `+0x00`.
 - `0x48A05A` uses the wrapper's `+0x14` DWORD as the tree search key and stores the wrapper pointer in tree node `+0x10`. The resulting structure is `DWORD key → row-like wrapper pointer`.
+- Property accessor `0x492980` checks cell position 3 with `0x4995EE`, obtains the cell payload pointer through `0x4995DB`, reads the first DWORD from that payload, and writes it to the caller's output. Callers then read the high WORD of this DWORD as `CardId.EntityId`. This confirms that the per-cell wrapper's `+0x00` pointer is a raw value-payload buffer, not the row itself; `+0x04/+0x08/+0x0C` are the stored type/size/index-like metadata.
 
 **External reference correspondence:**
 
