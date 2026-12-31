@@ -3846,3 +3846,17 @@ Observed uses of EntityId in the traced path:
 No second fixed array indexed directly by Fairy EntityId has been identified in the currently traced Book and registry paths. The original stack marker buffer is the only direct EntityId-derived local index found so far; for base FBS01 IDs 0–76, 140 and 141 it remains within its 200-byte cleared range.
 
 Consequently, the earlier suspected Fairy-index memory overrun is not confirmed by the current Book dataflow. It remains possible in other, not-yet-traced gameplay/renderer paths, in malformed screen descriptors, or through object-lifetime/duplicate-entry problems, but those are separate hypotheses and must not be presented as an established Book crash cause.
+
+## Generic screen-registry view synchronization: 0x43851C (2026-12-31)
+
+`0x43851C` receives the root registry plus four component-local collections. It clears the four destination collections with `0x5693F6`, then enumerates registry entries and rebuilds sorted non-owning pointer lists according to CardType.
+
+Observed behavior:
+- CardType 0 entries are inserted into one destination list ordered by `0x439A2F` key.
+- CardType 1 entries are filtered through virtual getter `+0x04` and `0x49472A`, then inserted into one of two destination lists according to an underlying property key.
+- CardType 2 (Fairy) entries are compared using `WORD [entry+0x06]` (EntityId) and a key returned from the Fairy record through `0x4907C4`/`0x4384EA`; they are inserted into a destination list in sorted order.
+- Other CardTypes are skipped.
+
+The function rebuilds only the four supplied view collections; it does not change the root registry entries, Fairy active flag `[entry+0x10]`, reference count `[entry+0x0C]`, or active-slot collection `root+0xC0` in the observed path.
+
+Call-sites at `0x450244`, `0x4724C8` and `0x4731DF` pass component-local lists. The Book grid list `[Book+0x170]` is not one of these four arguments; Book independently builds its own list through `0x43870E`. This is a generic screen/component synchronization dependency rather than the Book's grid population algorithm.
