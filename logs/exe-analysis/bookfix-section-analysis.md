@@ -4986,7 +4986,7 @@ Direct callers of `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE
 
 ### Текущий статус и следующий вопрос
 
-FBM-001 частично выполнена: caller chain пяти active slots и save-backed descriptor rebuild реконструированы. Следующий анализ должен установить происхождение/семантику descriptor entries и runtime writers пяти групп global pointer cells. Не повторять разбор 0x421F02, 0x42301C, 0x438360 и active-slot setter/clear path без нового противоречия или нового образца.
+FBM-001 частично выполнена: caller chain пяти active slots, writer `0x420D1A`, composite descriptor layout и typed serialization root registry реконструированы. Следующий анализ должен установить, какие caller/event paths наполняют `root+0x7C`, соответствует ли registry полному owned roster, и откуда берутся пять global pointer groups.
 
 ## Сверка итогов General Book-mechanics audit с последующими результатами (2026-12-31)
 
@@ -4995,7 +4995,7 @@ FBM-001 частично выполнена: caller chain пяти active slots 
 Следующие пункты более раннего раздела «General Book-mechanics completeness audit» уточнены более поздними проходами:
 
 - **Book identity:** globalIndex подтверждён как Fairy CardId.EntityId; 0xD4-byte Fairy UI entry отделён от 0x18-byte generic wrapper.
-- **Root registry population:** для пяти active slots установлен caller chain 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C → root vtable slot +0x28 / 0x421F02; отдельный save-backed descriptor rebuild идёт через 0x420EAD → 0x420FBD → 0x420C65 → 0x438360. Не доказано, что descriptor содержит полный roster owned Fairies; его producer/semantics и обновление roster остаются открытыми.
+- **Root registry population:** для пяти active slots установлен caller chain 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C → root vtable slot +0x28 / 0x421F02; writer `0x420D1A` формирует `..\Save\_NNNN.dat` и сериализует typed registry `root+0x7C` вместе с другими root-screen state. Load/rebuild path идёт через 0x420EAD → 0x420FBD → 0x420C65 → 0x438360. Producer и record serialization теперь установлены; не доказано, что registry всегда содержит полный owned roster, а caller/event synchronization остаётся открытой.
 - **Active-deck overlay:** setter/clear path теперь прослежен: пять slots в root +0xC0, active index +0x7C, state flag +0x10; Book отображает это состояние, а sibling component управляет слотами. Ранее открытый вопрос о самом setter закрыт; caller/event timing остаётся открытым.
 - **ActorEx model filename:** прежняя гипотеза о прямом построении .aed имени из EvolCId/EvolVar superseded. Источник имени — FairyRow.Mesh (property 0).
 - **77-Fairy limit:** guard <0x4D в 0x46D282 не является доказательством лимита Fairy EntityId; downstream handler игнорирует CardType 2.
