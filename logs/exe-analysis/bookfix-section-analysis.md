@@ -5424,4 +5424,5 @@ Additional static cross-reference pass in vanilla `zanthp.exe`:
 - Direct `.text` calls to config loader `0x58A67D`: `0x44AD25` (WizForm + `*`), `0x49D9FA` (DEBUG_AI + `*`), and `0x4B4B45` (runtime-built arguments).
 
 The `main` Git tree was enumerated recursively (301 entries, not truncated): it contains no `.cfg` file and no `WizForm.cfg`; local `/mnt/data` was also checked and contains no `.cfg` file. The available uploaded binaries are EXEs only. These direct-call scans identify the visible create/default, config-parse and console-set routes. They do not exclude indirect calls or writes through a resolved value pointer, and no dynamic trace of actual config file opening was available. Absence from the project tree/uploads is an availability limitation, not evidence that the game installation lacks the file.
+- Byte-for-byte comparison against `zanthp.1366x768.exe` confirmed identical ranges: `0x58A67D–0x58A754`, `0x58AA30–0x58AC6A`, `0x58B75E–0x58B77A`, `0x41893C–0x41897A`, `0x418C88–0x418CDC`, `0x44ACB8–0x44AD56`, `0x449CE4–0x449CE9`, `0x58AFB2–0x58B05C`, `0x58A535–0x58A5ED`, and data strings `0x005C98C8`/`0x005ED29C–0x005ED2BF`.
 
