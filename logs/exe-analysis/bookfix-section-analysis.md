@@ -2146,3 +2146,30 @@ Search found additional direct callers of `0x004381D1` at `0x0046767B`, `0x0046C
 The helper's observed operations are stable: it resets the indexed traversal state, advances candidates through `0x0042386B`, compares candidate DWORD at `+0x04` with the DWORD reached through its stack pointer argument, and also compares candidate BYTE at `+0x10` with a byte read from the caller stack/register-save area. Because the second comparison operand is supplied through this unusual preserved-register/stack layout, its semantic meaning is not established by the Book call site alone. Do not label it as category, type, element state, or ownership flag.
 
 This generic-call evidence reduces confidence that the indexed-entry records are a Book-specific list. It instead indicates a reusable source-object lookup abstraction used by several UI/data paths. The Book-specific part is the query construction and insertion of returned pointers into `[book+0x170]`; the underlying lookup helper and record layout are shared infrastructure.
+
+
+### Перепроверка ABI helper-а 0x004381D1: исправление ошибочной атрибуции byte comparison
+
+Повторное чтение границ функций в дизассемблировании выявило важную ошибку в предыдущем описании: сравнение BYTE по смещению +0x10 **не входит в функцию 0x004381D1**. Оно находится в непосредственно предшествующем helper-е, который заканчивается инструкцией `ret 0x8` по адресу `0x004381CE`. Его нельзя приписывать Book lookup helper-у.
+
+Фактическое тело `0x004381D1` (границы по control flow и return instruction):
+- сохраняет ECX (`this`) в ESI;
+- сбрасывает `[this+0x18]` в -1 и `[this+0x1C]` в 0;
+- вызывает `0x0042386B` для перебора indexed entries;
+- читает единственный stack argument из `[esp+8]` (с учётом сохранённого ESI), разыменовывает его как DWORD;
+- сравнивает это значение с DWORD `[candidate+0x04]`;
+- при совпадении возвращает candidate pointer, иначе продолжает обход;
+- возвращает null при исчерпании;
+- завершает вызов `ret 0x4`.
+
+Следовательно, подтверждённая форма контракта на уровне машинного кода: **ECX = объект-владелец/контекст; один stack argument = указатель на DWORD ключ; return EAX = найденный entry pointer или null; callee очищает 4 байта аргумента**. Это соответствует thiscall-подобному ABI с одним stack argument, а не двум скрытым параметрам. Семантическое имя ключа всё ещё неизвестно.
+
+#### Разбор caller-ов: уже подтверждённые различия
+
+- `0x0046767B`: caller вычисляет `ECX = [ESI+0xCC] + 0x7C`, кладёт в локальный DWORD по адресу EDI ранее полученное значение, затем `push EDI` и вызывает helper. После вызова использует EAX только как boolean (через NEG/SBB/INC), записывая результат в `[EDI+0x14]`. Это согласуется с контрактом «поиск по адресу DWORD ключа», но не доказывает доменную семантику ключа.
+- `0x0046C4AF`: caller формирует указатель `&[EBP+0x10]), передаёт его в helper, а затем трактует результат как boolean. Перед вызовом он вычисляет это значение через `0x00498F81(&[EBP+0x10], 2)`; значит, lookup key здесь — DWORD, сформированный/записанный helper-ом `0x00498F81`. Нельзя отождествлять его с тем, что извлекает Book path, пока не сопоставлены обе query constructions.
+- Для остальных caller-ов `0x0046C7D5`, `0x0046D2CC`, `0x0047E33F`, `0x0058DE20` требуется отдельное восстановление локальных stack values и object provenance; сам факт прямого вызова не позволяет переносить на них предположения о типе ключа.
+
+#### Исправление прежней записи
+
+Предыдущий абзац «Generic callers of 0x004381D1 and argument-mapping caveat» ошибочно утверждал, что `0x004381D1` сравнивает также BYTE `[candidate+0x10]`. Это утверждение отменяется. Сравнение BYTE принадлежит соседнему helper-у, начинающемуся до `0x004381D1`, и не является частью текущего Book lookup helper-а. Layout/назначение candidate +0x10 остаётся неизвестным; на основании этого helper-а нельзя делать выводы о его роли.
