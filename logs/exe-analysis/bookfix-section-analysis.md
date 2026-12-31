@@ -3321,6 +3321,11 @@ Book initializer 0x43870E использует 0x4381D1, который разы
 Call-sites 0x46767B, 0x46C4AF, 0x46C686, 0x46C7D5, 0x46D2CC, 0x47E33F и 0x58DE20 используют те же registry lookup/add/remove helpers. Это подтверждает общий характер механизма за пределами Book. В частности:
 - 0x46C663 использует add/find helper для объекта screen registry;
 - 0x46D282 перечисляет глобальные записи, проверяет наличие wrapper в screen+0x7C через 0x4381D1, а при отсутствии и при WORD [property3Value+0x02] < 0x4D вызывает virtual slot +0x54 текущего объекта с параметрами, полученными из property values;
+Follow-up static trace of `0x46D282`:
+
+- The branch at `0x46D2D5..0x46D310` is taken only when `0x4381D1` found no wrapper for the current property-3 pointer and `WORD [property3Value+0x02] < 0x4D`.
+- The call at `0x46D30B` passes three arguments to `[objectVtable+0x54]`: `1`, `BYTE [property3Value+0x01]` (CardType byte), and `WORD [property3Value+0x02]` (the same high-WORD value used as EntityId/globalIndex elsewhere). The first argument is an enable/request-like value by position, but its semantic name is not proven.
+- `0x46D282` itself does not call `0x437EC1` or directly add a registry wrapper; it delegates to a virtual method. The runtime vtable pointer of this object and the actual target of slot `+0x54` have not been tied to a specific constructor, so the slot contract remains open. This narrows the next step to tracing the object's vtable/constructor and the downstream consumer of the three supplied values.
 - 0x4387E9 считает entries с BYTE [entry+0x05] == 2 и BYTE [entry+0x10] == 1, используя WORD [entry+0x06] в дополнительном lookup.
 
 Последние функции показывают, что screen registry взаимодействует с другими generic UI/state managers и что типовой byte, state byte и WORD field используются в отдельных lookup/update paths. Однако назначение virtual slot +0x54, значение порога 0x4D и семантика entry+0x06 в этих конкретных путях ещё не доказаны; не следует автоматически отождествлять их с Fairy globalIndex.
@@ -3336,7 +3341,7 @@ Call-sites 0x46767B, 0x46C4AF, 0x46C686, 0x46C7D5, 0x46D2CC, 0x47E33F и 0x58DE2
 
 ### Следующий исследовательский шаг
 
-1. Разобрать call-site/virtual owner для 0x46D282 и установить контракт slot +0x54, не выводя семантику из одного порога 0x4D.
+1. Завершить trace `0x46D282`: установить runtime vtable/constructor для объекта, определить target slot `+0x54` и проследить downstream consumer трёх передаваемых значений (`1`, CardType, EntityId). Аргументы call-site уже восстановлены; не повторять их извлечение.
 2. Проследить producer для property index 3 pointers и вызовы 0x437FC2/родственных add helpers, особенно в контексте Fairy inventory/card records.
 3. Сопоставить record pointer, raw property payload и WORD [value+0x02] на реальных FBS03 данных, если доступный в проекте набор файлов это позволяет.
 4. Продолжить восстановление 0x438360/0x43848D и связанной screen collection только в той мере, в какой они влияют на жизненный цикл Book entries.
