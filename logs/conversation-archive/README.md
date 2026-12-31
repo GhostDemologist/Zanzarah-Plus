@@ -11,6 +11,7 @@
 - [Сегментация беседы «Zanzarah 1»](segments/zanzarah-1-segmentation.md) — разделение одного большого разговора на независимые исследовательские линии с message ID и статусами.
 - [Сегментация беседы «Zanzarah 2»](segments/zanzarah-2-segmentation.md) — продолжение ItemFX/Resurrection, проект эффекта №3, XP после боя, скриптовые колоды и duelstart.
 - [Перекрёстная беседа о регенерации и предметах](segments/cross-chat-reference-regeneration-items.md) — перенесённые результаты старого чата, скриптовые примеры HP, эффект 3 и незакрытая цепочка проверки мёртвой феи.
+- [Смешанная беседа «Литературный анализ (4)»](segments/mixed-literary-analysis-4.md) — технический фрагмент UI probe и вложение Zanzarah.log отдельно от творческой части.
 - [Ответвления «Zanzarah 2»](segments/zanzarah-2-branch-followups.md) — ручная проверка связанных ветвей: уточнения XP, структура участников, поиск места для кода, эффект Rename и отдельные пользовательские наблюдения.
 - [Серия «Модульная архитектура модов»](segments/modular-architecture-series-segmentation.md) — история Launcher/DLL/INI, эксперименты с разрешением и DirectDraw, классификация модификаций и аудит четырёх патчей.
 - [Серия «Модульная архитектура модов» (7–12)](segments/modular-architecture-7-12-segmentation.md) — ItemFX, трассировка DirectDraw/Direct3D7, PresentTrace, UI Blt и режимы AspectMode.
