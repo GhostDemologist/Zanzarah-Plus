@@ -5627,3 +5627,16 @@ The two constructor callsites now establish the exact roles of both arguments pa
 - This narrows the unresolved identity to the wrapper+0x08 pointer, not to the controller's +0x78 argument. The exact source/runtime value of wrapper+0x08 and whether it is the large UI root, the compact `0x58ED7E) model, or another root-like object remain unresolved. Do not infer identity from matching +0x7C layouts.
 
 **Next checks:** trace the arguments that reach the server/client wrapper constructors `0x4C80F0)/`0x4CCC10), then follow writes to wrapper+0x08 and compare the resulting object family with the root-screen and `0x58ED7E) constructors. Also determine whether the controller+0x78 manager-field pointer is used by other methods (it is not used by `0x4CED10)).
+
+
+## Controller+0x74 rebinding and model-wrapper family (2026-12-31)
+
+The controller's +0x74 field is not necessarily fixed to the manager+0x04 wrapper passed to its constructor.
+
+- Server controller vtable `0x005A7BA8) slot `+0x1C) is `0x4C7F00); client controller vtable `0x005A7CF8) slot `+0x1C) is `0x4CCCE0). Both methods load a pointer from their argument address (`[EDI]` server, `[ESI]` client) and store it at controller+0x74 under observed state/slot guards. The server method also updates controller state fields including +0x54,+0x58,+0x60,+0x6C,+0x70,+0x78,+0x7C.
+- This is a separate rebind path from the shared base constructor `0x4CEBC0), which initially stores its first argument at controller+0x74. The value consumed later by `0x4CED10) may therefore be a replacement wrapper.
+- A separate wrapper/model family is confirmed: `0x4CF6B0) allocates and constructs a model through `0x58ED7E), then calls `0x4C99F0) to store the model pointer at wrapper+0x08; it installs vtable `0x005A7DB4). Constructors `0x4C83D0) (vtable `0x005A7C10)) and `0x4CD0D0) (vtable `0x005A7D44)) call `0x4CF6B0). Their callers `0x4BBC50) and `0x4BDD20) store returned wrapper pointers in indexed arrays at manager+0x0C.
+- These wrapper families are distinct from the initial manager+0x04 wrapper constructors `0x4C80F0)/`0x4CCC10) (vtable `0x005A7BD8)/`0x005A7D0C)). A shared base constructor or matching +0x08 field is not enough to merge the object types.
+- Candidate virtual dispatch sites for controller slot+0x1C include `0x4BC551) (iterates objects returned by `0x4BD020) from a manager+0x08 collection) and `0x4BE41A) (client-side loop). The dynamic vtable of the receiver and the identity of the pointer passed in the argument have not yet been resolved. It is not yet proven that these callsites target `0x4C7F00)/`0x4CCCE0) or that the manager+0x0C wrapper entries feed the setter.
+
+**Updated conclusion:** controller+0x74 is mutable; wrapper+0x08 is the actual pointer hop to the object whose +0x7C registry is reconciled. A root-like model-wrapper family exists, but its exact connection to the controller setter and the Book-visible registry is not yet proven.
