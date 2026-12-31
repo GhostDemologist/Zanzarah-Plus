@@ -3106,3 +3106,31 @@ AttachWingsToBone, HeadBoneID и EffectBoneID хранятся в ActorEx manage
 - EffectBoneID — bone index для effect attachment.
 
 Ограничение проекта сохраняется: zzio — reimplementation. Его consumer code не доказывает, что оригинальный EXE использует те же методы/алгоритмы. В оригинале чтение полей подтверждено, но прямой downstream consumer ещё не найден. Это сильная гипотеза о семантике, не подтверждённая идентичность реализации.
+
+
+## Сверка Book/ActorEx code между vanilla EXE и 1366x768 baseline
+
+Проведено сравнение загруженных binaries:
+- vanilla `zanthp.exe`: SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`;
+- `zanthp.1366x768.exe`: SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`;
+- BookFix variant: SHA-256 `d25d3d50edd01a3f343f8ea32ab5b251280a8be6b4a3efe9e7f7f41cc34bf860`.
+
+Проверены диапазоны Book screen registry, ActorEx renderer, resource preload, registry sync, Book list source, Book object, detail panel, Fairy property accessors, ActorEx descriptor manager и owning collection.
+
+Результат: исследованные Book/ActorEx функции в vanilla и 1366x768 binaries byte-identical, кроме трёх байтов в constructor 0x437E32.
+
+### Единственное найденное отличие в Book dependency path
+
+- vanilla 0x437E37 передаёт в 0x55E604 capacity 0x5DC (1500);
+- 1366x768 0x437E37 передаёт capacity 0x100000 (1,048,576);
+- ownership flag в обоих случаях остаётся 1.
+
+0x55E604 использует этот аргумент как capacity: выделяет две backing arrays по capacity*4 bytes, инициализирует их и записывает ownership flag в [collection+0x20]. Следовательно, это реальное изменение размера parent screen registry, а не изменение Book grid logic.
+
+Оценка backing storage:
+- vanilla: две arrays примерно по 6 KB;
+- 1366x768: две arrays примерно по 4 MB (около 8 MB суммарно).
+
+BookFix binary основан на 1366x768 variant и наследует capacity 0x100000. При переносе BookFix в DLL для vanilla нельзя автоматически предполагать такой размер registry. Причина изменения capacity в 1366x768 build пока не установлена; это отдельный вопрос совместимости, не часть BookFix grid algorithm.
+
+Ownership semantics registry одинаковы: collection flag=1 и destructor вызывает deleting-destructor каждого зарегистрированного UI object.
