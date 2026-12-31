@@ -4986,9 +4986,9 @@ Several code blocks in the section are reached through internal relative branche
 
 `0x420E38` formats the integer argument with `_%04d` and combines it with the prefix and extension. The resulting pattern is `..\Save\_NNNN.dat`, not `..\Save\NNNN.dat`. In the root-screen paths `0x420D1A` and `0x420EAD`, the numeric argument is loaded from `[root+0x290]`.
 
-### Descriptor producer and typed registry serialization (2026-12-31)
+### DAT savegame writer and typed card/inventory serialization (2026-12-31)
 
-Producer for the descriptor file is now identified in the original EXE:
+The original EXE DAT savegame writer is identified:
 
 - `0x420D1A` reads `[root+0x290]`, builds the filename through `0x420E38`, and opens the result through `0x418A9B`.
 - `0x418A9B` calls the imported `CreateFileA` at IAT VA `0x005A518C` with `GENERIC_WRITE` (`0x40000000`) and `CREATE_ALWAYS` (`dwCreationDisposition=2`); the file is created or overwritten.
