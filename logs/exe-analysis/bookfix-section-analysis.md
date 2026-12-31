@@ -2722,3 +2722,19 @@ Helper увеличивает `[collection+0x18]`, сравнивает инде
 **Не установлено:** конкретные типы payload, их vtable cleanup semantics, поведение при частично неудачной инициализации/исключении, и когда owner object destructor реально вызывается в игровых сценариях.
 
 **Следующий приоритет:** сопоставить vtables/virtual +0 payload cleanup с реальными entry types, особенно entry type, создаваемым `0x00481375`; затем разобрать call sites owner constructor `0x004226D6` и Book-relevant population path `0x0042116A`.
+
+
+## Сопоставление payload vtable root collection с entry constructor 0x00481375 (2026-12-31)
+
+Проверено содержимое vtable data в PE section `.rdata` по VA `0x005A7444` (BookFix image, image base `0x00400000`). Конструктор `0x00481375` записывает именно этот vtable pointer в создаваемый 0x18-byte entry.
+
+- Первый vtable slot `[0x005A7444+0]` указывает на `0x004813D7`.
+- `0x004813D7` вызывает `0x004813F3`, затем проверяет bit 0 переданного флага; если bit установлен, вызывает `0x004D02E4` для самого entry.
+- `0x004813F3` переключает vtable pointer через `0x0048155E`; последняя функция записывает base vtable `0x005A7464`.
+- Следовательно, когда root collection удаляет payload через `0x0056BE9B` с аргументом 1, entry, созданный `0x00481375`, получает virtual +0 cleanup и затем освобождает собственный 0x18-byte блок.
+
+Это связывает generic collection ownership mechanism с конкретным payload type, создаваемым `0x00481375`. При этом назначение вложенного объекта/указателя `[entry+0x14]` и его дальнейший lifecycle остаются открытыми: тело `0x004813D7` явно освобождает сам entry, но не показывает отдельного освобождения объекта по +0x14.
+
+В vtable `0x005A7444` также присутствуют дополнительные методы (в частности `0x00481521`, `0x0048144C`, `0x00481463` и др.); их контракты ещё не связаны с Book update path. Не считать весь vtable исследованным на основании одного destructor slot.
+
+**Статус:** статически подтверждено соответствие collection payload cleanup → entry virtual destructor → освобождение entry block. Runtime не проверялся.
