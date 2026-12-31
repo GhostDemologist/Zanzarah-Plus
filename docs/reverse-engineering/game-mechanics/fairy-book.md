@@ -119,7 +119,7 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 **B. Rebuild root registry из save-backed descriptor**
 
 - Восстановление вызывается из 0x420FBD → 0x420C65 → 0x438360.
-- Передаваемый descriptor строится/читается через 0x420E38; строковые константы дают путь вида ..\Save\%04d.dat. Это save-backed descriptor path, но его полная семантика пока не восстановлена.
+- Передаваемый descriptor строится/читается через 0x420E38. В базовом EXE строка по VA 0x005C80D0 / FO 0x001C80D0 — `_%04d` (байты `5F 25 30 34 64 00`); вместе с `..\Save\` (0x005C80BC) и `.dat` (0x005C80C8) функция формирует `..\Save\_NNNN.dat`, где NNNN — переданный числовой индекс с дополнением нулями до четырёх цифр. Это save-backed descriptor path, но его полная семантика и producer пока не восстановлены.
 - 0x438360 очищает root+0xC0 и старую registry, перечисляет descriptor entries, создаёт typed UI objects через 0x437E7C и применяет descriptor data через 0x4815A5.
 - Для Fairy CardType 2 с установленным state flag функция восстанавливает связанный 0x324-byte active-slot object и добавляет его в root+0xC0.
 
@@ -229,7 +229,7 @@ Details child не полагается на pointer из Book local list как
 
 ### Что ещё не установлено
 
-1. Установить, содержит ли save-backed descriptor из ..\Save\%04d.dat полный roster owned Fairies или только текущий screen/UI state; найти producer этого descriptor и runtime source пяти active-slot global pointer groups. Определить условия rebuild и синхронизации при изменении roster.
+1. Установить, содержит ли save-backed descriptor из ..\Save\_%04d.dat полный roster owned Fairies или только текущий screen/UI state; найти producer этого descriptor и runtime source пяти active-slot global pointer groups. Определить условия rebuild и синхронизации при изменении roster.
 2. Полная семантика открытия/закрытия Book и все связанные keyboard/controller actions; F1 активирует отдельный state child, но его user-facing роль не установлена.
 3. Upstream producer координат [Book+0x5C] / [Book+0x60]; Book consumes stored coordinates, но их источник и преобразования выше по UI input path не прослежены.
 4. Полное соответствие пяти видимых параметров property indices, точное имя пятого параметра, evolution label condition и descriptive-text/FBS02 lookup.
