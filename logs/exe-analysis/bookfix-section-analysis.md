@@ -3413,3 +3413,39 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 5. Связано ли это с обычным открытием Fairy Book, показом конкретной fairy entry или другим content mode?
 
 **Следующий приоритет:** caller/producer graph event object и field initialization +0x28/+0x2C/+0x30; затем сопоставить Book+0x1A8/+0x1AC с rendering path и text/glyph subsystem. Runtime-трассировка остаётся желательной для определения реальных значений аргументов.
+
+
+## Event object producer: constructor 0x004A973D и payload block (2026-12-31)
+
+Продолжен caller trace dispatch method 0x004A98C2.
+
+### Constructor path
+
+Единственный прямой call site constructor 0x004A973D найден в 0x004A22E6:
+- выделяется объект размером 0x300 через 0x00533FDC;
+- вызывается 0x004A973D с тремя pointer arguments из parent fields +0x77AC, +0x7320 и +0x77E8;
+- результат сохраняется в parent field +0x7860.
+
+0x004A973D вызывает base initializer 0x004A5BA9, затем устанавливает vtable 0x005A7888. Эта vtable начинается с destructor wrapper 0x004A982B и dispatch method 0x004A98C2 в slot +4.
+
+### Base object layout
+
+0x004A5BA9 сохраняет аргументы и derived pointers в +0x04/+0x08/+0x0C/+0x10/+0x14, создаёт string field +0x18, обнуляет область размером 0x20C bytes начиная с +0x28, инициализирует subobject +0x234 и state object +0x25C. Поэтому поля +0x28/+0x2C/+0x30, используемые 0x004ADEB1 как аргументы Book method 0x004629CA, лежат в большом payload/state block, который изначально очищается конструктором.
+
+В 0x004ADEB1 source event object +0x28/+0x2C/+0x30 читаются и передаются в Book. В constructor 0x004A5BA9 эти поля обнуляются; отдельный producer, который записывает реальные значения перед dispatch value 15, пока не найден.
+
+### Lifecycle
+
+- Constructor 0x004A973D создаёт объект и сохраняет его в parent+0x7860.
+- Parent cleanup 0x004A1F98 проверяет parent+0x7860 и вызывает object vtable slot +0 (0x004A982B) с аргументом 1, затем очищает pointer.
+- 0x004A982B вызывает 0x004A9847, который очищает string fields +0x2E8/+0x2D8, освобождает collection +0x294 через 0x0040D482, освобождает string fields +0x280/+0x270 и вызывает 0x004A5C7C для base cleanup.
+
+Это даёт отдельный lifecycle event-dispatch object, который существует в parent object и предоставляет method 0x004A98C2 для обработки dispatch values.
+
+### Ограничения
+
+Не установлено, что +0x28/+0x2C/+0x30 являются тремя самостоятельными scalar fields: они являются DWORD внутри обнулённого payload block +0x28..+0x233. Не установлено, кто записывает их и в каком формате; нельзя считать их page index, fairy ID или text UID.
+
+**Подтверждено:** event object allocated size 0x300; vtable 0x005A7888; dispatch method at +4; constructor clears 0x20C-byte payload block; dispatch case 15 forwards first three DWORDs of that block to Book method 0x004629CA; destructor cleans its own collection/string/base members.
+
+**Следующий приоритет:** найти producer writes to event payload block and identify parent+0x77E8 object context. Если static xrefs не дают writer, это кандидат на runtime trace, но дальнейший static caller analysis можно продолжать по parent fields and event queue.
