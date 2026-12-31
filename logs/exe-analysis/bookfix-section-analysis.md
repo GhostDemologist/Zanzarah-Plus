@@ -2309,3 +2309,21 @@ This generic-call evidence reduces confidence that the indexed-entry records are
 - 0x0047795F устанавливает vtable 0x005A7200 для создаваемого record и делегирует основную инициализацию 0x0047888F; затем извлекает связанные значения из descriptor/resource record и вызывает 0x00477A50 для настройки derived state.
 
 Таким образом, 0x0047795F — не просто функция вставки в collection: она является constructor-like initializer для 0x6C record, который получает collection reference и ID как параметры. Точное распределение полей самого 0x6C объекта и смысл vtable slots 0x005A7200 ещё не восстановлены. Вызовы 0x0047795F из других подсистем многочисленны; его общую семантику нельзя выводить только из четырёх Book source-object call sites.
+
+
+### Разрешение apparent overlap +0x1C: это поле embedded base/context object, а не указатель на collection
+
+Повторная сверка 0x004430FF, 0x0047855A, 0x0042386B и Book lookup 0x004381D1 позволила уточнить прежнюю неоднозначность layout. Ранее запись могла создавать впечатление, что sourceObject+0x1C — самостоятельный указатель на collection. Это неверно и должно считаться отменённым.
+
+Подтверждённая иерархия инициализации:
+- Constructor 0x004615B0 вызывает 0x004430FF с ECX = sourceObject.
+- 0x004430FF записывает поля source object +0x04, +0x08, +0x0C, обнуляет +0x10 и +0x18, затем вызывает 0x0047855A с ECX = sourceObject+0x1C.
+- 0x0047855A записывает свой первый DWORD (то есть sourceObject+0x1C) из первого аргумента, инициализирует вложенный subobject по адресу this+4 (sourceObject+0x20) через 0x0055E604, инициализирует member +0x28 через 0x004222BA и member +0x64 через 0x00481BDF.
+- 0x0055E604 создаёт два массива DWORD capacity*4 bytes: указатели/значения в subobject+0x10 и отдельные индексы/keys в subobject+0x14; записывает capacity в +0x00 и +0x0C, обнуляет +0x04/+0x08/+0x18/+0x1C и инициализирует массивы (payload slots = 0, index slots = 0xFFFFFFFF). BYTE +0x20 берётся из отдельного аргумента и управляет дальнейшим deleting callback в 0x004787CE.
+
+Теперь можно согласовать два вида доступа:
+- 0x0042386B вызывается с ECX = sourceObject и обновляет sourceObject+0x18 как traversal index, затем записывает текущий entry pointer в sourceObject+0x1C. Это первый DWORD embedded base/context object, а не перезапись указателя на всю collection.
+- Collection subobject, обходящийся cleanup helpers 0x004785F1/0x004787A7, начинается по адресу sourceObject+0x20 (то есть `this+4` относительно base/context object sourceObject+0x1C). Именно его внутренние offsets +0x00/+0x10/+0x14/+0x20 описаны в предыдущей секции.
+- 0x00461DA0 передаёт `sourceObject+0x1C` в 0x004786D5; helper работает с base/context object и его вложенной collection по +4. Поэтому его `this+0x20` относится к sourceObject+0x3C, а не к sourceObject+0x20.
+
+Это снимает apparent conflict: sourceObject+0x1C — поле текущего entry внутри embedded base/context object, а payload/index arrays находятся в вложенном collection subobject на sourceObject+0x20. Полная семантика первого DWORD (начальное значение задаётся из owner context, затем заменяется текущим entry pointer при traversal) и смысл всех owner/context fields ещё не установлены; не следует называть его vtable или collection pointer.
