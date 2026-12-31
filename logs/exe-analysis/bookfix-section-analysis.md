@@ -4162,3 +4162,32 @@ The four callbacks can be overridden by a non-null provider at initialization; t
 Инициализация `[manager+0x140/+0x144]` внутри `0x4EFEC0` также является прямой записью function pointers в поля объекта, а не установкой vtable slots.
 
 Это важно для будущего переноса: необходимо восстановить структуру callback table и её инициализацию, а не объявлять найденные смещения виртуальными методами без дополнительного доказательства. Предыдущие подразделы, использующие термин `vtable offset` для этих полей, следует читать с этой поправкой.
+
+## Resource-manager callback table layout and initializer partition (2026-12-31)
+
+Проверены `0x4FC720`, `0x4F3350`, `0x4F8060`, `0x4EFEC0` and `0x4EF420` in the same BookFix executable.
+
+### Callback table initialization is split across stages
+
+- `0x4FC720` writes callback pointers into manager fields `+0xF0..+0x12C` (16 DWORD slots). The assigned implementations range across allocator/resource helpers including `0x534FB6`, `0x536240`, `0x535060`, `0x535A10`, `0x535070`, `0x539320`, `0x4FC6F0`, `0x4FC6B0`, `0x535820`, `0x534AA0`, `0x4FC5F0`, `0x533FF0`, `0x4FC650`, `0x4FC680`, `0x539443`, `0x536096`.
+- `0x4F3350` writes callback pointers into `+0xC4..+0xEC` (11 DWORD slots), including `0x4F3300`, `0x536381`, `0x536394`, `0x538EE6`, `0x535F5D`, `0x538FFD`, `0x53905F`, `0x5390AD`, `0x53678B`, `0x536411`, `0x5390B8`.
+- `0x4F8060` installs or copies provider callbacks into `+0x130..+0x13C`.
+- `0x4EFEC0` selects adapter callbacks in `+0x140/+0x144` and runs the above setup stages in order.
+
+This confirms a larger callback table embedded in the global manager object, with initialization partitioned by subsystem stage. These are plain function-pointer fields accessed directly, not a C++ vtable proven by this disassembly.
+
+### Resource registration helper 0x4EF420
+
+`0x4EF420` is not another callback-table initializer. It registers multiple resource/type descriptors through `0x4F81B0`, all under owner/context pointer `0x5D06F0`. The registrations include type IDs `0x0401..0x040B` and paired handler addresses, e.g. type `0x0407` uses `0x4EA1A0/0x4EA280`, type `0x0408` uses `0x4ED340/0x4ED1A0`, and type `0x0409` uses `0x4F88A0/0x4F88D0`. It also calls `0x515D50` between registration groups.
+
+This is a separate resource-type dispatch/registration layer; it should not be confused with the manager callback table at `[0x606064]`.
+
+### Unresolved callback fields +0x5C and +0x8C
+
+Direct call sites show `[manager+0x5C]` is used by `0x4081C9`, `0x48F6EA`, `0x4EA3AB`, `0x4F6562` and `0x54A355`; `[manager+0x8C]` is used by many resource update paths including `0x407FA5`, `0x408073`, `0x4080BE`, `0x4080F7`, `0x4082DC` and Book wrapper helper `0x4EA830`.
+
+The initializer passes examined so far (`0x4FC720`, `0x4F3350`, `0x4F8060`) do not directly write `+0x5C` or `+0x8C`. Their origin is therefore not yet identified; possible explanations include earlier base-object initialization, dynamic provider setup, or a separately initialized manager subobject. No specific explanation is selected without further evidence.
+
+### Porting note
+
+Before a DLL can safely call the manager's resource operations, it must verify the manager object is initialized and that the callback fields are valid for the active graphics backend. Merely finding `[0x606064] != 0` is insufficient; initialization state `[manager+0x14C]` and the callback/provider setup sequence are separate conditions.
