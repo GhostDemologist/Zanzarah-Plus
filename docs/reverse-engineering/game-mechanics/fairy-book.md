@@ -456,3 +456,16 @@ Server manager vtable `0x005A7990` slot `+0x1C` is `0x4BC370`. This handler rece
 The server/client controller vtables `0x005A7BA8`/`0x005A7CF8` have slot `+0x1C` targets `0x4C7F00`/`0x4CCCE0`. These methods can replace controller+0x74 with the pointer stored at their argument address, under state guards. If manager+0x08 collection elements have those controller vtables, the manager loop is a route for rebinding the controller context wrapper; however, the dynamic vtable of the iterated elements is not established, so this target mapping remains conditional.
 
 The manager+0x08 pointer collection is distinct from the manager+0x0C indexed wrapper array. The latter is populated by `0x4BBC50)/`0x4BDD20` with wrappers constructed through `0x4C83D0)/`0x4CD0D0`; these wrappers carry a model pointer at wrapper+0x08 via `0x4CF6B0) → `0x58ED7E`. The ESI payload's relation to this wrapper array is still unknown.
+
+
+#### Cross-binary verification for the current EXE trace
+
+The controller/registry findings above were initially disassembled in `zanthp.1366x768.exe`, then byte-compared against both the original `zanthp.exe` and the BookFix target `zanthp.1366x768_book_fix.exe`.
+
+- Original SHA-256: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- 1366×768 baseline SHA-256: `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+- BookFix SHA-256: `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`.
+- The following relevant ranges are byte-identical across all three samples: root-screen host constructor `0x462F61–0x463400); host reconciliation method `0x46D282–0x46D3B0); controller base constructor `0x4CEBC0–0x4CED50); server rebind method `0x4C7F00–0x4C8140); client rebind method `0x4CCCE0–0x4CD100); server manager dispatch `0x4BC370–0x4BC8E0); client loop range `0x4BE3D6–0x4BE500); and registry synchronizer `0x4CED10–0x4CEF20).
+- Fairy Book constructor range `0x46FC48–0x470407) and following range `0x47040C–0x470460) are also identical. The only difference in this tested span is the five-byte BookFix patch at `0x470407–0x47040C), the known relative JMP from `0x470407` to `.zbook+0x57` (`0x682057`).
+
+**Scope:** the new host/controller/registry facts are not artifacts of the 1366×768 baseline; they are present in the original executable and BookFix target. The BookFix-specific behavior begins at the patched callsite `0x470407`; the constructor and synchronization code compared above remains unchanged.
