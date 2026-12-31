@@ -3259,3 +3259,75 @@ This is a useful candidate mapping for interpreting .aed animation type values, 
 - Original EXE facts: Book grid uses property index 3-derived WORD as globalIndex; property indices 0/2/3/15–23 are read by detail code; Mesh property 0 builds .aed path; ActorEx parser reads Body/Wings/animation/bone fields; Body/Wings wrappers and .ska pools are created and registered.
 - Cross-reference only: zzio maps those indices to FairyRow fields and uses AttachWingsToBone to parent wings to body skeleton; do not assume identical renderer implementation.
 - Open: CardId raw encoding, original direct consumer of AttachWingsToBone/HeadBoneID/EffectBoneID, exact state-child visual role, and runtime verification with actual game assets.
+
+## Исследование механизма регистрации UI entries в screen registry (2026-12-31)
+
+### Метод и область
+
+Повторно разобраны оригинальные функции 0x437FC2, 0x4380B4, 0x438199, 0x4381D1, 0x438360, 0x43848D, 0x481375, а также call-sites в 0x420CDC, 0x421DF2, 0x4665AD, 0x46C663, 0x46D282 и Book path 0x43870E. Анализ статический, по zanthp.1366x768.exe; runtime-проверка и реальные игровые FBS03 records не использовались.
+
+### Подтверждённая структура screen registry entry
+
+0x481375 конструирует heap object размером 0x18 байт и устанавливает vtable 0x5A7444. Его базовый initializer 0x481525 устанавливает:
+- [entry+0x04] = argument — переданный pointer;
+- [entry+0x08] = 0;
+- [entry+0x0C] = 0;
+- BYTE [entry+0x10] = 0.
+
+Дальнейшая часть constructor сохраняет дополнительный resolved pointer в [entry+0x14] и derived pointer в [entry+0x08]. Следовательно, это не сырой FairyRow record, а отдельный heap object/wrapper с back-reference на переданный pointer и дополнительным resolved state.
+
+0x4381D1 выполняет поиск по screen registry: для каждого зарегистрированного объекта сравнивает DWORD [entry+0x04] с переданным pointer и возвращает совпавший entry либо null. Он не проверяет BYTE [entry+0x10] и не требует совпадения другого поля.
+
+0x438199 — более строгий lookup: сравнивает [entry+0x04] и BYTE [entry+0x10] с двумя аргументами. Это подтверждает, что +0x10 участвует в различении состояний/вариантов registry entry, но его точная семантика по одному lookup не устанавливается.
+
+0x437FC2 — add/find path для одного из типов registry object:
+- строит query через 0x498F81;
+- ищет существующий entry через 0x438199;
+- при отсутствии выделяет 0x18 байт и вызывает constructor 0x481375;
+- добавляет entry в owning screen registry;
+- увеличивает счётчик ссылок [entry+0x0C] и помечает registry dirty.
+
+Соседние 0x437EC1 и 0x437F43 создают другие размеры/типы объектов (в частности 0xD4 и 0x20 байт) и используют тот же registry. Следовательно, screen registry является общим UI/object registry с разными видами entries, а не специализированным Fairy-only массивом.
+
+0x4380B4 не создаёт entry: он ищет объект по pointer [entry+0x04] и BYTE [entry+0x10], уменьшает reference count [entry+0x0C] и при достижении нуля удаляет объект через 0x438879. Раннее прочтение этого helper как add path было бы ошибочным; add/find path для рассмотренного 0x18-byte wrapper — 0x437FC2.
+
+### Связь с Book list
+
+Book initializer 0x43870E использует 0x4381D1, то есть ищет UI wrapper по точному pointer equality между:
+- pointer, возвращённым 0x492980 для property index 3 глобальной записи;
+- [registeredEntry+0x04] в screen registry.
+
+При совпадении найденный wrapper pointer добавляется в Book local list. Это подтверждает, что Book local list — подмножество уже зарегистрированных объектов screen registry, выбранное по identity pointer, а не созданное Book копирование FairyRow values.
+
+Это также уточняет пределы предыдущего вывода: 0x4381D1 сам по себе не доказывает, что все entries в screen registry являются феями или что всякая запись property index 3 имеет UI wrapper. Он только находит существующий wrapper с тем же pointer.
+
+### Screen registry construction and generic population
+
+В screen constructor path 0x420CDC вызывается 0x438360 с ECX=screen+0x7C, а аргументы указывают на parsed screen descriptor/context. 0x438360 проходит descriptor entries, создаёт некоторые объекты размером 0x324 при BYTE [entry+0x05] == 2 и передаёт их в соседнюю screen collection около screen+0xC0. В другом screen setup/update path 0x421DF2 вызывается 0x43848D для обработки набора descriptor entries и существующих registry objects.
+
+Таким образом, screen object содержит несколько связанных коллекций, и +0x7C — лишь одна из них. Создание всех runtime UI entries нельзя свести к одному constructor call 0x438360; часть объектов добавляется позднее через generic registry helpers. Точное значение descriptor type byte 2 и полная семантика screen+0xC0 остаются открытыми.
+
+### Другие consumers и возможная синхронизация
+
+Call-sites 0x46767B, 0x46C4AF, 0x46C686, 0x46C7D5, 0x46D2CC, 0x47E33F и 0x58DE20 используют те же registry lookup/add/remove helpers. Это подтверждает общий характер механизма за пределами Book. В частности:
+- 0x46C663 использует add/find helper для объекта screen registry;
+- 0x46D282 перечисляет глобальные записи, проверяет наличие wrapper в screen+0x7C через 0x4381D1, а при отсутствии и при WORD [property3Value+0x02] < 0x4D вызывает virtual slot +0x54 текущего объекта с параметрами, полученными из property values;
+- 0x4387E9 считает entries с BYTE [entry+0x05] == 2 и BYTE [entry+0x10] == 1, используя WORD [entry+0x06] в дополнительном lookup.
+
+Последние функции показывают, что screen registry взаимодействует с другими generic UI/state managers и что типовой byte, state byte и WORD field используются в отдельных lookup/update paths. Однако назначение virtual slot +0x54, значение порога 0x4D и семантика entry+0x06 в этих конкретных путях ещё не доказаны; не следует автоматически отождествлять их с Fairy globalIndex.
+
+### Исправление и уточнение статуса
+
+- Подтверждено: Book ищет wrapper в screen registry по pointer identity [entry+0x04] == property3-derived pointer.
+- Подтверждено: screen registry содержит owning heap objects нескольких размеров/типов и является generic UI registry.
+- Подтверждено: wrapper size 0x18, vtable 0x5A7444, поля +0x04/+0x08/+0x0C/+0x10/+0x14 и reference-count removal path.
+- Не подтверждено: что каждый wrapper в registry — fairy card; что type byte +0x05 и state byte +0x10 имеют одно универсальное значение для всех entry classes.
+- Не подтверждено: что порог 0x4D в 0x46D282 — число допустимых фей; это может быть локальное ограничение конкретного virtual update path.
+- Не подтверждено: какой конкретно producer создаёт все entries, соответствующие FairyRow/CardId property values.
+
+### Следующий исследовательский шаг
+
+1. Разобрать call-site/virtual owner для 0x46D282 и установить контракт slot +0x54, не выводя семантику из одного порога 0x4D.
+2. Проследить producer для property index 3 pointers и вызовы 0x437FC2/родственных add helpers, особенно в контексте Fairy inventory/card records.
+3. Сопоставить record pointer, raw property payload и WORD [value+0x02] на реальных FBS03 данных, если доступный в проекте набор файлов это позволяет.
+4. Продолжить восстановление 0x438360/0x43848D и связанной screen collection только в той мере, в какой они влияют на жизненный цикл Book entries.
