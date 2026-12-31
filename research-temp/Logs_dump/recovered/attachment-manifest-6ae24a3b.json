@@ -161,5 +161,75 @@
       "blob_sha": "d3bba25168d09697a52edafe37c120f4e832535c",
       "crc32": "ea5de9d2"
     }
+  ],
+  "archive_contents": [
+    {
+      "outer_file_id": "file_00000000339c821185e6598af775e506",
+      "outer_name": "Screenshots.rar",
+      "outer_size_bytes": 6164371,
+      "format": "RAR5",
+      "entries": [
+        {
+          "name": "zanthp 2026-10-28 22-27-05-40.bmp",
+          "unpacked_bytes": 3142722,
+          "crc32": "b0144b81"
+        },
+        {
+          "name": "zanthp 2026-10-28 22-27-10-23.bmp",
+          "unpacked_bytes": 3142722,
+          "crc32": "ff2fe332"
+        },
+        {
+          "name": "zanthp 2026-10-28 22-28-52-00.bmp",
+          "unpacked_bytes": 3142722,
+          "crc32": "9b4377db"
+        },
+        {
+          "name": "zanthp 2026-10-28 22-28-55-27.bmp",
+          "unpacked_bytes": 3142722,
+          "crc32": "d780d537"
+        }
+      ],
+      "materialized_separately": false
+    },
+    {
+      "outer_file_id": "file_000000002850820a90727dfbbaf36cb7",
+      "outer_name": "Worlds(1).rar",
+      "outer_size_bytes": 75525,
+      "format": "RAR5",
+      "entries": [
+        {
+          "name": "SD_0421.BSP",
+          "unpacked_bytes": 189248,
+          "crc32": "7ffc02a4"
+        },
+        {
+          "name": "SD_0221.BSP",
+          "unpacked_bytes": 216636,
+          "crc32": "174ab576"
+        }
+      ],
+      "materialized_separately": true
+    },
+    {
+      "outer_file_id": "file_0000000015cc820ab5f681d9d1cbe894",
+      "outer_name": "Worlds.rar",
+      "outer_size_bytes": 75525,
+      "format": "RAR5",
+      "entries": [
+        {
+          "name": "SD_0421.BSP",
+          "unpacked_bytes": 189248,
+          "crc32": "7ffc02a4"
+        },
+        {
+          "name": "SD_0221.BSP",
+          "unpacked_bytes": 216636,
+          "crc32": "174ab576"
+        }
+      ],
+      "materialized_separately": true,
+      "duplicate_of": "file_000000002850820a90727dfbbaf36cb7"
+    }
   ]
 }
