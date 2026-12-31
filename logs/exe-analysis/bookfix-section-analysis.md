@@ -2596,3 +2596,30 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 Не доказано, что оригинальный WORD [record+0x02] буквально равен `ElementId(1+i)` или `CardId.EntityId`. В оригинале это значение используется как globalIndex для page/selection logic, а в zzio CardId и ElementId — разные поля/понятия. Для окончательного mapping нужно установить точный тип record, возвращаемого 0x492980, и происхождение WORD [record+0x02].
 
 zzio здесь подтверждает архитектурную аналогию, но не снимает неопределённость о бинарном layout оригинального record.
+
+
+## Уточнение globalIndex: 0x492980 читает property/cell index 3
+
+Разобран accessor 0x492980:
+- вызывает 0x4995EE для проверки доступности индекса 3 в property vector;
+- вызывает 0x4995DB с индексом 3;
+- 0x4995DB обращается к vector element через 0x499818 и возвращает связанный value pointer.
+
+Таким образом, 0x492980 — generic indexed-property accessor, а не Fairy-specific getter. В Book draw/selection paths он запрашивает четвёртое свойство (index 3), после чего код читает WORD [returnedValue+0x02].
+
+### Сопоставление с zzio
+
+В `zzio/db/FairyRow.cs` свойство `CardId` строится из `cells[3]`. В `zzre/game/systems/ui/ScrBookMenu.cs`:
+- `CardId.EntityId` используется как tile index для `Wiz000`;
+- `ElementId(1+i)` используется как отдельный UI identity/position index.
+
+Это создаёт рабочую гипотезу, что оригинальное property index 3 связано с CardId, а WORD [value+0x02] может содержать его 16-bit identifier или связанную часть. Но оригинальный EXE использует этот WORD также как Book globalIndex для page/selection logic, тогда как zzio различает CardId и ElementId.
+
+Поэтому пока нельзя утверждать, что original globalIndex == CardId.EntityId или == ElementId(1+i). Для доказательства нужны реальные FBS03 records и/или runtime values, позволяющие сопоставить:
+- property index 3;
+- WORD [value+0x02];
+- UI entry [entry+0x06];
+- FairyRow.CardId.EntityId;
+- ElementId(1+i).
+
+Это один из ключевых оставшихся вопросов для точного восстановления порядка и идентификаторов элементов книги.
