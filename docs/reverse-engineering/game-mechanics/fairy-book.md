@@ -598,6 +598,9 @@ A separate, directly called producer path into the Book-visible registry was rec
 
 **Caller condition refined:** `0x4652F1` is reached in a state-machine branch after `0x4070F1` returns true. That branch calls `0x42CEED(component, 0)` and stores its return value in `[EBP-0x08]`; the `0x4665AD` branch is selected when this return value is exactly 3. `0x42CEED` accesses a pointer at component+0x18, updates its +0x58 state byte and a global pointer at `0x005F956C`, then returns the DWORD at component+0x14. Other callers compare this return value against object/type-like constants (for example `0x5001`, `0x9209`, and `0x0107`), so it is a type/selector code rather than a slot index. The meaning of code 3 in this component path and the global state flag remains unresolved.
 
+**CardType dispatch is now confirmed:** generic constructor `0x437E7C` reads BYTE CardType at arg+0x01 and WORD EntityId at arg+0x02, then dispatches type 0 → `0x437FC2`, type 1 → `0x437F43`, type 2 → `0x437EC1`. Their allocation sizes are 0x18, 0x20 and 0xD4 respectively; type 2 calls Fairy-specific initializer `0x438B66`. Thus the per-entry selector read by `0x4665AD` is CardType, not an unexplained selector. Its CardType-2 branch creates the Fairy entry; CardType 1 and 0 use their corresponding typed constructors.
+
+`0x437EC1` receives EntityId as its first stack argument and slot/atIdx as its second. Passing -1 takes the append path through `0x43C03A`, rather than selecting a fixed collection index. The same -1 append convention is used by the typed creation branches in `0x4665AD`.
 #### Active-slot to Book-registry reconciliation in host state handler (`0x4689B7`)
 
 A further host-component state handler contains a second direct operation that ensures the currently active Fairy has an entry in the Book-visible registry:
