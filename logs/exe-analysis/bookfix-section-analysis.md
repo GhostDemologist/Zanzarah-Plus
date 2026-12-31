@@ -5256,3 +5256,15 @@ A second, independent details-child path uses the same fixed record key and form
 
 **Interpretation boundary:** this confirms a second concrete consumer of FBS01 property 1 and a formatted string built from the fixed record `0x070EE421`. It does not show the EXE looking up the Name ForeignKey UID as a row key in FBS02, and the final string's user-facing label/resource semantics remain unproven.
 
+
+### Consumer object classification for formatted Name-key strings
+
+Follow-up on the `0x466704` and `0x468528` formatted-string consumers identifies the downstream component class, narrowing the interpretation of their output.
+
+- `0x48164B` constructs a component and installs vtable `0x005A7484` at `0x481697`.
+- The vtable's first entry is destructor `0x4816B5`. It calls `0x55D656` with the component's resource/context pointer `[this+0x5C]`, stored parameters `[this+0x14]`/`[this+0x18]`, and resource handle `[this+0x38]` (or fallback `0x5A54A8`).
+- Vtable slot `+0x18` is `0x481849`. This method calls `0x55D5B1` using the component's resource/context pointer `[this+0x60]` and state/index fields, confirming resource-state application behavior for this component class.
+- The `0x466704` path passes its formatted string through a temporary text object and then into `0x48164B`. The `0x468528` caller at `0x467849` likewise passes its formatted result into `0x48164B`.
+
+**Interpretation:** the `%s {3%d}x%d` formatted outputs feed a resource-state component, not a proven plain text-label setter. This makes an internal resource key/state identifier more likely than a visible Fairy-name label. Exact resource naming convention and the role of the FBS02 ForeignKey remain unresolved.
+
