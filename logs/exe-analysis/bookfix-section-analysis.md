@@ -4618,7 +4618,7 @@ ZBook checks whether the wrapper allocation itself succeeded before calling `0x5
 
 ### Correction to the active-hook count
 
-The earlier active-control-flow table groups eight modification sites together, but only seven are direct JMP redirects into `.zbook`:
+The active hook map contains **eight direct JMP redirects** into `.zbook`:
 
 - `0x470407 → 0x682057`
 - `0x4704FB → 0x682800`
@@ -4627,8 +4627,9 @@ The earlier active-control-flow table groups eight modification sites together, 
 - `0x47059A → 0x682000`
 - `0x4705ED → 0x682024`
 - `0x47061D → 0x682040`
+- `0x4706B4 → 0x682A90`
 
-The site at `0x47068E` is a separate operand change that redirects the original resource-name load to the ZBook page-name string; `0x4706B4` is the call-site transfer into initialization at `0x682A90`. These should not be counted as equivalent JMP hooks. The distinction matters when reconstructing patch installation and compatibility requirements.
+A separate change at operand address `0x47068E` changes the immediate string pointer used by the original `push` instruction to the ZBook page-name string. It is not a JMP hook. The instruction at `0x4706B4` is confirmed by disassembly as an unconditional near JMP (`E9 D7 23 21 00`), not a CALL. This corrects the immediately preceding note, which incorrectly described it as a call-site transfer and omitted it from the count.
 
 ### Remaining resource questions
 
@@ -4638,3 +4639,45 @@ The site at `0x47068E` is a separate operand change that redirects the original 
 4. Verify the page-image wrapper release path in every Book cleanup/deactivation route, not only the common cleanup routine.
 
 No runtime test was performed, no executable was modified, and no DLL implementation is proposed.
+
+
+## Resource pixel access and page-index width constraints (2026-12-31)
+
+A focused follow-up traced the wrapper's byte discriminator through the adjacent generic pixel helpers and rechecked the width of the value used by the Book grid.
+
+### Wrapper discriminator controls 16-bit vs 32-bit pixel access
+
+The wrapper's byte at `+0x14` is copied from resource-record byte `+0x14` by `0x5637DA` (via `0x50E370`). Three adjacent helpers use this byte to choose the access width:
+
+- `0x5639E4`: writes value 1 to a pixel slot as a WORD when discriminator is `0x10`, or as a DWORD when it is `0x20`.
+- `0x563A04`: tests a pixel slot for zero using a WORD for `0x10`, or a DWORD for `0x20`.
+- `0x563A2C`: writes a supplied pixel value using a WORD for `0x10`, or a DWORD for `0x20`.
+
+For other discriminator values, the helpers either return false/no-op or follow their nonmatching branch. This establishes that the byte selects 16-bit versus 32-bit pixel storage/access in these generic helpers. Interpreting the numeric values as bits-per-pixel is strongly suggested by the matching widths, but the original format enum/record definition has not yet been recovered. Do not equate this byte with a ZBook-specific flag.
+
+### Resource dimension fields: stronger but still bounded interpretation
+
+The wrapper getters used during initialization are simple accessors:
+
+- `0x4E7530(resource)` returns DWORD `[resource+0x0C]`;
+- `0x4EA440(resource)` returns DWORD `[resource+0x10]`.
+
+ZBook's page-centering routine `0x682A20` subtracts these two values from the screen width/height fields and halves the differences. This strongly supports interpreting the cached wrapper values as image dimensions. The exact axis ordering is consistent with the call sequence but should be confirmed against the resource-record type implementation before documenting formal field names.
+
+### Grid identity field is read as a 16-bit value
+
+The original grid draw loop at `0x470547` calls the generic property accessor `0x492980` for property index 3, then explicitly zero-extends a WORD from `[returnedValue+0x02]` into EDI. The BookFix page filter divides this value by 81 and uses the quotient as the page number. The original hit-test compares the candidate against a WORD at `[entry+0x06]`.
+
+This confirms the width of the numeric value consumed by the Book's page/grid algorithm: 16 bits. It does **not**, by itself, prove the complete on-disk CardId encoding or that the WORD is the full logical EntityId in every database representation. The earlier CardId/EntityId interpretation remains a mapping supported by the property-index correspondence and external zzio reference, but must be kept distinct from this direct width observation.
+
+If the Book's logical global index is indeed this 16-bit field, the arithmetic boundary is:
+- `809 * 81 = 65529`: zero-based page 809 can address only indices 65529..65535 (seven representable values);
+- `810 * 81 = 65610`: zero-based page 810 starts beyond the WORD range.
+
+Thus a configured count of 999 is accepted by ZBook's INI parser, but the page/grid identity field can represent at most 65536 distinct unsigned values. Under the current index mapping, pages 810..998 would have no representable fairy indices, and the final page (809) would be only partially addressable. This is a conditional arithmetic implication, not proof that the game ships or supports that many fairy records. A follow-up should verify the CardId storage type and actual EntityId range in FBS01 before treating 810 as a user-visible hard limit.
+
+### Evidence boundary and next step
+
+Confirmed: WORD read in the Book loop; WORD comparison in hit-test; division by 81; discriminator-driven 16/32-bit pixel access; resource dimension fields consumed by centering arithmetic.
+
+Still unresolved: full property-value wrapper layout, exact CardId serialization and range, formal resource pixel-format enum, exact axis names for resource fields, and runtime behavior for absent resources or very high configured page counts.
