@@ -5558,7 +5558,7 @@ The three hex dumps supplied in the conversation were re-read with the length-pr
 | Save name | Name length | secondsPlayed DWORD | progress DWORD | Location size | Scene ID | Entry ID | Scene count |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `Jani Test Bug` | 13 | 3130 (`0x0C3A`) | 24 | 8 | 3011 (`0x0BC3`) | 0 | 25 |
-| `Amy` | 3 | 826 (`0x033A`) | 6 | 8 | 1243 (`0x04DB`) | 0 | 11 |
+| `Amy` | 3 | 826 (`0x033A`) | 6 | 8 | 1243 (`0x04DB`) | 11 | 7 |
 | `Walkthrough` | 11 | 699 (`0x02BB`) | 9 | 8 | 2420 (`0x0974`) | 0 | 10 |
 
 For the first two samples, byte `0x3A` is the low byte of the secondsPlayed DWORD (`3A 0C 00 00` and `3A 03 00 00`), not a colon appended to the save name. The third sample begins its first DWORD with `BB 02 00 00`. All three then show location block size 8, scene ID, entry ID 0, and the indicated scene count. This aligns with both the original EXE writer order and `zzio.Savegame.ReadNew`.
