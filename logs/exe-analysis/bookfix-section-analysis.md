@@ -4681,3 +4681,62 @@ Thus a configured count of 999 is accepted by ZBook's INI parser, but the page/g
 Confirmed: WORD read in the Book loop; WORD comparison in hit-test; division by 81; discriminator-driven 16/32-bit pixel access; resource dimension fields consumed by centering arithmetic.
 
 Still unresolved: full property-value wrapper layout, exact CardId serialization and range, formal resource pixel-format enum, exact axis names for resource fields, and runtime behavior for absent resources or very high configured page counts.
+
+
+## ZBook patch-site contracts and displaced original instructions (2026-12-31)
+
+This pass compares the BookFix executable against the matching 1366x768 baseline at each active redirect. The goal is to record exact continuation boundaries and the state the ZBook code relies on. This is a static compatibility inventory, not a DLL hook implementation.
+
+### Eight active JMP sites
+
+| Patch VA | ZBook target | Original code displaced / replaced | ZBook continuation |
+|---:|---:|---|---:|
+| 0x470407 | 0x682057 | sub edi,ebx; test ecx,ecx; pop ebx | 0x47040C |
+| 0x4704FB | 0x682800 | mov ecx,esi; call 0x47037D | 0x470502 |
+| 0x470514 | 0x682400 | Original load of [esi+0x180] into ECX | 0x47051A (original call to 0x56399F remains) |
+| 0x470526 | 0x682910 | Original load of [esi+0x164] into ECX | 0x47052C (original null check/call remains) |
+| 0x47059A | 0x682000 | Original local-cell mark-byte comparison | 0x4705A2 (original conditional branch consumes flags) |
+| 0x4705ED | 0x682024 | Original selected-cell setup: push local index, store draw coordinate, set local mark byte | 0x4705F9 (original draw call) |
+| 0x47061D | 0x682040 | Original comparison of selected index against [Book+0x194] | 0x470623 (original conditional branch consumes flags) |
+| 0x4706B4 | 0x682A90 | Original store of the initial page-image wrapper into [Book+0x180] | 0x4706BA (original centering/initialization continuation) |
+
+The JMP instruction itself is five bytes. In several cases it overwrites only the first five bytes of a longer original instruction sequence; the ZBook stub must therefore jump to the exact post-sequence continuation shown above rather than simply return to patch-site+5. In particular:
+- 0x470514 resumes at the original call 0x56399F, after ZBook has loaded the correct wrapper into ECX.
+- 0x470526 resumes at the original detail-child null check, after ZBook has restored ECX from [Book+0x164].
+- 0x47059A and 0x47061D resume at conditional branches whose decisions depend on flags set by the ZBook replacement comparison.
+- 0x4706B4 replaces the original pointer store, so the ZBook initialization stub must perform that store before resuming.
+
+### Entry-state and register dependencies
+
+| Site | State relied on at entry | What the ZBook stub does with it |
+|---:|---|---|
+| 0x470407 | ESI = Book; EBX = negative row contribution (Y delta is multiplied by -1/45, then by 9); EDI = column contribution (X delta multiplied by +1/45); ECX = detail child pointer; original stack still contains saved EBX/EDI/ESI | Computes localIndex = EDI - EBX; rejects values >=81; adds currentPage*81; repeats test ECX,ECX; consumes saved EBX so original continuation's stack/epilogue remains balanced |
+| 0x4704FB | ESI = Book; pointer coordinates are available at [ESI+0x5C/+0x60]; event dispatch has already reached its common tail | Saves/restores flags and general registers; handles arrow zones; for non-arrow input calls original 0x47037D with ECX=ESI; resumes after the original call |
+| 0x470514 | ESI = Book; base component draw has already run | Refreshes/replaces page wrapper at [ESI+0x180], sets ECX to that wrapper, then resumes at the original resource draw call |
+| 0x470526 | ESI = Book; fairy-grid draw loop has just returned | Updates arrow wrappers/visibility and restores ECX to [ESI+0x164] for the original continuation |
+| 0x47059A | EDI = 16-bit Book grid identity zero-extended to DWORD; EBP addresses the original 200-byte local mark buffer; EAX is the property-value pointer | Computes page quotient/remainder, compares page, tests corresponding local mark byte, and leaves comparison flags for original jne at 0x4705A2 |
+| 0x4705ED | EBX = Book; EDI = local 0..80 grid identity; EAX holds the draw coordinate/value used by original setup; EBP addresses local draw/mark storage | Recreates the displaced stack argument, coordinate store and mark-byte write; computes page-global identity and pushes it for the original draw call |
+| 0x47061D | EBX = Book; EDI = local cell index; EAX is live and must survive the comparison | Compares [Book+0x194] against currentPage*81 + EDI, restores EAX and leaves flags for original branch |
+| 0x4706B4 | ESI = Book; EAX = initially created page-image wrapper (or null from original allocation-failure branch); EBP-based constructor locals remain live | Reads configuration, preserves incoming register state, stores original EAX wrapper into [Book+0x180], resets page-image cache key, then resumes original constructor |
+
+### Coordinate arithmetic at the hit-test hook
+
+The baseline hit-test computes the Y delta first and multiplies it by -1/45 (float constant at 0x5A6EE8), then multiplies the integer row by 9 into EBX. It computes the X delta with +1/45 (constant at 0x5A6EE4) into EDI. Therefore the ZBook expression EDI - EBX is the intended row-major index row*9 + column, not a reversed or subtractive grid mapping. This resolves the apparent sign ambiguity when reading the hook in isolation.
+
+### Porting implications (research only)
+
+The eight hooks are not interchangeable generic callbacks. They rely on:
+- exact x86 register contents and stack depth at each patch site;
+- exact displaced-instruction semantics and branch flags;
+- original continuation addresses, some of which are beyond the five bytes overwritten by the JMP;
+- the Book object's fixed offsets (+0x164, +0x180, +0x184, +0x188, +0x194);
+- original engine functions and calling conventions (0x47037D, 0x56399F, 0x55D5B1, resource allocation/release functions).
+
+Any later DLL design must first validate these contracts against the actual loaded executable build and must not assume these fixed VAs or relative displacements are stable across variants. No trampoline, signature scanner or hook code is designed in this research entry.
+
+### Remaining compatibility questions
+
+1. Confirm the full overwritten byte ranges for all sites against every target executable variant, not only the 1366x768 baseline and BookFix pair.
+2. Determine whether the non-1366x768 zanthp.exe build uses the same original function layout or a different image base/section layout.
+3. Identify the supported build identity/version checks, if any, in the existing launcher or patch packaging.
+4. Runtime-test stack/flag behavior for each hook before considering any DLL transfer.
