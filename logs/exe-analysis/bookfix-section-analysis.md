@@ -2871,3 +2871,71 @@ Page Heap/Application Verifier не являются универсальным 
 - Не доказано: идентичность внутреннего object/cell layout оригинала и zzio, а также точная ширина/кодировка каждого значения.
 
 Особенно важно для дальнейшего анализа модели: detail update обращается к EvolCId (index 17) и EvolVar (index 18), а затем строит actor resource descriptors. Поэтому модель может выбираться через evolution/class metadata, а не только через Mesh field; точная связь property → filename ещё не восстановлена.
+
+
+## Fairy detail panel: actor/model resource loading pipeline (0x487EDC)
+
+Это отдельный важный результат для восстановления того, как Book показывает выбранную фею.
+
+### Selection lifecycle
+
+0x487EDC получает selected UI object pointer:
+- сравнивает его с [detailsChild+0x12C];
+- если pointer не изменился, завершает работу без пересоздания ресурсов;
+- если изменился, вызывает 0x487BD3 для очистки предыдущего selection state;
+- сохраняет новый pointer в +0x12C;
+- получает выбранный record через 0x487E1C и сохраняет его в +0xD8.
+
+Таким образом, details child +0x164 остаётся живым, но его per-selection resources пересоздаются только при смене выбранной феи.
+
+### Fairy record fields
+
+Detail update обращается к property indices, сопоставленным с FairyRow:
+- 2 Class0;
+- 3 CardId;
+- 15 Level8;
+- 16 Level9;
+- 17 EvolCId;
+- 18 EvolVar;
+- 19 MovSpeed;
+- 20 JumpPower;
+- 21 CriticalHit;
+- 22 Glow;
+- 23 Sphere.
+
+Эти значения используются для формирования текстовых/статистических полей и для дальнейших lookup-ов в global object map. В частности, EvolCId/EvolVar участвуют в выборе resource descriptors.
+
+### Actor asset paths
+
+В коде 0x4884D5–0x4885E4 используются оригинальные string constants:
+- `..\\Resources\\Models\\ActorsEx\\` (VA 0x5C825C);
+- `.dff` (VA 0x5C8190);
+- `.aed` (VA 0x5C8254);
+- `..\\Resources\\Textures\\ActorsEx\\` (VA 0x5C827C).
+
+0x40FF91 формирует model path из resource name, directory и extension. 0x415406/0x425376 создают/копируют соответствующие path/string objects. Затем код проверяет наличие второго ресурса через 0x416E2E.
+
+### Per-selection resource wrappers
+
+При успешном разрешении ресурсов:
+- выделяются два блока по 0x2C байт;
+- каждый конструируется через 0x560E6A, vtable wrapper = 0x5A99A8;
+- указатели сохраняются в details child +0x140 и +0x144;
+- оба wrapper регистрируются в resource collection +0x148 через 0x560F44;
+- первый wrapper получает дополнительный transform/config через virtual method +0x4C;
+- затем используется resource/render object по [wrapper+0x18] через 0x409B3D.
+
+Details destructor 0x487BD3 вызывает 0x560B5C на collection +0x148. Этот manager очищает внутренние resource lists через 0x416586 и освобождает backing storage. Сам wrapper type имеет deleting destructor 0x560EB7, который вызывает 0x560ED3 и освобождает 0x2C block.
+
+### Что теперь можно утверждать
+
+Оригинальный Book не ограничивается показом 2D fairy icon. При выборе феи details child:
+1. получает её data record;
+2. читает её FairyRow-like properties;
+3. разрешает actor resource descriptors;
+4. формирует пути к `.dff`/ `.aed` и ActorsEx textures;
+5. создаёт и регистрирует resource wrappers;
+6. передаёт их render/resource system и задаёт transform;
+7. очищает прежние wrappers при следующем выборе и при уничтожении details child.
+
+Это подтверждённая схема подготовки actor/model resources. Точная роль двух wrappers (+0x140/+0x144) и точное поле FairyRow, из которого получается каждый filename, пока не установлены. Наиболее перспективные кандидаты — Mesh, EvolCId и EvolVar; прямое соответствие ещё нужно восстановить.
