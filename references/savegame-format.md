@@ -1,6 +1,6 @@
 # Savegame — структура сохранения (внешний референс)
 
-> **Статус:** модель формата по внешним источникам; не подтверждённый полный дамп оригинального save-файла.  
+> **Статус:** внешняя модель формата с частичным подтверждением структуры и сериализации по оригинальному EXE; пользовательские hex-дампы пока не привязаны к исходным путям/именам файлов.  
 > **zzdocs:** [Resources / DAT](https://helco.github.io/zzdocs/resources/DAT/) (порядок секций Savegame и описание InventoryCard/InventoryFairy), [Internal / Global variables](https://helco.github.io/zzdocs/internal/GlobalVars/) и [Internal / ZZVersion](https://helco.github.io/zzdocs/internal/ZZVersion/), дата обращения 2026-12-31.  
 > **zzio:** [Savegame.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/Savegame.cs), [ZZVersion.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/ZZVersion.cs), [InventoryCard.cs](https://github.com/Helco/zzio/blob/16a1aa90e818e8b568727f7480d5835c22b5ad35/zzio/InventoryCard.cs).  
 > **Commit zzio:** 16a1aa90e818e8b568727f7480d5835c22b5ad35.
@@ -115,6 +115,35 @@ InventoryCard.cs задаёт общий порядок чтения InventoryCa
 Во всех трёх дампах далее присутствует DWORD-последовательность `31 00 00 00` (49), за которой следует длинный повторяющийся участок пар DWORD, а в конце — `0F 27 00 00` (9999). Это **согласуется** с внешней схемой zzdocs/zzio: 49 записей GlobalVar по два uint32 и завершающий SwitchGameMinTries со значением 9999. Однако точные границы массива, число реально прочитанных пар, смещения полей и полная структура предшествующих блоков пока не подтверждены независимым парсером.
 
 Нельзя по одному совпадающему заголовку заключить, что эти файлы совпадают с внутренним root descriptor `..\\Save\\_NNNN.dat`, который EXE записывает через `0x420D1A`. Нужны исходные файлы с именами/путями и SHA-256, затем точная разметка и сравнение с сериализатором `0x420C0C`/registry serializer `0x438306`. Аналогично, наличие в этих дампах GlobalVar-подобного хвоста ещё не подтверждает, что InventoryFairy из zzio полностью совпадает с Fairy payload `0x439AB2`.
+
+## Частичное подтверждение схемы DAT по оригинальному EXE
+
+Статический анализ оригинального `zanthp.1366x768.exe` (SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`) обнаружил writer `0x420D1A`, который строит путь `..\\Save\\_NNNN.dat`, открывает файл с `CREATE_ALWAYS` и вызывает `0x420AC1` и `0x420C0C`. Сериализатор `0x420C0C` записывает следующие секции в таком порядке:
+
+1. DWORD `8` и 8-byte location block из `root+0x46C`;
+2. scene-state collection через `0x425C04`;
+3. typed card collection из `root+0x7C` через `0x438306`;
+4. два DWORD через `0x42A70F` (счётчики pixies);
+5. число `49` и 49 пар DWORD через `0x48D084`;
+6. глобальное значение SwitchGameMinTries через `0x443984`; default `9999` устанавливается в `0x4439A3`.
+
+Эта последовательность согласуется с порядком секций DAT из zzdocs. Функция `0x420AC1` записывает дополнительные version/name/context-related данные до указанного блока. Это подтверждает, что оригинальный EXE имеет DAT save path с совместимой последовательностью основных секций. Однако путь содержит префикс `_` (`_NNNN.dat`), а три пользовательских hex-дампа были переданы без исходных имён и путей. Поэтому пока нельзя утверждать, что именно эти три дампа являются файлами, создаваемыми этим конкретным writer.
+
+### Оригинальный EXE: InventoryCard и InventoryFairy
+
+`0x438306` сериализует collection `root+0x7C`. Для каждой записи EXE записывает:
+- DWORD `[entry+0x04]` — packed CardId (через `0x498FB0`);
+- DWORD из параллельного массива collection `[container+0x14 + index*4]` (структурно соответствует `atIdx` в zzdocs, но имя поля в оригинале отдельно не установлено);
+- DWORD `[entry+0x08]`, DWORD `[entry+0x0C]`, BYTE `[entry+0x10]`;
+- type-specific payload через virtual slot `+0x18` (`0x48156F`).
+
+Порядок common fields после CardId/atIdx структурно совпадает с `dbUID`, `amount`, `isUsed` из внешней модели `InventoryCard`. Это schema correspondence, а не установленное оригинальное имя каждого поля.
+
+Для Fairy entry vtable `0x5A63E4`, slot `+0x18` ведёт на `0x439AB2`. Она записывает шесть DWORD, четыре 3-byte records (через `0x44B67B`), 16 bytes, два DWORD (включая slot/status-поля), 20 bytes, два DWORD и string. Последовательность/ширины соответствуют описанному zzdocs/zzio payload `InventoryFairy`: level/XP fields, four SpellReq, four spell indices, slot index, status, 20 unknown bytes, HP fields and name. Это сильное структурное совпадение между оригинальным EXE и внешней схемой; семантические имена отдельных полей оригинала остаются частично schema-derived.
+
+Загрузка выполняется через `0x438360`: collection очищается, записи создаются через `0x437E7C`, common/type-specific поля читаются через `0x4815A5`; для CardType 2 с установленным state byte восстанавливается отдельный active-slot object в root+0xC0. Следовательно, сериализуемая `root+0x7C` collection является typed card/inventory collection в этом save path, а не просто UI-only list. При этом статический writer подтверждает только сериализацию текущего содержимого коллекции; полнота owned-Fairy roster зависит от producer/synchronization paths и требует отдельного анализа.
+
+**Образец и проверка:** функции `0x420D1A`, `0x420C0C`, `0x438306`, `0x438360`, `0x48156F`, `0x439AB2`, `0x439B98`, `0x48D084` и `0x443984` проверены в 1366x768 baseline. Сравнение соответствующих code/vtable ranges с vanilla `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) показало byte-identical ranges для всех перечисленных функций и Fairy vtable. Поэтому описанный save serializer не является особенностью BookFix или 1366x768 candidate.
 
 ## Неизвестные/требующие проверки поля
 
