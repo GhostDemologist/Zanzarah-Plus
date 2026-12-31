@@ -670,3 +670,17 @@ The database-connect path reaches a reusable binary stream reader and a small pa
 - The database-connect workflow `0x48A05A` constructs parser object `0x499391` and invokes `0x499632` on the selected stream. Later map/tree helpers consume the parsed descriptors.
 
 **Limit:** this reconstructs reader primitives and the shape of one parser descriptor, not the full FBS record schema. Field meanings, file selection, table identity and the path from parsed descriptors to the Book's property-3/CardId records remain open.
+#### Manager binding unbind/rebind contract and cleanup paths
+
+Reinspection of all statically visible calls to `0x421792` and `0x421775` refines the manager lifecycle contract:
+
+- `0x421775(rootScreen, manager)` unconditionally writes manager to rootScreen+0x294, copies manager+0x74 to rootScreen+0x298, and sets byte rootScreen+0x488 to 1. It dereferences manager+0x74 without a null check; callers must supply a valid manager.
+- `0x421792(rootScreen, candidate)` clears rootScreen+0x294 and byte rootScreen+0x488 only when candidate equals the currently published manager. It does **not** clear rootScreen+0x298. This is a conditional unbind, not a full reset of all binding metadata.
+- RootScreen constructor `0x41E99D` initializes +0x294 and +0x298 to zero at `0x41EA51`/`0x41EA57`, and initializes +0x488 to zero at `0x41EBC2`. Thus the retained +0x298 key is only meaningful after a manager has been published.
+- Client-side handler path `0x4AF0FA` reads the retained rootScreen+0x298 key, searches a manager collection through `0x43AF97` for an object whose +0x74 equals that key, and republishes the result with `0x421775`. This is a real client-side manager re-resolution/rebind path; the earlier knowledge-register statement that no client rebind had been found is outdated.
+- `0x43AF97` explicitly returns null if iteration ends without a matching manager. The `0x4AF0FA` path does not test EAX for null before passing it to `0x421775`, whose first operation dereferences manager+0x74. The static code therefore relies on an invariant that a matching manager exists at this transition, or contains a potential null-dereference path. Runtime reachability of the no-match case is not established.
+- Clear/unbind callsites include rootScreen reset `0x42101B` (before clearing active slots and InventoryCard collection), the DAT-backed rebuild path around `0x420F0E`, embedded-subobject state/manager transition `0x46B564`, UI state paths `0x474D4A`/`0x474EAB`, and client-side handler transition `0x4B12AE`. `0x46B2E4` explicitly clears the currently published manager via `0x421792` before publishing its +0xA54 candidate through `0x421775`.
+- The server/game-state publication at `0x4AE6DA`, client rebind at `0x4AF0FA`, UI/embedded publication at `0x46B2E4` and conditional UI path around `0x474E97` all converge on the same rootScreen+0x294 field. The manager's +0x74 value is copied to +0x298 and used as a lookup key by the client path.
+
+**Transfer contract:** a compatible implementation must preserve the identity comparison on unbind, the distinction between current manager pointer (+0x294), retained lookup key (+0x298), and validity byte (+0x488), plus the ordering of clear → publish during replacement. Clearing +0x294 alone is not equivalent to resetting the binding record because the client path can use +0x298 to find a replacement manager.
+
