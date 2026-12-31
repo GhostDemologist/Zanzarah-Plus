@@ -3090,3 +3090,19 @@ AttachWingsToBone, HeadBoneID и EffectBoneID хранятся в ActorEx manage
 0x409B3D проходит по RenderWare geometry через 0x50CD00 callback 0x409A37, вычисляет bounding-box extents и сохраняет результаты в resource object +0x48/+0x4C.
 
 Это подтверждает, что Book не только загружает ActorEx resources, но и подготавливает геометрию/transform для model preview. Коэффициент 1.3 и bounding-box calculation, вероятно, используются для размещения модели в ограниченном preview viewport; точная camera/projection setup остаётся открытой.
+
+
+## zzio cross-reference: semantics of ActorEx bone fields
+
+Проверен внешний reference на commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`:
+
+- `zzio/ActorExDescription.cs` парсит те же ActorExDescriptionFile sections, что обнаружены в оригинальном EXE, и хранит body/wings models, animation pools, animation filenames, AttachWingsToBone, HeadBoneID, EffectBoneID. Defaults для трёх bone IDs — -1.
+- `zzre/game/systems/actor/ActorRenderer.cs`, HandleLoadActor: создаёт body и optional wings как отдельные actor parts; затем назначает wings Location.Parent = bodySkeleton.Bones[description.attachWingsToBone].
+- `zzre/tools/ActorEditor.cs`: отображает HeadBoneID, EffectBoneID и AttachWingsToBone; headBoneID используется для head IK.
+
+Это даёт сильную независимую семантическую интерпретацию полей, которые оригинальный EXE читает в 0x560905:
+- AttachWingsToBone — индекс кости body skeleton, к которой прикрепляются wings;
+- HeadBoneID — bone index для head/IK logic;
+- EffectBoneID — bone index для effect attachment.
+
+Ограничение проекта сохраняется: zzio — reimplementation. Его consumer code не доказывает, что оригинальный EXE использует те же методы/алгоритмы. В оригинале чтение полей подтверждено, но прямой downstream consumer ещё не найден. Это сильная гипотеза о семантике, не подтверждённая идентичность реализации.
