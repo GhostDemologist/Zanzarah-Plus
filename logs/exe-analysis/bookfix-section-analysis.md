@@ -6061,3 +6061,13 @@ The manager object consumed by host state handler `0x4689B7` is published to roo
 - Client handler `0x4AF0FA` uses `0x43AF97` to find a manager whose +0x74 field matches rootScreen+0x298, then republishes it with `0x421775`.
 
 **Interpretation:** rootScreen+0x294/+0x298/+0x488 form a manager binding plus stable lookup key and validity flag. This is more precise than describing +0x294 as a simple manager pointer.
+## Database-loader string interpretation corrected (2026-12-31)
+
+Reinspection of `0x48A05A` shows that `_fb0x00.fbs` is a default filename in a database-connect UI, not direct proof of the file actually loaded at runtime.
+
+- `0x48A05A` displays strings “Connect Database at position”, “Browse for DataBase”, `*.fbs`, and `_fb0x00.fbs`; it supports a browse/connection workflow and can accept a selected FBS path.
+- It calls parser/record helpers including `0x499391`, `0x499632`, `0x423942`, and `0x48AD9D`. The helper `0x48AE67` constructs a key/value descriptor; the tree insertion helper is `0x48AE8A` (with lower-level work in `0x48AF01`). Previous wording that called `0x48AE67` itself the insertion routine was inaccurate.
+- Startup calls `0x48A05A` on singleton `0x005FA218`, and Book/host routines later iterate that singleton's map. However, the actual selected database path and full parser-to-map flow are not yet reconstructed.
+- The raw FBS audit still says `_fb0x00.fbs` is a 51-entry column-name index and `_fb0x01.fbs` is the 79-row Fairy table. Since `_fb0x00.fbs` is the dialog default, this alone does not prove which module was actually loaded or that the singleton map equals FBS00 or FBS01.
+
+**Correction:** treat `_fb0x00.fbs` as a default dialog filename only. Do not claim direct loading of FBS01 or direct mapping of FBS00 rows without further evidence.
