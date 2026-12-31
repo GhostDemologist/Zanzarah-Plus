@@ -2061,7 +2061,7 @@ This confirms the navigation model is a left/right hit band aligned with the two
 
 ### Что подтверждено про Book vector, отдельно от source class
 
-- Book update `0x0047078B` передаёт `ECX = parent + 0x7C` и stack argument `&book+0x170` в `0x0043870E`.
+- Book activation method `0x0047065D` (vector-build call site `0x0047078B`) передаёт `ECX = parent + 0x7C` и stack argument `&book+0x170` в `0x0043870E`.
 - В `0x0043870E` destination container — Book field `+0x170`; его begin/end поля `+0x174/+0x178` используются helper `0x005693F6`, который копирует DWORDs с шагом 4. В этом call path helper устанавливает destination end = begin, то есть логически очищает vector перед повторным заполнением.
 - Далее `0x0043870E` проходит source object, извлекает значения через iterator/query helpers `0x0042392B`, `0x00492380`-family (точный helper `0x00492980`), ищет/проверяет через `0x004381D1` и добавляет DWORD result в Book vector через `0x0055A5DD` → `0x0040D741`. `0x0040D741` явно работает с элементами stride 4, подтверждая DWORD-sized destination entries.
 - Функции `0x004388D3` и близкие участки, которые копируют пары DWORD с шагом 8, относятся к отдельному helper path; они не являются доказательством 8-byte stride для Book vector. Поэтому прежнее описание Book vector как DWORD pointer array остаётся допустимым на уровне размера элемента, но семантический тип хранимого DWORD pointer/value пока не установлен.
@@ -2084,7 +2084,7 @@ This confirms the navigation model is a left/right hit band aligned with the two
 
 ### Уточнение Book population pipeline
 
-`0x0047078B` передаёт source object `parent+0x7C` в `0x0043870E`, а destination vector address `&book+0x170` — отдельным stack argument. По внутренней последовательности `0x0043870E`:
+`0x0047065D` на call site `0x0047078B` передаёт source object `parent+0x7C` в `0x0043870E`, а destination vector address `&book+0x170` — отдельным stack argument. По внутренней последовательности `0x0043870E`:
 
 1. Destination Book vector логически очищается: `0x005693F6` получает его begin/end range, копирует DWORDs с шагом 4 при необходимости и в данном call path выставляет end = begin.
 2. Создаётся/инициализируется iterator object через `0x0048CF06`; helper использует `0x00489FFF` и global iterator infrastructure. Проверка продолжения выполняется `0x0042392B`, текущий record извлекается через `0x0048CF3B` и `0x00492980`, advancement выполняется `0x0042388B`.
@@ -2490,7 +2490,7 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 - В `0x0041E9A2`: `ESI` — внешний объект, а `EDI = [EBP+8]` — отдельный аргумент/owner context. Вызов `0x00426835` получает `ECX = ESI+0x188`, stack args `EDI`, `ESI` и `[EDI]+0x2780`.
 - Следовательно, внутри `0x00426835` его `this` — subobject `outer+0x188`, а `[EBP+0x0C]`/локальный `EDI` — outer object из `0x0041E9A2`.
 - `0x00426835` создаёт Book allocation `0x19C` и вызывает `0x0046FC48` с `ECX = Book allocation`, аргументом owner = outer object. `0x004430FF` записывает этот аргумент в `[BookThis+0x0C]`.
-- Поэтому `0x0047078B` передаёт в `0x0043870E` `ECX = outerObject+0x7C`. Это адрес slot внутри **outer object**, а не `[childThis+0x7C]`.
+- Поэтому `0x0047065D` на call site `0x0047078B` передаёт в `0x0043870E` `ECX = outerObject+0x7C`. Это адрес slot внутри **outer object**, а не `[childThis+0x7C]`.
 - Отдельно `0x00426835` создаёт source allocation `0x160` для своего `this = outerObject+0x188` и сохраняет его в `[childThis+0x7C]`; этот allocation инициализируется `0x004615B0`. Таким образом, Book root lookup и объект `0x004615B0` имеют разные owner-relative bases: `outer+0x7C` против `(outer+0x188)+0x7C`.
 
 **Последствия для интерпретации root fields:**
@@ -3056,7 +3056,7 @@ Base initializer 0x0044B71B:
 
 1. Определить источник входного BYTE и caller path virtual slot +0 класса 0x005A5DC0; понять, откуда приходят распознаваемые sequences.
 2. Извлечь фактическое содержимое pattern descriptors, если оно задаётся runtime/config, и установить, кто и когда их инициализирует.
-3. Проследить последствия вставки key 4/6 для Book update path 0x0047078B и фильтра 81 records/page.
+3. Проследить последствия вставки key 4/6 для Book activation path 0x0047065D (vector-build call site 0x0047078B) и фильтра 81 records/page.
 4. Разобрать state 5 selection callbacks 0x0042FC7E/0x004395CC и их связь с Book owner.
 5. Сравнить reset/repopulation path 0x00422048 с event-sequence path 0x0041F3F3; оба меняют collection state, но их назначение пока различается.
 
@@ -4009,7 +4009,7 @@ Corrected a potentially misleading label in the CardId renderer notes. The Book 
 
 This is consistent with the separate Book update path: 0x0047078B follows Book+0x0C to the outer owner and reads its root collection at outerOwner+0x7C. Therefore Book has at least two distinct external context references: render/resource context at +0x04 and outer UI owner at +0x0C. Do not call Book+0x04 the owner pointer or describe the icon collections as members of the outer owner object.
 
-**Evidence:** 0x004430FF instructions 0x0044310A–0x00443129; Book render 0x00462E3C–0x00462E4A; selector 0x0044794D–0x00447976; Book update 0x0047078B.
+**Evidence:** 0x004430FF instructions 0x0044310A–0x00443129; Book render 0x00462E3C–0x00462E4A; selector 0x0044794D–0x00447976; Book activation method 0x0047065D (vector-build call site 0x0047078B).
 
 
 ## Render-context wrapper and teardown dependencies (2026-12-31)
@@ -4084,3 +4084,31 @@ This confirms a count-like decimal suffix branch with an explicit quote/x token 
 - This is not proof that state16 can never be set: field [parent+0x7320+0x284] has many generic accesses, and indirect writes through other object identities cannot be excluded without exact object dataflow/runtime trace.
 
 **Next checks:** inspect the call/registration tables used by the command/event processing path around 0x004A2CCB and 0x004AE523; compare the input tag17 record layout with other tags in the same dispatcher; identify whether the event object type 0x005A7888 is ever constructed with a callback capable of reaching 0x004AE523.
+
+
+## Correction: Book vector construction belongs to activation method 0x0047065D, not a per-frame update (2026-12-31)
+
+A re-read of the complete Book vtable and method boundaries corrects the earlier function classification:
+- Book vtable 0x005A6ED0 slot +0x0C points to **0x0047065D**.
+- Parent child-state setter 0x0042701F sets [source+0x38] to the selected child, then calls that child's virtual slot +0x0C. For numeric child state 6 the selected child is Book [source+0x64], so this call enters 0x0047065D.
+- Address 0x0047078B is not a function entry. It is the CALL instruction inside 0x0047065D that invokes 0x0043870E.
+- At that call site, ECX = [Book+0x0C] + 0x7C (owner-relative root collection base), and the stack argument is &Book+0x170 (Book vector wrapper). This is performed during Book activation.
+
+### Exact rebuild semantics of 0x0043870E
+
+- ESI = &Book+0x170; EDI = owner+0x7C.
+- First call: 0x0043870E passes [vector+8] (old end) and [vector+4] (begin) to 0x005693F6. The helper copies the range only if source != old end, then writes vector+8 = destination. With source=old end and destination=begin, this resets end to begin: **the existing vector is cleared while its allocated buffer is retained**.
+- It then iterates the source typed-record sequence, creates/checks the type wrapper through 0x0048CF06/0x0042392B, reads property index 3 via 0x00492980, looks up the corresponding owner-root entry through 0x004381D1, and appends the returned DWORD pointer through 0x0055A5DD → 0x0040D741 (one-element vector insertion).
+- 0x004381D1 returns either a matching entry pointer or null. 0x0043870E does not test that result before append; the Book renderer later checks each vector entry for null and skips null entries. Whether null entries occur in valid game data is unknown.
+- The vector fields are [Book+0x174] begin, [+0x178] end, [+0x17C] capacity. This is a pointer vector of 4-byte entries, distinct from the Book-owned collection at +0x1C.
+
+### Activation / deactivation / final destruction
+
+- State 6 activation selects the persistent Book object and invokes vtable +0x0C = 0x0047065D, which creates/reuses graphics wrapper(s), clears and repopulates the pointer vector, initializes Book text/position state and updates three Book UI records.
+- Deactivation through 0x004278E9 invokes Book vtable +0x10 = 0x0047087B. That method releases wrappers at +0x180 and +0x164 and resets state object +0x198; it does **not** touch vector +0x170/+0x174/+0x178/+0x17C.
+- The Book object remains owned by [source+0x64] after deactivation. A later state-6 activation reuses it and 0x0043870E clears/rebuilds the vector, so repeated opens do not inherently append duplicates to the previous session.
+- Final parent/source destruction releases the Book pointer through virtual +0x08 = 0x00470323; its cleanup path frees vector storage and Book-owned collection +0x1C.
+
+**Correction status:** all earlier shorthand references that described 0x0047078B as a standalone Book update method are superseded by this section. The address remains useful only as the call-site address inside 0x0047065D.
+
+**Still open:** exact source typed-record iterator identity and type filter in 0x0043870E; semantic meaning of property index 3; whether null lookup results occur; exact initialization and later use of the three Book UI records; runtime verification of re-open ordering.
