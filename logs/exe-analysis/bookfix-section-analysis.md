@@ -3352,7 +3352,7 @@ Follow-up static trace of `0x46D282`:
 
 ### Следующий исследовательский шаг
 
-1. Trace the semantic membership of the global singleton collection iterated by `0x46D282` and establish the runtime event that dispatches Book+0xB4 slot `+0x148`. The vtable target `0x46C16C` and its registry-write path are now resolved.
+1. Trace the semantic membership of the global singleton collection iterated by `0x46D282`, and search for a runtime caller of the Book+0xB4 override. The generic `0x48F84B` dispatcher is not a proven caller because its four observed `0x48F002` callers use temporary base-vtable objects.
 2. Проследить producer для property index 3 pointers и вызовы 0x437FC2/родственных add helpers, особенно в контексте Fairy inventory/card records.
 3. Сопоставить record pointer, raw property payload и WORD [value+0x02] на реальных FBS03 данных, если доступный в проекте набор файлов это позволяет.
 4. Продолжить восстановление 0x438360/0x43848D и связанной screen collection только в той мере, в какой они влияют на жизненный цикл Book entries.
@@ -3659,7 +3659,7 @@ An earlier interpretation incorrectly associated `0x46D282` with `0x46CD5B` as t
 
 **Corrected interpretation:** in the Book+0xB4 context, `0x46D282` is a genuine path that can add missing Fairy UI entries to the parent root registry used by the Book grid. It enumerates the process-global collection at `0x005FA218`, checks for an existing wrapper, and only dispatches the add/update call when the CardId EntityId WORD is below `0x4D`. The `<0x4D` condition is a local filter on this path; it does not prove a universal Fairy capacity. The collection's semantic membership (all loaded objects, owned roster, or another subset) remains unresolved.
 
-**Evidence boundary:** vtable slot mapping and machine call target are statically confirmed from the specified EXE. The meaning of the singleton collection and the runtime event/object identity at dispatcher `0x48F84B` remain open.
+**Evidence boundary:** vtable slot mapping and machine call target are statically confirmed from the specified EXE. The generic `0x48F84B` dispatcher was not proven to receive the Book+0xB4 subobject; its four observed callers use temporary objects with base vtable `0x005A75E4`. The actual runtime caller/trigger for the Book override remains open.
 
 
 ### Correction: FairyRow detail property indices
