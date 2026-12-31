@@ -5587,3 +5587,16 @@ A constructor-level reassessment found that the previous sections “Book+0xB4 g
 - The runtime trigger remains unresolved: `0x48F84B` is used by four observed callers with temporary objects carrying base vtable `0x005A75E4`, whose slot `+0x148) is `0x45D7B9`; no observed caller passes the `host+0xB4) subobject. A direct static call/jump xref to `0x46D282` was not found.
 
 **Next checks:** trace the root/host constructor's incoming owner and the value stored at `host+0x0C`; compare it with the context passed into the Fairy Book constructor at `0x46FC48); identify any event/update route that supplies `host+0xB4` to the generic dispatcher; and establish the singleton's actual loaded record membership. Do not treat this routine as a complete owned-Fairy roster source until those links are proven.
+
+
+## Follow-up: shared parent-context identity for the reconciliation registry (2026-12-31)
+
+The constructor callers establish more than matching field offsets: the root-screen host and Fairy Book receive the same parent-context pointer.
+
+- The parent component constructor at `0x42697F` allocates/constructs the root-screen host at `parent+0x1C` through `0x462F61`. The Fairy Book is a separate allocation constructed at `0x4268D7` through `0x46FC48`; the adjacent slot/preview component is constructed at `0x4268AE` through `0x47093C`.
+- Both constructor call sites pass the same `EDI` value as their first stack argument. The host constructor passes it to `0x4430FF` as its first argument; the Book constructor does the same. The shared base constructor stores that first argument at object `+0x0C` (instruction `0x443126`).
+- Thus `[host+0x0C]` and `[Book+0x0C]` are the same parent-context pointer, not merely similarly shaped fields. Since `0x46D282` reaches `[host+0x0C]+0x7C`, this is the exact parent registry `[Book+0x0C]+0x7C` that the Fairy Book consumes.
+- The object ownership correction remains: the vtable-bearing subobject at `host+0xB4` belongs to the root-screen host allocated at parent `+0x1C`, not to the Fairy Book allocated separately at parent `+0x64`. The Book's own `+0xB4` member is initialized by `0x477BD9` and is a different object.
+- This proves the reconciliation routine is wired to the Book-visible registry, but **does not prove runtime invocation**. The only observed indirect-call site is the generic dispatcher with callers using a different base-vtable object; no direct call/jump xref to `0x46D282` exists.
+
+**Updated conclusion:** `0x46D282` is a statically confirmed potential bulk producer for the exact Fairy Book parent registry. Whether it executes in the normal UI lifecycle, when it executes relative to Book list construction, and whether the singleton collection covers the complete owned roster remain open.
