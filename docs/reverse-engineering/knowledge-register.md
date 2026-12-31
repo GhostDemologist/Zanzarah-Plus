@@ -112,7 +112,7 @@
 - **Образцы:** оригинальная база `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`; BookFix-specific path — `zanthp.1366x768_book_fix.exe`, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`.
 - **Суть:** root screen содержит отдельные generic registry и five-slot active collection; Fairy UI entry — самостоятельный 0xD4-byte объект; Book local list сопоставляет полный raw CardId, а grid index использует Fairy EntityId. Подробные object/selection/caller paths находятся в профильном документе.
 - **Пользовательские подтверждения:** COL000T — фон, DND001T/DND002T — стрелки, INF000T/M — active-Fairy overlay; FBS01 — Fairy database, FBS03 — spell database. Это не подменяет EXE-доказательства.
-- **Открыто:** producer и полная семантика save-backed descriptor, runtime writers пяти active-slot global pointer groups, полнота owned roster, open/close/input state machine, FBS02 text linkage, UI labels и runtime edge cases.
+- **Открыто:** descriptor producer `0x420D1A` и typed registry serialization уже прослежены; неизвестно, всегда ли `root+0x7C` содержит полный owned roster или только текущий набор root-screen entries. Остаются runtime writers пяти active-slot global pointer groups, triggers rebuild/update, open/close/input state machine, FBS02 text linkage, UI labels и runtime edge cases.
 - **Основной документ:** [fairy-book.md](game-mechanics/fairy-book.md). **Хронология доказательств:** [журнал BookFix/ZBook](../../logs/exe-analysis/bookfix-section-analysis.md). **Сырые FBS01-данные:** [аудит исходных FBS](../../references/fbs-original-resource-audit.md).
 
 ---
@@ -425,13 +425,13 @@
 3. BKF-007 выполнять только при наличии воспроизводимой runtime-среды; не подменять runtime-проверку повторным статическим анализом.
 4. BKF-008 выполнять только если точный диапазон реальных ID нужен для оценки предельных страниц/совместимости.
 5. Не начинать реализацию DLL до отдельного решения о завершённости исследований и спецификации.
-6. Продолжить FBM-001: установить происхождение/семантику save-backed descriptor и writers пяти active-slot global pointer groups. Не повторять уже прослеженные 0x421F02/0x42301C/0x438360 paths без нового противоречия.
+6. Продолжить FBM-001: producer `0x420D1A` и typed registry serialization для `..\\Save\\_NNNN.dat` установлены; определить, когда/почему наполняется `root+0x7C` и соответствует ли registry полному owned roster. Затем исследовать runtime writers пяти active-slot global pointer groups и triggers rebuild/update. Не повторять уже прослеженные `0x421F02`/`0x42301C`/`0x438360` paths без нового противоречия.
 
 ### 10.6 Текущий реестр задач по оригинальной Fairy Book
 
 | ID | Исследовательская задача | Статус | Уже установлено | Следующий шаг / критерий закрытия |
 |---|---|---|---|---|
-| FBM-001 | Установить источник и семантику root Fairy registry за пределами пяти active slots: save-backed descriptor, runtime producers и roster synchronization | **Частично выполнена** | Caller chain пяти active slots: 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C → root vtable slot +0x28 / 0x421F02; отдельный save-backed rebuild: 0x420EAD → 0x420FBD → 0x420C65 → 0x438360. Детали — fairy-book.md и соответствующий раздел BookFix journal. | Проследить producer descriptor ..\Save\_%04d.dat, установить типы/смысл его records и доказать, содержит ли он полный owned roster или только screen/UI state. Найти runtime writers пяти групп global pointer cells; определить triggers для rebuild/update. Не повторять уже закрытые конструкторы и active-slot setter/clear path. |
+| FBM-001 | Установить источник и семантику root Fairy registry за пределами пяти active slots: save-backed descriptor, runtime producers и roster synchronization | **Частично выполнена** | Caller chain пяти active slots: `0x4A7A98` → `0x4A7B03` → `0x4A7BFC` → `0x42301C` → root vtable slot `+0x28` / `0x421F02`; writer `0x420D1A` формирует `..\\Save\\_NNNN.dat` и сериализует composite root-screen state, включая typed registry `root+0x7C` (`0x438306`, per-entry `0x48156F`, Fairy payload `0x439AB2`); load/rebuild path: `0x420EAD` → `0x420FBD` → `0x420C65` → `0x438360`. Подробности — `fairy-book.md` §4.6 и BookFix journal. | Установить, какие caller/event paths наполняют `root+0x7C`, и доказать, равен ли registry полному owned roster или только текущему root-screen набору. Найти runtime writers пяти групп global pointer cells и определить triggers rebuild/update. Не повторять уже закрытые конструкторы и active-slot setter/clear path. |
 
 
 ## 11. Протокол сверки новых пользовательских сведений с базой знаний
