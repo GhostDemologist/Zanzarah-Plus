@@ -650,3 +650,11 @@ The newly traced constructor, collection, state-machine and manager-binding rang
 - `0x4676B6–0x4683C1`, `0x46D282–0x46D35C`, `0x46C560–0x46C663`
 
 This confirms that the corrected rootScreen/Book pointer chain and the active-manager lifecycle are present unchanged in the original executable, the 1366x768 baseline and the BookFix build.
+**Additional rootScreen+0x294 manager sources:**
+
+- Server/game-state handler at `0x4AE6DA` sets rootScreen+0x294 through `0x421775`, passing the manager object in ESI. Immediately before publication it obtains the selected active-slot object from the manager's array at +0xE0 using selected index +0xF4, then calls `0x42E817` with that active-slot object and rootScreen.
+- `0x42E817` checks the active Fairy record at activeSlot+0x284 and queries rootScreen+0x7C for descriptor keys `0x11`, `0x12`, and `0x13` (17, 18, 19) through `0x43808D`. It stores the chosen key at activeSlot+0x28C. This is an active-Fairy-dependent inventory presence check, not an amount check.
+- Client-side handler at `0x4AF0FA` obtains a manager object through `0x43AF97`, matching the manager's +0x74 value against the rootScreen+0x298 key, then publishes the manager through `0x421775` to rootScreen+0x294.
+- UI-side conditional path at `0x474E97` also compares a candidate manager against rootScreen+0x294 and can replace it through `0x421775` when its comparison condition is met.
+- These paths confirm that rootScreen+0x294 is a manager object with selected index +0xF4 and active-slot pointer array at +0xE0 (the +0xC0 subobject's internal array at +0x20). `0x4689B7` consumes exactly this layout through host+0xB08.
+
