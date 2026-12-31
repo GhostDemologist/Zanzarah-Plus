@@ -2455,3 +2455,27 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 - `0x004381D1` и `0x0042386B` действительно читают поля `+0x08/+0x10/+0x14/+0x18/+0x1C` относительно фактического ECX. Но связь этих полей с allocated `0x160` object, инициализированным `0x004615B0`, пока не доказана. Также нельзя на основании одинаковых offset numbers смешивать их с embedded collection, начинающейся на `sourceObject+0x20`.
 
 Это не отменяет подтверждённый lookup algorithm, но понижает уверенность в прежней идентификации конкретного base object. Для разрешения вопроса нужны: восстановление владельца `[BookThis+0x0C]`, call sites/constructor для самого Book object `0x0047093C`, и анализ того, что именно находится по `ownerBase+0x7C` в каждом вызывающем сценарии. До этого использовать нейтральное имя `lookupBase` для ECX `0x004381D1`.
+
+
+### Разрешение identity lookupBase в Book update: это embedded source object по parent+0x7C (2026-12-31)
+
+Повторно прослежены конструкторы `0x0041E9A2`, `0x00426835`, `0x004615B0`, `0x0046FC48` и update `0x0047078B`. Это разрешает предыдущую неопределённость относительно выражения `[BookThis+0x0C] + 0x7C`.
+
+**Подтверждённая цепочка передачи owner pointer:**
+- В `0x0041E9A2` `ESI` — внешний объект-владелец (this), а `EDI` загружается из первого аргумента функции. Перед вызовом `0x00426835` передаются `EDI`, `ESI` и DWORD из `[EDI]` с прибавлением `0x2780`.
+- В `0x00426835` второй аргумент сохраняется в `EDI` как `[ebp+0x0C]`; это исходный `ESI` вызывающей функции, то есть внешний owner object. Первый аргумент — исходный `EDI` caller.
+- Конструктор Book `0x0046FC48` вызывается для блока `0x19C` и получает этот owner pointer как свой первый stack argument. Его base initializer `0x004430FF` записывает исходный argument pointer в `BookThis+0x0C`.
+- В `0x0047078B` выполняется `mov ecx,[BookThis+0x0C]`, затем `add ecx,0x7C`, и полученный **адрес** передаётся в `0x0043870E`. Дополнительного чтения DWORD из `[owner+0x7C]` в этом месте нет.
+- В том же `0x00426835` source object выделяется размером `0x160` и инициализируется `0x004615B0` с `ECX = allocation` и owner argument, после чего указатель сохраняется в `[parent+0x7C]`. Следовательно, выражение в Book update указывает на поле/слот `parent+0x7C`, где лежит source-object pointer, а не загружает его.
+
+**Уточнение относительно root traversal:** `0x0043870E` передаёт этот адрес как `ECX` в `0x004381D1`. Последний действительно использует root-level поля по offsets `+0x08/+0x10/+0x14/+0x18/+0x1C` относительно переданного адреса. При этом source-object constructor `0x004615B0` вызывает base initializer `0x004430FF`, который инициализирует embedded root/base state в самом source allocation; это согласуется с тем, что root traversal начинается с адреса allocation, а не с загруженного pointer из поля owner.
+
+**Важная граница:** подтверждено, что Book update передаёт адрес owner slot `parent+0x7C`, в котором constructor сохраняет source-object pointer. Но это не доказывает, что root traversal видит тот же объектный layout, что и nested collection по `sourceObject+0x20`. Root fields и nested subobject остаются разными уровнями структуры. Для полной уверенности в точном this-adjustment следует дополнительно сверить constructor argument order `0x004615B0` и машинный код `0x004430FF` с allocation/store site; текущая цепочка согласуется по всем наблюдаемым значениям.
+
+**Дополнительно исключён ложный кандидат:** `0x0047093C` — не конструктор Book и не source object constructor. В `0x00426835` он вызывается для отдельного allocation размером `0x49C`, сохраняемого в `[parent+0x60]`; тот же constructor call повторяется в другом parent setup path. Book instance размером `0x19C` создаётся отдельно через `0x0046FC48` и сохраняется в `[parent+0x64]`. Это предотвращает смешение соседних child objects.
+
+**Открытые вопросы:**
+- Полная установка/популяция root fields `+0x08/+0x10/+0x14` в source object всё ещё не найдена; необходимо пройти все writes и helpers, вызываемые из `0x004615B0` и поздних setup/update paths.
+- Не установлено, где именно source-object root arrays становятся populated и какие записи они индексируют относительно nested collection.
+- Не восстановлен полный runtime порядок Book slot `+0x04` (`0x00470506`), slot `+0x08` (`0x00470323`) и slot `+0x10` (`0x0047087B`) при state transitions и destruction.
+- Результат статический; runtime object snapshots и dynamic trace отсутствуют.
