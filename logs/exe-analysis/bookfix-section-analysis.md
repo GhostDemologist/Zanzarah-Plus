@@ -4017,7 +4017,7 @@ This is consistent with the separate Book update path: 0x0047078B follows Book+0
 Further traced the pointer stored at Book+0x04 back to the main parent constructor:
 - Main parent constructor 0x004A1BD5 stores its arg1 at parent+0x08 and constructs a context wrapper at parent+0x38 by calling 0x00443F90 with arguments parent+0x0C and parent+0x08.
 - 0x00443F90 stores parent+0x08 in wrapper+0x00, initializes wrapper+0x04 via 0x00564E58, initializes subobject wrapper+0x08 via 0x0054FD6E, and initializes several additional subobjects/collections (including +0x0CB8/+0x0CBC/+0x0CCC, +0x0CF0, +0x1810, +0x70F4, +0x7118, +0x71E0, +0x7244, +0x7290, +0x72A4 and +0x72B4).
-- Outer owner is embedded at parent+0x7320. Its base init 0x0044B71B stores parent+0x38 as [outerOwner+0x08]. Book base initializer 0x004430FF therefore sets Book+0x04 = parent+0x38, Book+0x0C = outerOwner, and Book+0x08 = parent+0x2780 (computed from the first DWORD at parent+0x38 plus 0x2780; semantic type not yet identified).
+- Outer owner is embedded at parent+0x7320. Its base init 0x0044B71B stores parent+0x38 as [outerOwner+0x08]. Book base initializer 0x004430FF therefore sets Book+0x04 = parent+0x38, Book+0x0C = outerOwner, and Book+0x08 = [parent+0x08] + 0x2780 (the first DWORD at wrapper parent+0x38 is the parent+0x08 context pointer; semantic type not yet identified).
 - Book constructor 0x0046FC48 reads [Book+0x04]+0x910/+0x914 for dimensions, while Book renderer uses the same pointer for card icon collections +0x1100/+0x1160/+0x11C0.
 
 Teardown paths observed:
@@ -4029,3 +4029,8 @@ Teardown paths observed:
 
 **Confirmed:** Book+0x04 is the parent+0x38 render-context wrapper, not the outer owner; wrapper+0x08 is a large constructed subobject; outer owner remains Book+0x0C. The wrapper and nested subobject have separate cleanup paths.
 **Open:** exact type of wrapper+0x08 and Book+0x08; initialization/population/ownership of icon vectors; whether icon vectors are aliases into a global resource manager; complete destruction order across all parent shutdown paths.
+
+
+### Book+0x08 context query used by Book update
+
+Book vtable update method 0x00470460 calls 0x004070F1 with ECX = [Book+0x08]. The helper reads [Book+0x08+0x04] and invokes 0x00417A6A with a local query descriptor containing type byte 1 and property/id 12. 0x00417A6A chooses one of two handler pointers at query-provider+0x10/+0x14 based on the descriptor tag and calls the selected handler's virtual +0x0C; 0x004070F1 returns whether the resulting byte is nonzero. This is a separate context dependency from renderContext [Book+0x04] and outerOwner [Book+0x0C]. The semantic meaning of query type1/id12 and the provider class are not yet established.
