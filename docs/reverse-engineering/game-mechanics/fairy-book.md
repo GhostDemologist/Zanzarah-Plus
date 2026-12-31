@@ -658,3 +658,15 @@ This confirms that the corrected rootScreen/Book pointer chain and the active-ma
 - UI-side conditional path at `0x474E97` compares a candidate manager against rootScreen+0x294; it can replace it through `0x421775`, or clear the current binding through `0x421792` when the candidate matches.
 - These paths confirm that rootScreen+0x294 is a manager object with selected index +0xF4 and active-slot pointer array at +0xE0 (the +0xC0 subobject's internal array at +0x20). `0x4689B7` consumes exactly this layout through host+0xB08.
 
+
+#### FBS module reader primitives (`0x499391` / `0x499632`)
+
+The database-connect path reaches a reusable binary stream reader and a small parser object. This is useful for reconstructing the singleton map's source, but it does not yet identify the actual file selected at runtime.
+
+- Parser constructor `0x499391` installs vtable `0x005A7750`, stores a BYTE mode/type at +0x04, clears +0x08/+0x0C/+0x10, and returns a parser object.
+- Parser method `0x499632` reads header values through `0x41906D` (DWORD reader), then loops over a count and builds 0x10-byte descriptor records. Each record contains several DWORD fields and may allocate/read a variable-length payload. Exact meanings of these fields are not yet established.
+- Stream method `0x419027` performs a byte-counted read using the file/stream state at +0x20/+0x24; it uses the Windows `ReadFile` import when no buffered reader is present and `0x419AB8` for the buffered path.
+- `0x41906D` wraps a 4-byte read; `0x41907B` wraps a 1-byte read; `0x4190B1` reads a DWORD length followed by that many bytes and null-terminates the temporary buffer.
+- The database-connect workflow `0x48A05A` constructs parser object `0x499391` and invokes `0x499632` on the selected stream. Later map/tree helpers consume the parsed descriptors.
+
+**Limit:** this reconstructs reader primitives and the shape of one parser descriptor, not the full FBS record schema. Field meanings, file selection, table identity and the path from parsed descriptors to the Book's property-3/CardId records remain open.
