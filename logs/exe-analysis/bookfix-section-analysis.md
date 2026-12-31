@@ -1880,3 +1880,22 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 Это подтверждает стандартный путь уничтожения BookFix child object со стороны родителя. Однако в теле `0x00470323/0x0047033F` нет прямого вызова `0x0047087B` (vtable slot +0x10), а `0x0047033F` видимо сбрасывает vtable/embedded base member и вызывает `0x00443163`. Последняя передаёт управление в embedded-list cleanup `0x004785AF`, который обходит дочерние элементы embedded member и вызывает их vtable slot +0x08. Не установлено, регистрируется ли page wrapper `[this+0x180]` в этом embedded list; по текущему коду wrapper хранится в отдельном поле и создаётся/освобождается .zbook path.
 
 Следовательно, есть важный незакрытый вопрос: как стандартное закрытие parent объекта обеспечивает вызов resource cleanup для `[this+0x180]` и для global arrow slots. В статическом коде прямого вызова `0x0047087B` не найдено; indirect vtable dispatch остаётся возможным. Не делать вывод об утечке до проверки всех indirect callers или runtime trace.
+
+
+## Закрытие ключевого вопроса: косвенный вызов vtable slot +0x10 при teardown (2026-12-31)
+
+Предыдущий вывод «прямой CALL на `0x0047087B` не найден» остаётся формально верным, но найден generic indirect dispatch, который объясняет вызов этого метода.
+
+- `0x004278E9` — teardown helper для текущего child объекта родительского UI/controller object. Он проверяет `[parent+0x38]`; если поле ненулевое, выполняет несколько shutdown/update операций, затем загружает vtable текущего child и вызывает `call [vtable+0x10]` на `0x0042792C`. После этого очищает `[parent+0x38]` и `[parent+0x3C]`.
+- В parent controller processing path `0x004272DB–0x004272EF` в `[parent+0x38]` выбирается один из child pointers из полей `+0x60`, `+0x64`, `+0x68`, `+0x6C`, `+0x70`. Среди них `+0x64` — поле, куда constructor `0x00426835` записывает BookFix child object.
+- Parent destructor/cleanup `0x00426DFF` вызывает `0x004278E9` до обхода child fields и вызовов slot +0x08. Поэтому, если BookFix child является текущим объектом в `[parent+0x38]` на момент teardown, generic helper вызывает его vtable slot +0x10 — то есть `0x0047087B` — до последующего deleting path slot +0x08 (`0x00470323`).
+
+Это снимает прежнюю неопределённость на уровне статического call graph: существует штатный indirect route к `0x0047087B`, и порядок в parent cleanup задаёт slot +0x10 before slot +0x08 для текущего child. Осталось проверить, что BookFix действительно назначается текущим child в соответствующем close scenario; selection code допускает `[parent+0x64]`, но конкретная runtime state transition не наблюдалась.
+
+### Уточнённая модель BookFix teardown
+
+1. Controller teardown вызывает `0x004278E9` для текущего child, если `[parent+0x38] != 0`.
+2. Через generic vtable dispatch вызывается slot +0x10. Для BookFix это `0x0047087B`: release handle и free wrapper `[this+0x180]`; cleanup/free auxiliary object `[this+0x164]`; state reset через `0x0047E7D5([this+0x198])`.
+3. Затем parent cleanup обходит owning field `[parent+0x64]` и вызывает slot +0x08. Для BookFix это `0x00470323`: base/embedded cleanup и освобождение самого child object при deleting flag.
+
+Это статически восстановленный штатный порядок при условии, что BookFix child — текущий child. Global arrow wrappers `0x00682F04/0x00682F08` остаются отдельным вопросом: они не принадлежат `[this+0x180]` и не включены в slot +0x10 cleanup тела `0x0047087B`.
