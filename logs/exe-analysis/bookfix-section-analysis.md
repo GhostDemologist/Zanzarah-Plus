@@ -3302,6 +3302,17 @@ This is a useful candidate mapping for interpreting .aed animation type values, 
 
 0x4380B4 не создаёт entry: он ищет объект по pointer [entry+0x04] и BYTE [entry+0x10], уменьшает reference count [entry+0x0C] и при достижении нуля удаляет объект через 0x438879. Раннее прочтение этого helper как add path было бы ошибочным; add/find path для рассмотренного 0x18-byte wrapper — 0x437FC2.
 
+### Book-local registry path: call-site 0x4665AD
+
+Call-site `0x4665AD`, previously listed among generic registry users, is now separated from the Book-visible parent registry:
+
+- The Book state handler at `0x4652F1` calls `0x4665AD` with `ECX = Book+0x150`.
+- Constructor `0x463474` stores the outer Book pointer in `[Book+0x150]`. Therefore `0x4665AD` computes its registry argument as `[Book+0x150] + 0x7C = Book+0x7C`, not `[Book+0x0C] + 0x7C`.
+- It looks up/releases a previous entry by the subobject UID/state through `0x4381FF`/`0x4380B4`, resolves the current record through `0x489FFF`/`0x428379`, and dispatches by CardType: type 2 → `0x437EC1`, type 1 → `0x437F43`, type 0 → `0x437FC2`.
+- In the Fairy branch it reads property index 3 via `0x492980`, extracts EntityId from WORD `+0x02`, and calls `0x437EC1(Book+0x7C, -1, EntityId)`. It then updates the Book subcomponent through `0x463643`/`0x466704`.
+
+Thus `Book+0x7C` is a separate Book-local typed UI registry. The grid initializer `0x43870E` instead enumerates the parent screen registry `[Book+0x0C]+0x7C`. This call-site must not be used as evidence that the parent root registry is populated with the full Fairy roster.
+
 ### Связь с Book list
 
 Book initializer 0x43870E использует 0x4381D1, который разыменовывает out pointer от 0x492980 и сравнивает raw DWORD CardId с [registeredEntry+0x04]. Это сравнение значений, не pointer equality.
