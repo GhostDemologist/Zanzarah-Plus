@@ -1966,3 +1966,28 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 - Следовательно, state value 7 выбирает BookFix child как current child. При последующем state switch 0x004278E9 вызывает vtable slot +0x10 текущего child; для BookFix это 0x0047087B. Это не просто потенциальная generic dispatch: связь с BookFix owner field +0x64 подтверждена статическим data-flow.
 
 В сочетании с parent destructor 0x00426DFF получается более полная последовательность: переход из state 7 вызывает BookFix slot +0x10 через 0x004278E9; при полном уничтожении parent этот helper также вызывается в начале cleanup, после чего parent вызывает BookFix slot +0x08 для deleting/free child object. Значение state 7 связано с BookFix child по коду и owner field; точное пользовательское имя enum/state остаётся неустановленным, поэтому в документации оно обозначено числом, а не именем «Book».
+
+
+## Page navigation hit-testing and arrow rendering (2026-12-31)
+
+### Input hit-test in 0x00682800
+
+The page-navigation branch computes pointer coordinates relative to the book object's origin:
+- X = [this+0x5C] - trunc([this+0x184]);
+- Y = [this+0x60] - trunc([this+0x188]).
+
+It accepts the interaction only for 0 <= X < 405 and 405 <= Y < 450. Inside that band:
+- X < 45 decrements current page index [0x006823FC] if it is nonzero;
+- X >= 360 increments current page index if the result remains below configured count [0x00682F00];
+- 45 <= X < 360 leaves the page unchanged.
+
+If the pointer is outside the accepted rectangle, control returns to original method 0x0047037D instead of changing the page. The current index is zero-based; the config count is a count, so valid values are 0..count-1.
+
+### Arrow rendering in 0x00682910
+
+- Left arrow is rendered only when current index != 0. It uses global slot 0x00682F04 and descriptor 0x00682D00 (resource dnd001t.bmp). Its X coordinate is [this+0x184], and Y is [this+0x188] + float constant at 0x00682D90.
+- Right arrow is rendered only when current index + 1 < count. It uses global slot 0x00682F08 and descriptor 0x00682D18 (resource dnd002t.bmp). Its X coordinate is [this+0x184] + float constant at 0x00682D8C, and Y is the same [this+0x188] + 0x00682D90.
+- Both wrappers are obtained through lazy helper 0x00682C10 and drawn via 0x0056399F.
+- Constants at 0x00682D8C and 0x00682D90 are float offsets; their values are 256.0 and 404.0 respectively.
+
+This confirms the navigation model is a left/right hit band aligned with the two arrow sprites, with visibility controlled by current page and configured page count. The click geometry and sprite offsets are statically confirmed; exact screen-space interpretation depends on the coordinate transform used by original renderer and is not named beyond the relative coordinates above.
