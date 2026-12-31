@@ -5613,3 +5613,17 @@ The constructor caller at `0x426835` clarifies the object layout that had been p
 - The separate question of runtime invocation is not resolved. The host's method remains reachable only through its vtable slot +0x148 in the current static call graph; the one observed indirect dispatch site `0x48F84B` has four direct callers whose temporary objects carry the base vtable `0x005A75E4), not the host subobject vtable `0x005A6CF0).
 
 **Impact:** this is a confirmed *potential* bulk producer for the exact Book-visible registry, not yet a confirmed runtime-executed roster producer. Continue by tracing host event/lifecycle dispatch and any indirect caller paths before treating it as active.
+
+
+## Server/client controller wrapper chain refinement (2026-12-31)
+
+The two constructor callsites now establish the exact roles of both arguments passed into the shared controller base constructor:
+
+- Server game constructor `0x4BB990) allocates its controller at manager+0x54 and calls `0x4C75D0) at `0x4BBB1C). The first argument is `[serverManager+0x04]`; the second is `&serverManager+0x08) (the constructor has `LEA EBP,[ESI+0x08]` at `0x4BBA3C), then pushes EBP at `0x4BBB18)).
+- Client game constructor `0x4BDAD0) allocates its controller at manager+0x54 and calls `0x4CC4B0) at `0x4BDC0D). It passes `[clientManager+0x04]) and `&clientManager+0x08) (the second argument is formed by `LEA EDX,[ESI+0x08]` at `0x4BDC06)).
+- Shared base constructor `0x4CEBC0) stores the first argument at controller+0x74 and the second at controller+0x78. Therefore controller+0x74 is a wrapper object pointer; controller+0x78 is a pointer to the manager's +0x08 field, not the value of that field.
+- The manager+0x04 wrapper is constructed separately for server and client. Server uses `0x4C80F0), which calls `0x4BD4B0) and installs vtable `0x005A7BD8). Client uses `0x4CCC10), which also calls `0x4BD4B0) and installs vtable `0x005A7D0C). Common wrapper base `0x4BD4B0) calls `0x4C99F0), which stores two pointer fields at wrapper+0x08 and wrapper+0x0C.
+- Synchronizer `0x4CED10) dereferences **wrapper+0x08** through `[controller+0x74]+0x08), then uses the resulting target's +0x7C typed registry. It does not read controller+0x78 in the observed path.
+- This narrows the unresolved identity to the wrapper+0x08 pointer, not to the controller's +0x78 argument. The exact source/runtime value of wrapper+0x08 and whether it is the large UI root, the compact `0x58ED7E) model, or another root-like object remain unresolved. Do not infer identity from matching +0x7C layouts.
+
+**Next checks:** trace the arguments that reach the server/client wrapper constructors `0x4C80F0)/`0x4CCC10), then follow writes to wrapper+0x08 and compare the resulting object family with the root-screen and `0x58ED7E) constructors. Also determine whether the controller+0x78 manager-field pointer is used by other methods (it is not used by `0x4CED10)).
