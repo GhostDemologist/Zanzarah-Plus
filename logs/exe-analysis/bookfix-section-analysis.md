@@ -5126,3 +5126,16 @@ Follow-up trace of the existing random-selection path `0x423621`, now tied to it
 
 **Open:** identify the semantic meaning of the two caller-supplied arguments, and establish whether the root pointer from `[EBX+0x3D0]` is the same runtime root instance referenced by Book `[Book+0x0C]`. The static caller chain is `0x4B138C → 0x422048 → 0x423621 → 0x437EC1`.
 
+
+## Singleton map value wrapper: bounded parse of 0x499391 / 0x499632 (2026-12-31)
+
+Additional static trace narrows the shape of the values inserted by `0x48A05A`; it does not yet identify their application-level schema.
+
+- `0x499391` initializes a `0x18`-byte wrapper with vtable pointer `0x005A7750`, copies a one-byte constructor argument to `[object+0x04]`, zeros `[object+0x08]`, `[object+0x0C]` and `[object+0x10]`.
+- The only direct call to `0x499632` is from `0x48A05A` at `0x48AAEB`; the receiver is the wrapper just created by `0x499391`, and the argument is a reader/parser object at a stack-local address.
+- `0x499632` uses `0x41906D`/`0x419027` to read binary values from that reader. It stores the first DWORD at `[wrapper+0x14]`, reads a DWORD count, then loops over that count. Each loop reads four DWORD fields, allocates a `0x10`-byte element, optionally allocates/copies a payload buffer when the parsed size field is nonzero, and appends the element pointer to the wrapper's dynamic array through `0x55A5DD`.
+- The wrapper destructor `0x4993AE` iterates the dynamic array, releases per-element payloads through `0x499B0F`, frees the array storage through `0x489CF0`, and releases the wrapper allocation when requested.
+- `0x499391` has another direct constructor caller at `0x492171`, which immediately replaces the vtable with `0x005A7730`; this is a distinct derived-object use and must not be conflated with the map-value wrapper constructed by `0x48A05A`.
+
+**Limit:** the field meanings, key/value relationship, exact source file/table, and whether every map value has the same wrapper layout remain unproven. The parser evidence establishes a binary-record wrapper with a counted array and optional payload buffers, not a FairyRow schema. Do not equate `[wrapper+0x14]` with FairyRow until the downstream accessors and runtime object type are tied together.
+
