@@ -211,4 +211,4 @@
 - [Функциональное описание изменений modifyWizform](../../modifications/items/modify-wizform-effects.md)
 - [Сравнение оригинального EXE и itemfx candidate](original-vs-itemfx-candidate.md)
 - [Идентификация EXE-образцов](executable-samples.md)
-- [Каталог модификаций v0.2](../../modifications/catalog-v0.2.md)
+- [Функциональная спецификация modifyWizform](../../modifications/items/modify-wizform-effects.md)
