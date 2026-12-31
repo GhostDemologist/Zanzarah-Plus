@@ -152,6 +152,15 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 
 Read/rebuild side is consistent with the previously traced `0x438360 → 0x437E7C → 0x4815A5` path; the Fairy-specific update virtual slot `+0x1C` resolves through `0x439B98`. Thus the descriptor stores typed registry records with a packed CardId and type-specific state. It does not by itself establish that every owned Fairy is present in the registry.
 
+
+#### Дополнительные runtime-пути синхронизации registry
+
+Помимо полного read/rebuild через `0x438360`, найдены incremental paths, которые работают с `root+0x7C`:
+
+- `0x43848D` вызывается из `0x421DF2` внутри root-screen method `0x421D47`. Последний проверяет root flag `[root+0x500]`, перечисляет collection `root+0x33C` и отбирает элементы, у которых `[item+0x20] == 0x2A`; затем передаёт временную collection в `0x43848D` вместе с `root+0x7C`. Сам `0x43848D` работает с этой collection и перебирает Fairy entries (`CardType == 2`) в root registry. Точное значение исходных элементов и полный эффект reconciliation пока не установлены.
+- `0x43851C` вызывается из `0x450244`, `0x4724C8` и `0x4731DF`. Каждый caller передаёт `root+0x7C` и четыре внешние collection/range. Внутри `0x43851C` есть отдельные ветви по CardType и операции над collection, включая insert/remove helpers `0x40D741` и `0x4221D5`. Это подтверждает дополнительные type-aware registry synchronization paths, но семантика четырёх входных коллекций и triggers этих вызовов остаётся открытой.
+
+Эти incremental paths важны для FBM-001: они могут объяснять наполнение и изменение registry между descriptor load/write. Пока нельзя приписывать им роль полного owned-roster producer без трассировки входных collections и caller-side events.
 Direct callers of writer `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE`, `0x46E4B6`, `0x46E4F2`, `0x46E503`, `0x46EDF9`, `0x46EE27`, `0x4704AE`, `0x474740`, `0x4A36EE`, `0x4AE764`, `0x4B1A53`, `0x4B1AD2` and `0x4B1BCD`. These show that descriptor writing is called from multiple root-screen/state paths; the exact semantic trigger of each caller is not yet fully mapped.
 
 **Граница вывода:** producer and registry serialization are confirmed by static analysis. The descriptor's full gameplay meaning, whether registry membership equals owned-inventory membership, and runtime writers of the five global pointer groups remain open.
