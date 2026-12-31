@@ -5825,3 +5825,13 @@ The previous “client parent+0x160 is a separate unresolved target” statement
 - The earlier client-target uncertainty is withdrawn. The remaining uncertainty is whether/when the client controller target is changed after initialization, not its initial identity.
 
 **Impact:** `0x4CED10` is now proven on both initial controller paths to update the same saved InventoryCard collection that DAT serializes. It does not update the separate Book-visible contextWrapper+0x7C registry. The synchronization bridge between those two containers remains open.
+
+## Correction: client slot+0x1C is not a +0x74 rebind (2026-12-31)
+
+A contradiction audit of the controller vtables and method bodies corrected the previous rebind classification.
+
+- Server vtable `0x005A7BA8` slot +0x1C is `0x4C7F00`; its body writes `[controller+0x74]` at `0x4C7F53` and `0x4C7F70` from an argument-provided pointer under state guards.
+- Client vtable `0x005A7CF8` slot +0x1C is `0x4CCCE0`; its analyzed body reads controller+0x08 and performs a different state/active-slot path. It contains no direct write to controller+0x74.
+- Direct `.text` scan of DWORD stores to object+0x74 found the base constructor write `0x4CEBE5` and server writes `0x4C7F53`/`0x4C7F70`; no client-controller write was identified. Indirect helper/external-module paths are not excluded, but none is proven.
+
+**Correction:** the old journal statements that client `0x4CCCE0` can rebind controller+0x74 are withdrawn. Both controllers initially target rootScreen parent+0x7320; only server +0x74 rebind is currently demonstrated.
