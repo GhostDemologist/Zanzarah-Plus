@@ -5463,3 +5463,17 @@ The earlier correction that ruled out Book slot 0 was based on conflating the ge
 
 **Current conclusion:** the runtime caller of Book slot 0 `0x470460` is confirmed: `0x427B1B` F1 action → `0x42701F`/`0x4272E0` current-child selection → `0x42824A` → `0x4431D7` → Book vtable slot 0. The draw method is `0x428274` → `0x4431FA` → Book slot `+0x04` (`0x470506`). The producer of pointer coordinates `[Book+0x5C]`/`[Book+0x60]` remains unresolved.
 
+
+## Book pointer-coordinate producer: narrowed but unresolved (2026-12-31)
+
+With the Book current-child dispatch chain established, traced the immediate pre-update and nearby input-context paths to identify who writes `[Book+0x5C]`/`[Book+0x60]`.
+
+- `0x4431D7` calls `0x443171` before the Book vtable slot-0 method. `0x443171` reads `[Book+0x5C]` and `[Book+0x60]`, passes them to `0x47869B` on `[Book+0x1C]`, and updates the component-manager hover/child state. It does not write either coordinate field.
+- `0x47869B` iterates the component list and forwards the supplied coordinates to child hit-test method `0x478C39`; it does not write the Book coordinate fields.
+- Base constructor `0x4430FF` initializes the shared UI context and component manager, but contains no explicit store to `+0x5C` or `+0x60`. The derived constructor `0x46FC48` also has no explicit store to these fields in its traced body.
+- The Book's `+0x08` context points to root+`0x2780`. That object is constructed by `0x4064E0` (vtable `0x005A54CC`); its helper `0x406BD6` creates a 29-entry array of three-DWORD records. This is a separate input/configuration context and is not established as the mouse-coordinate producer.
+- Root input handler `0x42A354` uses `0x42FE26`/`0x42FE61` and the root+`0x2A0` transform helper. No direct write to the Book object's `+0x5C`/`+0x60` fields was identified in this traced path.
+- A global search found many unrelated writes to object offsets `+0x5C`/`+0x60`; those cannot be attributed to Book without an object-identity/data-flow chain. In particular, UI layout setter `0x435569` is called from `0x433653` on `[object+0x160]`, which is not proven to be the Book main object.
+
+**Conclusion:** the fields are consumed as integer pointer coordinates by both generic pre-update hit-testing (`0x443171`/`0x47869B`) and Book grid hit-testing (`0x47037D`), but the writer remains outside the traced Book class and parent update path. No candidate from the broad offset scan is promoted to a Book writer without proof of object identity.
+
