@@ -2024,7 +2024,7 @@ This confirms the navigation model is a left/right hit band aligned with the two
 Продолжен анализ auxiliary object, который Book method 0x0047072A создаёт размером 0xB90 и сохраняет в [book+0x164]:
 
 - Constructor 0x00487A22 получает owner/context pointer и инициализирует внутренние структуры/строки; в ходе setup использует 0x00565824, 0x005641F7, 0x00560856 и поля, производные от owner+0x7D4/+0x1280/+0x1340. Назначение всех внутренних records пока не установлено.
-- Position/update helper 0x004886F6 записывает два переданных DWORD в [aux+0x138] и [aux+0x13C], затем передаёт их в 0x005642ED для вложенного subobject aux+0x3C. Это подтверждает, что Book update передаёт рассчитанные координаты в auxiliary object, а не только хранит их в Book fields.
+- Position/update helper 0x004886F6 записывает два переданных DWORD в [aux+0x138] и [aux+0x13C], затем передаёт их в 0x005642ED для вложенного subobject aux+0x3C. Вызов происходит из Book activation method 0x0047065D; это подтверждает передачу рассчитанных координат в auxiliary object при активации.
 - Destructor 0x00487B3A вызывает 0x00487BD3, затем очищает вложенные members at +0x148, +0x11C, +0x10C, +0xFC, +0xEC, затем вызывает 0x005658A8.
 - 0x00487BD3 проверяет [aux+0x144] и [aux+0x140]; для каждого ненулевого pointer вызывает virtual slot +0x00 с deleting argument 1, после чего очищает соответствующее поле.
 - 0x005658A8 выполняет resource/manager teardown для [aux+0x10]: использует 0x004E9DB0, 0x004E9DA0, 0x004EA380, 0x004E9D80, 0x004E7510, 0x00516210, 0x004EBB00 и 0x004EA040; затем обнуляет [aux+0x10]/[aux+0x0C] и очищает вложенный member aux+0x14 через 0x00412978.
@@ -2197,7 +2197,7 @@ This generic-call evidence reduces confidence that the indexed-entry records are
 - `0x00489FFF` проверяет глобальный pointer. Если он пуст, выделяет `0x2C` байт через `0x00533FDC`, вызывает constructor `0x00489F22` и сохраняет результат в `0x005FA218`. Constructor записывает vtable `0x005A75E0`, инициализирует несколько embedded members/состояний; точная семантика полей пока не установлена.
 - `0x0048CF06` получает этот singleton через `0x00489FFF` и строит локальный iterator state вокруг его внутреннего поля `+4). Вызов `0x00489FFF` повторяется внутри initializer, но allocation выполняется только при первом обращении.
 - `0x0048A042` — teardown singleton: если глобальный pointer ненулевой, вызывает virtual slot +0 объекта с deleting flag 1, затем обнуляет `0x005FA218`.
-- Единственный прямой caller `0x0048A042` в образе — `0x00401186`, общий shutdown path. Значит, singleton имеет process/global lifetime и не создаётся/уничтожается на каждый Book update.
+- Единственный прямой caller `0x0048A042` в образе — `0x00401186`, общий shutdown path. Значит, singleton имеет process/global lifetime и не создаётся/уничтожается на каждый Book activation/vector-population.
 - Глобальный sentinel `0x005F8388` используется iterator/list helpers `0x0042388B`, `0x004239xx` и рядом других функций. `0x00423Axx` содержит операции обслуживания и освобождения узлов intrusive linked structure, а также сброс/инициализацию sentinel links. Это подтверждает, что Book iterator опирается на общую глобальную list infrastructure, а не на локальную коллекцию, принадлежащую Book object. Точная связь singleton `0x005FA218` с каждым конкретным узлом этой структуры ещё требует трассировки data flow.
 
 ### Новые границы уверенности
@@ -2458,7 +2458,7 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 Это не отменяет подтверждённый lookup algorithm, но понижает уверенность в прежней идентификации конкретного base object. Для разрешения вопроса нужны: восстановление владельца `[BookThis+0x0C]`, call sites/constructor для самого Book object `0x0047093C`, и анализ того, что именно находится по `ownerBase+0x7C` в каждом вызывающем сценарии. До этого использовать нейтральное имя `lookupBase` для ECX `0x004381D1`.
 
 
-### Разрешение identity lookupBase в Book update: это embedded source object по parent+0x7C (2026-12-31)
+### Разрешение identity lookupBase в Book activation path: owner-relative root base +0x7C (2026-12-31)
 
 Повторно прослежены конструкторы `0x0041E9A2`, `0x00426835`, `0x004615B0`, `0x0046FC48` и update `0x0047078B`. Это разрешает предыдущую неопределённость относительно выражения `[BookThis+0x0C] + 0x7C`.
 
@@ -2467,11 +2467,11 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 - В `0x00426835` второй аргумент сохраняется в `EDI` как `[ebp+0x0C]`; это исходный `ESI` вызывающей функции, то есть внешний owner object. Первый аргумент — исходный `EDI` caller.
 - Конструктор Book `0x0046FC48` вызывается для блока `0x19C` и получает этот owner pointer как свой первый stack argument. Его base initializer `0x004430FF` записывает исходный argument pointer в `BookThis+0x0C`.
 - В `0x0047078B` выполняется `mov ecx,[BookThis+0x0C]`, затем `add ecx,0x7C`, и полученный **адрес** передаётся в `0x0043870E`. Дополнительного чтения DWORD из `[owner+0x7C]` в этом месте нет.
-- В том же `0x00426835` source object выделяется размером `0x160` и инициализируется `0x004615B0` с `ECX = allocation` и owner argument, после чего указатель сохраняется в `[parent+0x7C]`. Следовательно, выражение в Book update указывает на поле/слот `parent+0x7C`, где лежит source-object pointer, а не загружает его.
+- В том же `0x00426835` source object выделяется размером `0x160` и инициализируется `0x004615B0` с `ECX = allocation` и owner argument, после чего указатель сохраняется в `[parent+0x7C]`. Следовательно, выражение в Book activation/vector-population указывает на поле/слот `parent+0x7C`, где лежит source-object pointer, а не загружает его.
 
 **Уточнение относительно root traversal:** `0x0043870E` передаёт этот адрес как `ECX` в `0x004381D1`. Последний действительно использует root-level поля по offsets `+0x08/+0x10/+0x14/+0x18/+0x1C` относительно переданного адреса. При этом source-object constructor `0x004615B0` вызывает base initializer `0x004430FF`, который инициализирует embedded root/base state в самом source allocation; это согласуется с тем, что root traversal начинается с адреса allocation, а не с загруженного pointer из поля owner.
 
-**Важная граница:** подтверждено, что Book update передаёт адрес owner slot `parent+0x7C`, в котором constructor сохраняет source-object pointer. Но это не доказывает, что root traversal видит тот же объектный layout, что и nested collection по `sourceObject+0x20`. Root fields и nested subobject остаются разными уровнями структуры. Для полной уверенности в точном this-adjustment следует дополнительно сверить constructor argument order `0x004615B0` и машинный код `0x004430FF` с allocation/store site; текущая цепочка согласуется по всем наблюдаемым значениям.
+**Важная граница:** подтверждено, что Book activation/vector-population передаёт адрес owner slot `parent+0x7C`, в котором constructor сохраняет source-object pointer. Но это не доказывает, что root traversal видит тот же объектный layout, что и nested collection по `sourceObject+0x20`. Root fields и nested subobject остаются разными уровнями структуры. Для полной уверенности в точном this-adjustment следует дополнительно сверить constructor argument order `0x004615B0` и машинный код `0x004430FF` с allocation/store site; текущая цепочка согласуется по всем наблюдаемым значениям.
 
 **Дополнительно исключён ложный кандидат:** `0x0047093C` — не конструктор Book и не source object constructor. В `0x00426835` он вызывается для отдельного allocation размером `0x49C`, сохраняемого в `[parent+0x60]`; тот же constructor call повторяется в другом parent setup path. Book instance размером `0x19C` создаётся отдельно через `0x0046FC48` и сохраняется в `[parent+0x64]`. Это предотвращает смешение соседних child objects.
 
@@ -2484,7 +2484,7 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 
 ### Коррекция identity lookupBase: Book root lookup и source object 0x004615B0 — разные owner-relative объекты (2026-12-31)
 
-Дополнительная сверка caller `0x0041E9A2` выявила ошибку в предыдущей секции «Разрешение identity lookupBase». Её вывод, что Book update передаёт адрес того же source-object slot, куда `0x00426835` сохраняет allocation `0x004615B0`, был слишком сильным и теперь отменяется.
+Дополнительная сверка caller `0x0041E9A2` выявила ошибку в предыдущей секции «Разрешение identity lookupBase». Её вывод, что Book activation/vector-population передаёт адрес того же source-object slot, куда `0x00426835` сохраняет allocation `0x004615B0`, был слишком сильным и теперь отменяется.
 
 **Подтверждённое распределение `this` и owner pointers:**
 - В `0x0041E9A2`: `ESI` — внешний объект, а `EDI = [EBP+8]` — отдельный аргумент/owner context. Вызов `0x00426835` получает `ECX = ESI+0x188`, stack args `EDI`, `ESI` и `[EDI]+0x2780`.
@@ -2494,7 +2494,7 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 - Отдельно `0x00426835` создаёт source allocation `0x160` для своего `this = outerObject+0x188` и сохраняет его в `[childThis+0x7C]`; этот allocation инициализируется `0x004615B0`. Таким образом, Book root lookup и объект `0x004615B0` имеют разные owner-relative bases: `outer+0x7C` против `(outer+0x188)+0x7C`.
 
 **Последствия для интерпретации root fields:**
-- `0x004381D1` использует `+0x08/+0x10/+0x14/+0x18/+0x1C` относительно `outerObject+0x7C`, потому что именно этот адрес приходит в `ECX` из Book update.
+- `0x004381D1` использует `+0x08/+0x10/+0x14/+0x18/+0x1C` относительно `outerObject+0x7C`, потому что именно этот адрес приходит в `ECX` из Book activation/vector-population.
 - Эти поля нельзя приписывать source allocation `0x160` из `0x004615B0` только потому, что его constructor также инициализирует base structures и содержит похожие offsets.
 - Более того, `0x004430FF` в source constructor записывает `[this+0x08] = *([arg+0x08]) + 0x2780`, `[this+0x0C] = arg`, `[this+0x10] = 0`, `[this+0x18] = 0`. Эти значения описывают base initializer source allocation, но не объясняют автоматически root container, начинающийся по `outer+0x7C`.
 
@@ -2609,7 +2609,7 @@ Helper увеличивает `[collection+0x18]`, сравнивает инде
 
 В исследуемом EXE обнаружены следующие прямые вызовы `0x00437FC2`:
 
-- `0x0041F5FD` и `0x0041F615`: циклы из 500/1000 итераций с ECX=`EBX+0x7C`, аргументами `(6,-1)` и `(4,-1)` соответственно. Это тот же owner-relative root collection, который ранее прослеживался в Book update path.
+- `0x0041F5FD` и `0x0041F615`: циклы из 500/1000 итераций с ECX=`EBX+0x7C`, аргументами `(6,-1)` и `(4,-1)` соответственно. Это тот же owner-relative root collection, который ранее прослеживался в Book vector-population path.
 - `0x0042116A`: вызов с ECX=`ESI+0x7C`, но key/value аргументы вычисляются из текущей записи и результата helper-ов; контекст не следует автоматически считать тем же owner instance без полного анализа функции.
 - `0x00437EB8`, `0x004A3CAD`, `0x00466663`: дополнительные call sites, ещё не классифицированные по объектному контексту.
 
@@ -2627,7 +2627,7 @@ Helper увеличивает `[collection+0x18]`, сравнивает инде
 
 **Экспериментально подтверждено:** новых runtime-экспериментов в этом проходе не проводилось.
 
-**Гипотезы:** root collection содержит индексируемые объекты/ресурсные записи, доступные Book update path. Это согласуется с ранее найденной связью, но семантика key components и назначение типов записей не доказаны.
+**Гипотезы:** root collection содержит индексируемые объекты/ресурсные записи, доступные Book vector-population path. Это согласуется с ранее найденной связью, но семантика key components и назначение типов записей не доказаны.
 
 **Открытые вопросы:**
 1. Где и как инициализируются owner root collection fields +0..+0x28, включая capacity и оба массива?
@@ -2637,7 +2637,7 @@ Helper увеличивает `[collection+0x18]`, сравнивает инде
 5. При каких условиях срабатывает state switch в `0x0041F5EF/0x0041F607`, и выполняются ли циклы 500/1000 при открытии Book?
 6. Что означают ключи 4/6 и диапазон 0x1C–0x2B в вызывающем игровом контексте?
 
-**Следующий приоритет:** найти constructor/initializer root collection именно по owner-relative адресу `outer+0x7C`, восстановить capacity/array allocation и destructor path; затем разобрать `0x0042116A` и сравнить с Book update path. DLL migration requirements не формировать до установления этих контрактов и порядка lifecycle.
+**Следующий приоритет:** найти constructor/initializer root collection именно по owner-relative адресу `outer+0x7C`, восстановить capacity/array allocation и destructor path; затем разобрать `0x0042116A` и сравнить с Book vector-population path. DLL migration requirements не формировать до установления этих контрактов и порядка lifecycle.
 
 
 ## Установлен constructor/destructor root collection owner+0x7C (2026-12-31, продолжение)
@@ -2736,7 +2736,7 @@ Helper увеличивает `[collection+0x18]`, сравнивает инде
 
 Это связывает generic collection ownership mechanism с конкретным payload type, создаваемым `0x00481375`. При этом назначение вложенного объекта/указателя `[entry+0x14]` и его дальнейший lifecycle остаются открытыми: тело `0x004813D7` явно освобождает сам entry, но не показывает отдельного освобождения объекта по +0x14.
 
-В vtable `0x005A7444` также присутствуют дополнительные методы (в частности `0x00481521`, `0x0048144C`, `0x00481463` и др.); их контракты ещё не связаны с Book update path. Не считать весь vtable исследованным на основании одного destructor slot.
+В vtable `0x005A7444` также присутствуют дополнительные методы (в частности `0x00481521`, `0x0048144C`, `0x00481463` и др.); их контракты ещё не связаны с Book vector-population path. Не считать весь vtable исследованным на основании одного destructor slot.
 
 **Статус:** статически подтверждено соответствие collection payload cleanup → entry virtual destructor → освобождение entry block. Runtime не проверялся.
 
@@ -2847,7 +2847,7 @@ Paired cleanup 0x00422774 выполняет cleanup subobject +0xC0 и collecti
 
 ### 4. Обновлённая оценка связей с BookFix
 
-**Book-specific доказательство:** owner component instance из конструктора 0x0041E99D и его collection at +0x7C; Book object хранит owner pointer и получает доступ к owner+0x7C через ранее исследованный Book update path.
+**Book-specific доказательство:** owner component instance из конструктора 0x0041E99D и его collection at +0x7C; Book object хранит owner pointer и получает доступ к owner+0x7C через ранее исследованный Book vector-population path.
 
 **Generic reusable machinery:** constructor 0x004226D6 / cleanup 0x00422774; collection implementation 0x00437E32, 0x00437FC2, 0x00438199, 0x0043C03A и cleanup chain; payload wrapper 0x00481375 / vtable 0x005A7444.
 
@@ -3005,7 +3005,7 @@ Base initializer 0x0044B71B:
 4. Кто создаёт/уничтожает 0x324-byte objects и какие callbacks они предоставляют selection component?
 5. Есть ли прямой Book path, который читает эти же пять записей или subobject +0xC0?
 
-**Следующий приоритет:** проверить полный caller context 0x004B138C и vtable/constructor/destructor 0x324-byte payload; затем проследить, читает ли Book update path элементы, созданные 0x00422048. Не связывать random candidate pipeline с BookFix без прямого data-flow доказательства.
+**Следующий приоритет:** проверить полный caller context 0x004B138C и vtable/constructor/destructor 0x324-byte payload; затем проследить, читает ли Book vector-population path элементы, созданные 0x00422048. Не связывать random candidate pipeline с BookFix без прямого data-flow доказательства.
 
 
 ## Уточнение Book-owner vtable и циклов 0x0041F5EF/0x0041F607 (2026-12-31)
@@ -3050,7 +3050,7 @@ Base initializer 0x0044B71B:
 
 **Подтверждено:** цикл 500/1000 работает на root collection именно Book owner class instance (тот же класс, чей constructor и vtable были установлены в 0x0041E99D); триггером является распознавание определённой входной последовательности, а не само по себе создание Book child. Owner collection может наполняться/изменяться по событиям ввода во время жизни owner object.
 
-**Не подтверждено:** что эти входные последовательности относятся к перелистыванию/отображению книги; что вставленные 500/1000 записей являются fairy/page records; что Book update использует именно эти новые entries после такого события. Не следует трактовать 4 и 6 как page IDs или fairy IDs.
+**Не подтверждено:** что эти входные последовательности относятся к перелистыванию/отображению книги; что вставленные 500/1000 записей являются fairy/page records; что Book activation/vector-population использует именно эти новые entries после такого события. Не следует трактовать 4 и 6 как page IDs или fairy IDs.
 
 ### 5. Открытые проверки
 
@@ -4007,7 +4007,7 @@ Corrected a potentially misleading label in the CardId renderer notes. The Book 
 - [Book+0x08] = *([outerOwner+0x08]) + 0x2780 (derived context/subobject pointer; exact semantic type not established).
 - [Book+0x0C] = outerOwner pointer itself.
 
-This is consistent with the separate Book update path: 0x0047078B follows Book+0x0C to the outer owner and reads its root collection at outerOwner+0x7C. Therefore Book has at least two distinct external context references: render/resource context at +0x04 and outer UI owner at +0x0C. Do not call Book+0x04 the owner pointer or describe the icon collections as members of the outer owner object.
+This is consistent with the separate Book vector-population path: 0x0047078B follows Book+0x0C to the outer owner and reads its root collection at outerOwner+0x7C. Therefore Book has at least two distinct external context references: render/resource context at +0x04 and outer UI owner at +0x0C. Do not call Book+0x04 the owner pointer or describe the icon collections as members of the outer owner object.
 
 **Evidence:** 0x004430FF instructions 0x0044310A–0x00443129; Book render 0x00462E3C–0x00462E4A; selector 0x0044794D–0x00447976; Book activation method 0x0047065D (vector-build call site 0x0047078B).
 
@@ -4031,9 +4031,9 @@ Teardown paths observed:
 **Open:** exact type of wrapper+0x08 and Book+0x08; initialization/population/ownership of icon vectors; whether icon vectors are aliases into a global resource manager; complete destruction order across all parent shutdown paths.
 
 
-### Book+0x08 context query used by Book update
+### Book+0x08 context query used by Book vtable slot +0 handler
 
-Book vtable update method 0x00470460 calls 0x004070F1 with ECX = [Book+0x08]. The helper reads [Book+0x08+0x04] and invokes 0x00417A6A with a local query descriptor containing type byte 1 and property/id 12. 0x00417A6A chooses one of two handler pointers at query-provider+0x10/+0x14 based on the descriptor tag and calls the selected handler's virtual +0x0C; 0x004070F1 returns whether the resulting byte is nonzero. This is a separate context dependency from renderContext [Book+0x04] and outerOwner [Book+0x0C]. The semantic meaning of query type1/id12 and the provider class are not yet established.
+Book vtable slot +0 handler 0x00470460 calls 0x004070F1 with ECX = [Book+0x08]. The helper reads [Book+0x08+0x04] and invokes 0x00417A6A with a local query descriptor containing type byte 1 and property/id 12. 0x00417A6A chooses one of two handler pointers at query-provider+0x10/+0x14 based on the descriptor tag and calls the selected handler's virtual +0x0C; 0x004070F1 returns whether the resulting byte is nonzero. This is a separate context dependency from renderContext [Book+0x04] and outerOwner [Book+0x0C]. The semantic meaning of query type1/id12 and the provider class are not yet established.
 
 
 ### Erratum: 0x0048CF06 low-nibble tag is a generic record-registry category, not proven CardType (2026-12-31)
@@ -4109,6 +4109,27 @@ A re-read of the complete Book vtable and method boundaries corrects the earlier
 - The Book object remains owned by [source+0x64] after deactivation. A later state-6 activation reuses it and 0x0043870E clears/rebuilds the vector, so repeated opens do not inherently append duplicates to the previous session.
 - Final parent/source destruction releases the Book pointer through virtual +0x08 = 0x00470323; its cleanup path frees vector storage and Book-owned collection +0x1C.
 
-**Correction status:** all earlier shorthand references that described 0x0047078B as a standalone Book update method are superseded by this section. The address remains useful only as the call-site address inside 0x0047065D.
+**Correction status:** all earlier shorthand references that described 0x0047078B as a standalone Book activation/vector-population method are superseded by this section. The address remains useful only as the call-site address inside 0x0047065D.
 
 **Still open:** exact source typed-record iterator identity and type filter in 0x0043870E; semantic meaning of property index 3; whether null lookup results occur; exact initialization and later use of the three Book UI records; runtime verification of re-open ordering.
+
+
+### Additional lifecycle boundary: slot +0 invocation cadence is still unknown (2026-12-31)
+
+The Book vtable mapping is:
+- slot +0 = 0x00470460;
+- slot +4 = 0x00470506;
+- slot +8 = 0x00470323;
+- slot +0x0C = 0x0047065D;
+- slot +0x10 = 0x0047087B.
+
+The call graph now proves slot +0x0C is invoked by state-6 activation and slot +0x10 by child deactivation. The body of slot +0 (0x00470460) performs a separate context query via Book+0x08 and modifies Book state fields based on Book+0x14, but its exact caller and invocation cadence have not yet been established. It is therefore premature to label it a per-frame update method. Likewise slot +4 is a separate Book handler whose generic caller/context still needs mapping.
+
+For the root vector specifically, the verified lifecycle is:
+1. Book object allocated once under source+0x64.
+2. On state6 activation, slot+0x0C method 0x0047065D calls 0x0043870E at 0x0047078B.
+3. 0x0043870E clears existing vector and repopulates it.
+4. On deactivation, slot+0x10 releases graphics wrappers but leaves vector allocation/data.
+5. On final Book destruction, slot+8 frees vector storage and Book-owned collection.
+
+Do not infer that the vector is updated every frame. Its observed rebuild point is state activation.
