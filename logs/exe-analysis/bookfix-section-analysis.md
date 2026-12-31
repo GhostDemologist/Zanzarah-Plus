@@ -2949,3 +2949,59 @@ Base initializer 0x0044B71B:
 **Статус:** статически подтверждена структура пятиэлементного selection/state component и callback contracts. Не подтверждено, что Book использует его содержимое при отображении страниц. Runtime-проверки не проводились.
 
 **Следующий приоритет:** проверить call sites методов 0x0042FCB5/0x0042FC8B/0x0042FC9C и update/reset paths 0x0042F9F3, чтобы выяснить, когда component меняет selection и что за payloads туда помещаются.
+
+
+## Сценарий reset/repopulation reusable component: 0x00422048 (2026-12-31)
+
+### 1. Caller context
+
+Найден единственный прямой caller 0x00422048 в исследуемом EXE: 0x004B138C. Перед вызовом:
+- ECX = объект по [EBX+0x3D0] (component instance);
+- два аргумента берутся из [EBX+0x284] и [EBX+0x288].
+
+Это component instance с layout, ранее созданным 0x004226D6 (vtable 0x005A5E40, collection +0x7C, selection component +0xC0). Но caller context — ветвь state/event dispatch 0x004B12xx; прямой связи этой операции с открытием Book не установлено. Поэтому этот сценарий классифицируется как lifecycle example для reusable component, не как доказанный Book-open path.
+
+### 2. Reset обеих коллекций
+
+0x00422048 сначала:
+- вызывает 0x0042F9F3 для subobject +0xC0, очищая его five-slot collection/selection state;
+- вызывает 0x004382F4 для root collection +0x7C, очищая её payload entries;
+- затем повторно формирует содержимое обоих subobjects.
+
+Это важное уточнение: оба collection subobjects не только очищаются при финальном destructor 0x00422774. Есть отдельный reset/repopulation path в живом объекте. Следовательно, их lifetime не совпадает с lifetime owner component: содержимое может уничтожаться и строиться заново при сохранении самого component instance.
+
+### 3. Пять категорий/слотов
+
+Функция задаёт массив DWORD {1, 3, 7, 9, 11} и выполняет цикл ровно по пяти элементам. Для каждого:
+1. Вызывает 0x00423621 с двумя входными аргументами caller-а и текущим category value.
+2. Для возвращённого объекта запрашивает несколько значений через 0x004233C3 и 0x004234F2; результаты могут быть null.
+3. Ненулевые результаты связывает с возвращённым объектом через 0x00439960, передавая индексы 0–3 и адрес root collection +0x7C.
+4. Выделяет объект размером 0x324 и инициализирует его через 0x0042CF4A.
+5. Добавляет этот объект в five-slot subobject +0xC0 через 0x0042FB9D, используя текущий loop index.
+
+Статически подтверждены пять итераций и значения 1,3,7,9,11. Называть их spell IDs, fairy types, page IDs или UI tabs нельзя: семантика не восстановлена. В частности, это не тот же механизм, что BookFix page count и не доказательство связи с FBS03.
+
+### 4. Что делают helpers в видимой части
+
+- 0x004233C3 строит/использует глобальный candidate list по адресу 0x005C8150, с ограничением до 200 записей; извлекает WORD property из typed records, фильтрует кандидатов через 0x0044B5C0 и затем выбирает один из допустимых результатов через 0x00521610 (random source) и modulo. Вставляет выбранный результат в root collection +0x7C через 0x00437F43.
+- 0x004234F2 выполняет аналогичный алгоритм для отдельного глобального candidate list 0x005C8154 / array 0x005F7D48; его полный фильтр и семантика не завершены.
+- 0x00423621 собирает candidate records из typed-record enumeration; видимая часть ограничивает число кандидатов 500, читает WORD property через 0x00492980, проверяет значение < 0x4A и дополнительное условие на переданный аргумент, затем выбирает кандидат через 0x00521610. Полная функция требует дочитать хвост и проверить все ветви.
+- 0x00439960 связывает объект с property/reference result: сохраняет результат 0x00438168 в [record+0x18+index*4], сохраняет исходный pointer в [record+0x28+index*4], затем вызывает 0x00481565 с аргументом 1.
+
+Эти helper contracts описаны только на уровне наблюдаемого потока данных. Семантика candidate list, typed properties, random selection и 0x324 object не установлена.
+
+### 5. Значение для BookFix lifecycle
+
+**Подтверждено:** reusable component имеет по крайней мере два режима жизни: constructor/destructor и in-place reset/repopulation. При reset отдельно очищаются root collection +0x7C и five-slot subobject +0xC0, после чего они заполняются заново. Поэтому при переносе Book-dependent logic недостаточно воспроизвести только constructor/destructor: нужно определить, может ли Book переживать такой reset и как он узнаёт о смене коллекции/записей.
+
+**Не подтверждено:** что 0x00422048 вызывается в Book state; что его пять category values связаны с Book pages; что Book получает уведомление именно от этого reset path; что все payloads root collection имеют один тип.
+
+### 6. Открытые вопросы
+
+1. Какова полная семантика caller 0x004B138C и условие dispatch, которое приводит к reset?
+2. Кто ещё читает root collection после repopulation и есть ли invalidate/dirty propagation?
+3. Как 0x004233C3, 0x004234F2 и 0x00423621 отбирают typed records и что значат candidate properties?
+4. Кто создаёт/уничтожает 0x324-byte objects и какие callbacks они предоставляют selection component?
+5. Есть ли прямой Book path, который читает эти же пять записей или subobject +0xC0?
+
+**Следующий приоритет:** проверить полный caller context 0x004B138C и vtable/constructor/destructor 0x324-byte payload; затем проследить, читает ли Book update path элементы, созданные 0x00422048. Не связывать random candidate pipeline с BookFix без прямого data-flow доказательства.
