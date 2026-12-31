@@ -127,7 +127,8 @@ jmp  0x492BA9
 
 ## Связанные материалы
 
-- [Каталог модификаций v0.2 — FIX_FAIRY_LEVEL_60](../../modifications/catalog-v0.2.md)
+- [Реестр модификаций](../../modifications/registry.md)
+- [Архивное первоначальное описание FIX_FAIRY_LEVEL_60](../../archive/obsolete/modifications-catalog-v0.2-2026-12-11.md)
 - [Идентификация исследуемых EXE](executable-samples.md)
 - [Анализ resurrection_candidate](resurrection-candidate-analysis.md)
 - [Анализ секции .itemfx](itemfx-section-analysis.md)
