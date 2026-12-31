@@ -12,7 +12,7 @@
 | `zanthp.1366x768_xp60_fix_candidate.exe` | `065ebb92fbb2c98642a273308410ad9fc8db5a17ec9c7d59f16da5cce8c6ac7b` | Кандидат с двухчастным XP60-патчем; обе части и переходы подтверждены статически |
 | `zanthp.1366x768.exe` | `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456` | База прямого сравнения для `clear.exe`; функциональная идентичность не установлена. Не является побайтным дубликатом зарегистрированного Resurrection candidate |
 | `zanthp.1366x768_clear.exe` | `35a2131ed68f968bba3e2d48b987eead0e099780180ed1ff5e2d9ac9c12134f5` | Образец с четырьмя малыми модулями: minimize crash, Spell Damage 3, XP60 и special-element spell |
-| `zanthp.1366x768_book_fix.exe` | `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c` | Кандидат с изменениями Fairy Book; подробный анализ ведётся отдельно |
+| `zanthp.1366x768_book_fix.exe` | `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c` | BookFix/ZBook; сводка в `current-executable-inventory.md` §5.3, хронология — в `logs/exe-analysis/bookfix-section-analysis.md` |
 | `zanthp.1366x768_help_tables.exe` | `4213429ce71cb8ecd66e57b07cae76448b7865d98bfa36a417fd6339afbc0919` | Кандидат с дополнительными таблицами справки; основной механизм статически исследован |
 | `zanthp.1366x768_itemfx_enemyxp_prototype.exe` | `c94dce9b16a87c7149a79f1c0ccda8effbdad77f328319fe5909d3b8e9992e7d` | Прототип с уже известным ItemFix и отдельной гипотетической реализацией расчёта послебоевого EXP |
 | `zanthp.1366x768_itemfx_candidate.exe` | `c7e7581772f2e42964ca3f10c686b8861077ad63f23d1766c0d58d06ea3083a5` | Исторический кандидат с жёсткой подстановкой 1366×768×32 и сопутствующими не классифицированными изменениями; см. инвентаризацию EXE §5.5 |
