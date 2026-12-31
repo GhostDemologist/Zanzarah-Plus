@@ -104,12 +104,32 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 
 ### 4.4. Кто создаёт Fairy UI entries
 
-Подтверждены два механизма пополнения root registry:
+Подтверждены два разных механизма пополнения/восстановления root registry.
 
-- Root screen vtable method 0x421F02 вызывает 0x437EC1(root+0x7C, EntityId, -1), создавая Fairy UI entry и связанный объект в отдельной коллекции root+0xC0.
-- Descriptor rebuild 0x438360 очищает старую registry/slot state, проходит screen descriptor entries, создаёт типизированные объекты через 0x437E7C и обновляет их через 0x4815A5. Для CardType 2 создаётся Fairy UI entry; state/slot data могут восстановить связанные active-slot objects.
+**A. Bootstrap пяти active slots через 0x421F02**
 
-Не установлено, какой именно caller/event вызывает 0x421F02 для каждой принадлежащей игроку Fairy, как часто выполняется rebuild при изменении roster и гарантируется ли ровно одна запись на каждый EntityId.
+- Родительский объект создаёт root screen subobject по адресу parent+0x7320 через constructor 0x41E99D. Его vtable — 0x5A5DC0; slot +0x28 указывает на 0x421F02.
+- Wrapper constructor 0x4A5BA9 сохраняет указатель на этот root screen в собственном поле +0x08. В state-transition path 0x4A7B03 вызывает 0x4A7BFC; тот очищает root+0xC0 и root+0x7C, затем вызывает 0x42301C на root screen с параметром 1.
+- В ветви parameter=1 функция 0x42301C пять раз вызывает virtual slot +0x28, передавая slot indices 0–4 и шесть значений, полученных из пяти групп global pointer cells. 0x535370 преобразует прочитанные float values в integer arguments.
+- 0x421F02 интерпретирует аргумент 2 как Fairy EntityId, аргумент 3 передаёт в Fairy-record lookup, аргументы 4–7 использует для создания до четырёх дополнительных 0x20-byte generic wrappers. Для каждого вызова создаётся 0xD4-byte Fairy UI entry через 0x437EC1, 0x324-byte active-slot object и запись в root+0xC0 по slot index.
+- Пять групп global pointer cells находятся в zero-filled virtual tail секции .data, за пределами raw data, и заполняются во время выполнения. По дисковому EXE нельзя установить текущие EntityId/auxiliary values или их runtime producer.
+
+Этот caller path подтверждает создание пяти active-slot entries. Он сам по себе не доказывает, что так создаются все Fairy, принадлежащие игроку.
+
+**B. Rebuild root registry из save-backed descriptor**
+
+- Восстановление вызывается из 0x420FBD → 0x420C65 → 0x438360.
+- Передаваемый descriptor строится/читается через 0x420E38; строковые константы дают путь вида ..\\Save\\%04d.dat. Это save-backed descriptor path, но его полная семантика пока не восстановлена.
+- 0x438360 очищает root+0xC0 и старую registry, перечисляет descriptor entries, создаёт typed UI objects через 0x437E7C и применяет descriptor data через 0x4815A5.
+- Для Fairy CardType 2 с установленным state flag функция восстанавливает связанный 0x324-byte active-slot object и добавляет его в root+0xC0.
+
+Пока не доказано, что save-backed descriptor содержит полный roster всех owned Fairies, а не только элементы конкретного screen/UI state. Не установлены producer файла, формат/семантика всех descriptor records и условия rebuild.
+
+### Дублирование записей
+
+0x437EC1 при каждом вызове создаёт и добавляет новый 0xD4-byte Fairy UI entry; сам helper не выполняет CardId deduplication. 0x4381D1 возвращает первый совпавший CardId, и Book добавляет только его. Полный rebuild 0x438360 сначала очищает registry, что предотвращает накопление дублей в рамках одного такого rebuild. Для прямых add paths uniqueness/cleanup зависит от caller и не доказана во всех сценариях.
+
+Возможное расхождение overlay при двух entries с одинаковым CardId остаётся структурной гипотезой, а не воспроизведённой runtime-ошибкой.
 
 ### 4.5. Дублирование записей
 
@@ -203,7 +223,7 @@ Details child не полагается на pointer из Book local list как
 
 ### Что ещё не установлено
 
-1. Полный caller/event path для заполнения root registry всеми принадлежащими игроку Fairy и его обновления при изменениях roster.
+1. Установить, содержит ли save-backed descriptor из ..\\Save\\%04d.dat полный roster owned Fairies или только текущий screen/UI state; найти producer этого descriptor и runtime source пяти active-slot global pointer groups. Определить условия rebuild и синхронизации при изменении roster.
 2. Полная семантика открытия/закрытия Book и все связанные keyboard/controller actions; F1 активирует отдельный state child, но его user-facing роль не установлена.
 3. Upstream producer координат [Book+0x5C] / [Book+0x60]; Book consumes stored coordinates, но их источник и преобразования выше по UI input path не прослежены.
 4. Полное соответствие пяти видимых параметров property indices, точное имя пятого параметра, evolution label condition и descriptive-text/FBS02 lookup.
