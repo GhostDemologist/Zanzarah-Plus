@@ -2072,6 +2072,8 @@ A scan of the exact sample found 12 instructions that call a virtual slot +0x4C:
 
 0x00468B66 is a candidate for further tracing: its receiver is loaded from [eax+4], where eax was loaded from [esi+0xB7C]. The same receiver is immediately used for another virtual call at slot +0x38. However, the static analysis has not proved that this receiver's vtable is 0x5A7960; therefore 0x468B66 is not yet a confirmed caller of 0x4BC370.
 
+A second, more directly connected candidate is 0x0054A314. Its chain is: [esi+4] → getter 0x0042830C (returns [ECX+0x90]) → [context+0x178] → [that_object+4] → virtual slot +0x4C. The object at context+0x178 is assigned from parent+0x78C0 by 0x004A1FF1, and parent+0x78C0 is the object constructed by 0x004BA0F0 with vtable 0x5A7960. The remaining unresolved step is the identity/type of the object at [manager+4], which is the actual receiver at 0x54A314. Thus 0x54A314 is a strong candidate path but not yet a confirmed call to 0x4BC370.
+
 ### 40.5 Status and next step
 
 **Confirmed statically:** vtable slot, constructor address, vtable assignment, parent ownership field, and argument propagation through the child method chain.
