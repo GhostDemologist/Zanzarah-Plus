@@ -2637,3 +2637,51 @@ Helper увеличивает `[collection+0x18]`, сравнивает инде
 6. Что означают ключи 4/6 и диапазон 0x1C–0x2B в вызывающем игровом контексте?
 
 **Следующий приоритет:** найти constructor/initializer root collection именно по owner-relative адресу `outer+0x7C`, восстановить capacity/array allocation и destructor path; затем разобрать `0x0042116A` и сравнить с Book update path. DLL migration requirements не формировать до установления этих контрактов и порядка lifecycle.
+
+
+## Установлен constructor/destructor root collection owner+0x7C (2026-12-31, продолжение)
+
+### Constructor chain
+
+Прямой call graph уточнён по `0x0041E99D`:
+
+- `0x0041E99D` сохраняет ECX в ESI как owner/outer object и вызывает `0x004226D6` с ECX=ESI.
+- `0x004226D6` является конструктором объекта с vtable `0x005A5E40`; он вызывает `0x00437E32` с ECX=`ESI+0x7C`.
+- Следовательно, `0x00437E32` инициализирует именно owner-relative root collection `outer+0x7C`, используемую ранее в Book lookup path.
+- Это отдельная цепочка от вложенного source object, создаваемого `0x00426835` по `outer+0x188`; его собственное `this+0x7C` расположено по `outer+0x204`.
+
+### Layout initialization: 0x00437E32 → 0x0055E604
+
+`0x00437E32` вызывает `0x0055E604` с ECX=collection и аргументами capacity `0x00100000` и byte flag `1`. В теле `0x0055E604` подтверждено:
+
+- `[collection+0x00] = 0x00100000`;
+- `[collection+0x04] = 0`;
+- `[collection+0x08] = 0`;
+- `[collection+0x0C] = capacity`;
+- выделяется два массива размером `capacity * 4` байт каждый;
+- указатели на массивы сохраняются в +0x10 и +0x14;
+- byte flag сохраняется в +0x20;
+- iterator state +0x18/+0x1C обнуляется;
+- каждый элемент payload array инициализируется нулём, каждый элемент index array — `0xFFFFFFFF`.
+
+Инициализация задаёт начальную ёмкость 1,048,576 slots (каждый массив по 4 MiB, всего 8 MiB запрошенной памяти на эти два массива, без учёта allocator overhead). Это статически выведено из размера запроса; фактическое выделение/успех при runtime не проверялись. Поле +0x20 является переданным byte flag; его семантика не установлена.
+
+После вызова `0x00437E32` дополнительно обнуляет DWORD +0x28 и BYTE +0x24. Таким образом, предыдущая таблица полей уточняется: +0x00 — capacity; +0x0C после инициализации также равен capacity и далее уменьшается при вставках; +0x04 — cursor; +0x08 — active count.
+
+### Destructor chain
+
+- `0x004226D6` устанавливает vtable `0x005A5E40` и является конструктором owner object.
+- Его paired cleanup `0x00422774` повторно устанавливает vtable и вызывает `0x00437E4D` для `outer+0x7C`.
+- `0x00437E4D` вызывает `0x004382F4`, затем `0x0040D482` для самого collection object.
+- `0x004382F4` вызывает `0x0055E660`, сбрасывает +0x28 и устанавливает dirty byte +0x24.
+- `0x0055E660` проходит capacity slots, для каждого ненулевого payload pointer вызывает `0x0056BE9B`, затем обнуляет cursor +0x04.
+
+Это подтверждает проход по payload entries при очистке. Однако `0x0056BE9B` ещё не исследована; судьба самих двух массивов и точная роль `0x0040D482` в полном teardown остаются открытыми. Не утверждать, что все 8 MiB массивов освобождаются именно `0x0055E660`: его тело этого не делает.
+
+### Что стало яснее / что остаётся
+
+**Подтверждено:** конструктор owner object вызывает инициализацию root collection по +0x7C; capacity и оба массива заданы явно; paired cleanup обходит все slots и вызывает entry cleanup helper; owner root collection и nested source object — разные экземпляры.
+
+**Не установлено:** смысл byte flag +0x20; контракт `0x0056BE9B`; освобождение массивов; runtime success/failure allocation; семантика key/value fields и причина столь большой начальной capacity; выполняется ли эта очистка при каждом закрытии Book или только при уничтожении owner object.
+
+**Следующий приоритет:** разобрать `0x0056BE9B` и `0x0040D482`, затем callers/constructor lifecycle `0x004226D6` (включая альтернативные call sites `0x0047484D`, `0x0058ED99`) и функцию `0x0042116A`, чтобы связать реальное наполнение owner root collection с Book data path.
