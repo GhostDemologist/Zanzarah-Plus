@@ -319,9 +319,19 @@ The server-side initial target can now be identified by a complete constructor a
 - The same server parent later creates the server manager through `0x4BB990), passing `[serverParent+0x3D0]` as its first argument at `0x4B149A).
 - `0x4BB990) passes that first argument to wrapper constructor `0x4C80F0). Its common base path `0x4BD4B0) → `0x4C99F0) stores the first argument at wrapper+0x08. The wrapper is passed to `0x4C75D0), whose base `0x4CEBC0) stores it at controller+0x74.
 - Therefore, before any later rebind, server `[controller+0x74]+0x08 == parent+0x7320`. The server-side `0x4CED10) target+0x7C is the root-screen instance's inline collection — the same collection serialized by DAT writer `0x438306) and rebuilt by `0x438360). This is now constructor/callsite-proven, not merely an offset-based inference.
-- The client path is not yet equivalent: its initial target source is client parent+0x160. That pointer is built through a separate path and its later rebind lifecycle is not yet fully traced. Do not generalize the server identity to the client.
+- The client path initially appears to use parent+0x160, but `0x4B21F0` operates on a subobject at parent+0x270, so +0x160 resolves to parent+0x3D0. The client parent constructor `0x4B0F96` stores the same root-screen pointer at +0x3D0. Therefore the initial server and client targets are both rootScreen parent+0x7320.
 - This identifies the server slot-controller path as a producer/updater of the saved InventoryCard collection. It still does not establish synchronization with the separate Book-visible registry at contextWrapper+0x7C.
 
+
+#### Client target resolves to the same root-screen instance
+
+The client-side apparent difference at parent+0x160 is explained by a subobject-relative address, so the server/client initial target identity is now the same:
+
+- Client parent constructor `0x4A2B29` calls `0x4B0F96` and passes `&[parent+0x7320]` as its second argument. `0x4B0F96` reads arg2 at `[EBP+0x0C]` and stores it in `[clientManager+0x3D0]` at `0x4B100D`. Thus clientManager+0x3D0 is the root-screen instance at parent+0x7320.
+- The client controller creation path is reached from method `0x4B21F0`, where `EBX` is a subobject pointer and the function repeatedly accesses its parent through `[EBX-0x270]` (for example `0x4B220A`, `0x4B2255`, `0x4B2305`). At `0x4B2454`, it pushes `[EBX+0x160]` as the first argument to `0x4BDAD0`. Since `EBX = clientManager+0x270`, this field is exactly `clientManager+0x3D0`, not a distinct parent field.
+- Client wrapper constructor `0x4CCC10` stores this first argument at wrapper+0x08 through `0x4BD4B0` → `0x4C99F0`. The wrapper is passed to `0x4CC4B0`, whose base `0x4CEBC0` stores it at controller+0x74.
+- Therefore both initial controller paths resolve `[controller+0x74]+0x08` to parent+0x7320. Both server and client calls to `0x4CED10` operate on rootScreen+0x7C, the saved DAT InventoryCard collection, unless a later state transition changes controller+0x74. The server-side rebind method `0x4C7F00` is confirmed; a corresponding client rebind of +0x74 has not been identified.
+- This is not the Book-visible registry at contextWrapper+0x7C. The slot-controller path synchronizes the saved root-screen InventoryCard collection; a separate bridge to the Book registry remains unproven.
 
 #### Separate root-like Fairy model instance
 
