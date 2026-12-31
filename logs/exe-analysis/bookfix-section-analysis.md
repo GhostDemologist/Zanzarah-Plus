@@ -6082,3 +6082,35 @@ The `0x48A05A` database-connect path uses a reusable stream reader and parser ob
 - `0x48A05A` creates the parser with `0x499391` and calls `0x499632` against the selected stream before later record/map processing.
 
 **What this does not prove:** the exact FBS file selected at runtime, the meaning of parser descriptor fields, or how the resulting records become the property-3/CardId records consumed by the Book list. The `_fb0x00.fbs` dialog default is not sufficient evidence for any of those.
+## Manager binding unbind/rebind contract and client lookup invariant (2026-12-31)
+
+Static review of the setter/clear helper and every direct callsite found in `.text` shows that rootScreen+0x294/+0x298/+0x488 is a three-part binding record.
+
+### Helper semantics
+- `0x421775`: writes the supplied manager pointer to rootScreen+0x294; copies manager+0x74 to rootScreen+0x298; sets byte rootScreen+0x488 to 1. No null guard exists before dereferencing manager+0x74.
+- `0x421792`: compares candidate pointer against rootScreen+0x294. Only on equality does it clear rootScreen+0x294 and byte rootScreen+0x488. It leaves rootScreen+0x298 unchanged.
+- RootScreen constructor `0x41E99D` initializes +0x294/+0x298 to zero (`0x41EA51`/`0x41EA57`) and +0x488 to zero (`0x41EBC2`).
+
+### Client-side re-resolution
+- Client handler at `0x4AF0FA` reads rootScreen+0x298, obtains the manager collection through the client-side object chain, and calls `0x43AF97(collection, key)`.
+- `0x43AF97` enumerates the collection and compares each candidate manager's +0x74 field with the supplied key. It returns the matching manager pointer, or null when iteration ends without a match.
+- `0x4AF0FA` passes the returned EAX directly to `0x421775`; no null test is present between lookup and setter. Since `0x421775` dereferences manager+0x74, this path relies on a matching-manager invariant at the transition or has a potential null-dereference edge case. Static evidence alone does not establish whether the no-match branch is reachable in normal runtime.
+- This proves a client-side manager rebind/re-resolution path. The earlier register statement “client rebind not found” is superseded.
+
+### Cleanup and replacement paths
+- RootScreen reset at `0x42101B` passes the current +0x294 pointer to `0x421792`, then clears active slots at +0xC0 and the InventoryCard collection at +0x7C.
+- The DAT-backed path around `0x420F0E` also conditionally unbinds the current manager before continuing the save/load workflow.
+- Embedded-subobject method `0x46B2E4` passes the current rootScreen+0x294 pointer to `0x421792`, then publishes its candidate at embedded-subobject+0xA54 through `0x421775`.
+- Embedded-subobject state/manager transition at `0x46B564` calls `0x421792` with its own +0xA54 pointer and then resets the host component state through `0x46400D`/`0x463FFE`.
+- UI state paths include `0x474D4A` and `0x474EAB`; client handler transition includes `0x4B12AE`. `0x474E97` is a conditional publication path using `0x421775`.
+
+### Binary identity
+Byte ranges were compared in `zanthp.exe`, `zanthp.1366x768.exe`, and `zanthp.1366x768_book_fix.exe`; all tested ranges match:
+- `0x421775–0x4217A2` (set/conditional-clear helpers)
+- `0x41E99D–0x41EBCE` (rootScreen constructor initialization)
+- `0x46B2E4–0x46B5CF` (embedded manager publish/transition methods)
+- `0x4AF0D0–0x4AF200` (client re-resolution and state handling)
+- `0x4B12A2–0x4B12F2` (client-side conditional clear path)
+- `0x420F06–0x421006` and `0x421013–0x421063` (DAT/reset paths)
+
+**Conclusion:** manager lifecycle is more than a single setter: +0x294 is the live pointer, +0x298 is a retained identity key used by client re-resolution, and +0x488 is a validity byte. The unbind helper preserves the key by design or at least by observable behavior. Exact no-match runtime behavior and the full ownership/destruction semantics of the manager object remain open.
