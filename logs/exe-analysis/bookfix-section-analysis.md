@@ -5812,3 +5812,16 @@ This is direct constructor/callsite evidence that the server slot-controller pat
 The client path remains different: client manager constructor `0x4BDAD0) initially receives parent+0x160. Its object is produced through a separate path; it must not be assumed to be the root-screen pointer. The client controller can be rebound later, but the complete source and timing of that rebinding remain open.
 
 **Impact:** the three collection owners remain distinct. The server controller path is now tied to the saved root-screen collection; the Book local list still queries contextWrapper+0x7C; no synchronization bridge between them has yet been proven.
+
+## Client/server controller target identity reconciled (2026-12-31)
+
+The previous “client parent+0x160 is a separate unresolved target” statement was too cautious because it ignored the subobject base adjustment in the caller.
+
+- Client parent constructor callsite `0x4A2B29` passes `&[parent+0x7320]` as arg2 to `0x4B0F96`. That constructor stores arg2 at clientManager+0x3D0 (`0x4B100D`).
+- The method containing client controller creation is `0x4B21F0`. Its `EBX` is a subobject at parent+0x270: it accesses the parent at `EBX-0x270` in multiple branches. The client constructor call at `0x4B245A` passes `[EBX+0x160]`, which is therefore parent+0x3D0.
+- Client manager constructor `0x4BDAD0` passes that pointer into wrapper constructor `0x4CCC10`. Shared wrapper base `0x4BD4B0` → `0x4C99F0` stores the first argument at wrapper+0x08. The wrapper is passed to `0x4CC4B0`, which stores it at controller+0x74 through `0x4CEBC0`.
+- Thus client `[controller+0x74]+0x08` resolves to parent+0x3D0, which is the root-screen instance parent+0x7320. The server chain independently resolves to the same root-screen pointer.
+- Both initial server and client paths into `0x4CED10` therefore use rootScreen+0x7C, the saved DAT InventoryCard collection. The server rebind method `0x4C7F00` can change controller+0x74 under guards; no equivalent client rebind has yet been established.
+- The earlier client-target uncertainty is withdrawn. The remaining uncertainty is whether/when the client controller target is changed after initialization, not its initial identity.
+
+**Impact:** `0x4CED10` is now proven on both initial controller paths to update the same saved InventoryCard collection that DAT serializes. It does not update the separate Book-visible contextWrapper+0x7C registry. The synchronization bridge between those two containers remains open.
