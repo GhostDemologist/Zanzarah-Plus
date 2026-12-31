@@ -3197,3 +3197,10 @@ Original EXE ActorEx manager constructor 0x560856 initializes:
 - records the resulting pool index in the per-animation lookup array.
 
 Следовательно, AnimationFilename sections в .aed — это пары (filename, AnimationType), а runtime ActorEx pool хранит resource pointers и отдельный 8-bit type tag. Для DLL переноса недостаточно загрузить набор .ska files: необходимо сохранить типы анимаций и mapping к pool indices.
+
+
+### AnimationType enum reference
+
+Pinned zzio `zzio/AnimationType.cs` defines numeric animation types from Idle0=0 through JumpHigh=41, with Count=42. The original runtime pool stores each parsed AnimationType as BYTE (0x4165C9), which is sufficient for this range.
+
+This is a useful candidate mapping for interpreting .aed animation type values, but exact enum identity/order in the original EXE is not proven by names alone. For any future port, preserve the raw numeric type byte and validate its meaning against original animation behavior before replacing it with a named enum.
