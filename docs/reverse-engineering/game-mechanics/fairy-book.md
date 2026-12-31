@@ -119,11 +119,11 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 **B. Rebuild root registry из save-backed descriptor**
 
 - Восстановление вызывается из 0x420FBD → 0x420C65 → 0x438360.
-- Передаваемый descriptor строится/читается через 0x420E38. В базовом EXE строка по VA 0x005C80D0 / FO 0x001C80D0 — `_%04d` (байты `5F 25 30 34 64 00`); вместе с `..\Save\` (0x005C80BC) и `.dat` (0x005C80C8) функция формирует `..\Save\_NNNN.dat`, где NNNN — переданный числовой индекс с дополнением нулями до четырёх цифр. Это save-backed descriptor path, но его полная семантика и producer пока не восстановлены.
+- Передаваемый descriptor строится/читается через 0x420E38. В базовом EXE строка по VA 0x005C80D0 / FO 0x001C80D0 — `_%04d` (байты `5F 25 30 34 64 00`); вместе с `..\Save\` (0x005C80BC) и `.dat` (0x005C80C8) функция формирует `..\Save\_NNNN.dat`, где NNNN — переданный числовой индекс с дополнением нулями до четырёх цифр. Это composite root-screen state descriptor path; writer `0x420D1A` установлен (§4.6), но полная семантика и соответствие registry полному owned roster пока не восстановлены.
 - 0x438360 очищает root+0xC0 и старую registry, перечисляет descriptor entries, создаёт typed UI objects через 0x437E7C и применяет descriptor data через 0x4815A5.
 - Для Fairy CardType 2 с установленным state flag функция восстанавливает связанный 0x324-byte active-slot object и добавляет его в root+0xC0.
 
-Пока не доказано, что save-backed descriptor содержит полный roster всех owned Fairies, а не только элементы конкретного screen/UI state. Не установлены producer файла, формат/семантика всех descriptor records и условия rebuild.
+Пока не доказано, что registry, сериализуемая в save-backed descriptor, содержит полный roster всех owned Fairies, а не только текущие root-screen entries. Writer файла установлен как `0x420D1A`; остаются неизвестными условия наполнения registry и triggers rebuild/update.
 
 ### 4.5. Дублирование записей
 
