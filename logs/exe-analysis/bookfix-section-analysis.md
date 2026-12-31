@@ -5885,3 +5885,12 @@ The local value used by the direct caller branch is not a generic state selector
 - The meaning of component+0x14, result 3, and the global state pointer remains unknown. The earlier wording “local state selector == 3” is replaced with this precise helper-return condition.
 
 **Conclusion:** the producer path is statically reachable under a specific component state condition, but that condition still lacks a gameplay label.
+## `0x42CEED` return classified as object/type selector (2026-12-31)
+
+Additional xref analysis shows the value returned by `0x42CEED` should not be called a slot index.
+
+- The function returns the DWORD at this+0x14 (`0x42CF2D–0x42CF31`) after updating a referenced object's +0x58 state byte and global pointer `0x005F956C`.
+- Other callers compare this return value against constants such as `0x5001` (`0x43B4D2`), `0x9209` (`0x453067`), `0x0107` (`0x4533E9`/`0x456D65`), and `0x7003`/`0x7004` (`0x4574EC`/`0x455EE1`). This is consistent with a per-object type/selector code.
+- In the `0x4665AD` caller branch, the code checks whether this value equals 3. The exact semantic label of code 3 is still unresolved, although that branch proceeds to the typed-card consume/create sequence.
+
+**Correction:** avoid describing the `0x42CEED` return as an active-slot index. It is a type/selector field; the particular meaning of value 3 remains unknown.
