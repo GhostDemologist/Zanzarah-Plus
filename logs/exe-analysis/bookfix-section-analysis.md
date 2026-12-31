@@ -4146,3 +4146,19 @@ Therefore the final `+0x144` stage is the engine heap-free callback, not a secon
 The resource wrapper teardown is now more completely described: observer notification → manager detach at vtable `+0x5C` → engine allocator free callback. This is consistent with the separate wrapper allocation/free contract and confirms that the handle passed to the final callback is released through the engine heap in the default startup configuration.
 
 The four callbacks can be overridden by a non-null provider at initialization; the analysed root startup passes null. A DLL must not assume these exact callback addresses in other runtime configurations.
+
+## Correction: manager offsets +0x5C/+0x8C are object callback fields, not a vtable (2026-12-31)
+
+Проверка машинных инструкций `0x4EA380`, `0x4EA800` и `0x4EA840` выявила терминологическую ошибку в нескольких предыдущих подразделах.
+
+Вызовы имеют форму `call DWORD PTR [manager+offset]`, где `manager` — непосредственно объект по `[0x606064]`. Перед вызовом не загружается отдельный vtable pointer из `[manager]`. Следовательно, смещения `+0x5C`, `+0x8C`, `+0x94`, `+0x144` в этих путях — поля callback/function-pointer table самого manager object, а не доказанные offsets виртуальной таблицы C++.
+
+Исправленная формулировка:
+- `0x4EA380` invokes callback field `[manager+0x5C]`, then invokes provider/free callback `[manager+0x144]`;
+- `0x4EA800` invokes callback field `[manager+0x8C]` with handle and a two-DWORD payload;
+- `0x4EA7C0` invokes callback field `[manager+0x94]`;
+- `0x4EA6C0` invokes callback field `[manager+0x88]`.
+
+Инициализация `[manager+0x140/+0x144]` внутри `0x4EFEC0` также является прямой записью function pointers в поля объекта, а не установкой vtable slots.
+
+Это важно для будущего переноса: необходимо восстановить структуру callback table и её инициализацию, а не объявлять найденные смещения виртуальными методами без дополнительного доказательства. Предыдущие подразделы, использующие термин `vtable offset` для этих полей, следует читать с этой поправкой.
