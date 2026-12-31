@@ -1,30 +1,30 @@
 # Temporary research resources
 
-This directory is a temporary research area, not a permanent project dependency. It currently contains original game resources and derivatives that may reproduce game data or script content. The project owner has requested removal of original FBS resources and the 17 classified CSV/XLSX derivatives. The per-file review, including exact Git blob SHAs, sizes, content categories and documentation references, is recorded below. A dedicated cleanup commit may now remove only those 24 reviewed files; the 211 TOML script corpus remains outside this decision and requires a separate content/necessity review.
+This directory is a temporary research area, not a permanent project dependency. After the reviewed cleanup, it contains the retained 211 TOML script representations and this README; original FBS resources and all 17 classified CSV/XLSX derivatives have been removed. The per-file review, exact pre-deletion Git blob SHAs, sizes, content categories and documentation references remain recorded below. The TOML corpus is outside that cleanup and requires a separate content/necessity review.
 
 ## Layout
 
-- `fbs/` — original FBS database files (`_fb0x00.fbs`–`_fb0x06.fbs`).
+- Original `fbs/` files (`_fb0x00.fbs`–`_fb0x06.fbs`) were removed in cleanup commit `6cbab9b24002cdca7b36a3ef53916f694e3805d2`; their pre-deletion inventory is preserved below.
 - `scripts/npc/` — TOML representations of individual NPC records/scripts decoded from FBS05. These are for readability and navigation; they are not original game files and do not replace the FBS source.
 - `scripts/` — a small number of additional decoded records kept at the root of this directory; see the script-language reference for the current inventory and their identifiers.
 - `scripts/shared/` — shared/system TOML records (for example Guardian, Player, Pixie, and other common definitions).
 - `scripts/triggers/` — TOML representations of trigger-related records.
-- `tables/` — XLSX workbooks and CSV representations used for searching and comparing extracted/annotated data. Treat workbook contents and annotations as secondary research notes, not unquestionable ground truth. The legacy pair `Таблица эффектов заклинаний.csv/.xlsx` contains 97 annotated entries: 43 A entries with codes 0–42 and 54 P entries with codes 1–54. These ranges structurally match the 43-entry critical-hit and nonzero 54-entry support Behavior ranges described by zzdocs, but the table's provenance and the correctness of its descriptions are not yet established.
+- Original `tables/` CSV/XLSX derivatives (17 files) were removed in the same cleanup commit; their per-file inventory and content classification are preserved below. No workbook or CSV is now a live source of truth.
 
 ## Source priority and handling
 
-1. Original binary FBS samples are primary research inputs, but are temporary and scheduled for removal from GitHub after the review described below.
+1. Original binary FBS samples were the primary inputs for the completed audit; they are no longer stored in GitHub after the reviewed cleanup.
 2. TOML files are human-readable decoded representations. Because they can reproduce NPC script content, do not automatically classify them as safe merely because they are text files.
-3. CSV/XLSX files vary: some contain row-level game data, dialogue text, or extracted strings; others may be neutral aggregate/crosswalk data or annotations. Classify each file by its actual contents, not by extension.
+3. The reviewed CSV/XLSX files contained row-level resource data, dialogue/script content or record-level annotations and were removed. Their classifications are historical metadata below, not retained datasets.
 4. External references such as zzdocs and zzio are comparison material, not proof of identical original-game behavior.
 
-Do not edit source FBS files in place. If a TOML or workbook is corrected, record what was changed and why; do not silently present a correction as original source data.
+Do not recreate deleted source FBS or derivative tables from memory. If retained TOML content is corrected, record what was changed and why; do not silently present a correction as original source data.
 
 ## Retention review (2026-12-31)
 
 The review covers all 24 non-TOML research inputs in the repository tree: seven original FBS files and 17 CSV/XLSX derivatives. Each file was checked by its path, exact Git blob SHA, size, paired export (where applicable), and the contents/role described by the research audit. Git blob SHA is recorded as a repository object identifier, not represented as a SHA-256 checksum.
 
-**Decision:** remove all 7 original FBS files and all 17 CSV/XLSX files in a dedicated cleanup commit. The durable aggregate findings and limitations are retained in the documentation references listed below. Keep the 211 TOML files for a separate corpus-level review; this decision does not authorize deleting or rewriting them.
+**Decision executed:** all 7 original FBS files and all 17 CSV/XLSX files were removed in dedicated cleanup commit `6cbab9b24002cdca7b36a3ef53916f694e3805d2`. The durable aggregate findings and limitations are retained in the documentation references listed below. The 211 TOML files remain for a separate corpus-level review; this cleanup did not delete or rewrite them.
 
 ### Per-file inventory and decision
 
@@ -59,7 +59,7 @@ The per-file content categories are based on the CSV headers/sample rows and the
 
 ## Historical FBS coverage and retained findings
 
-The seven raw FBS files and their derivatives were present during the research audit. The raw files are scheduled for removal in a separate cleanup commit; all 17 CSV/XLSX tables have been classified for removal. The 211 TOML files are a distinct research corpus, not merely disposable text exports: they were created to derive a working description of the script language and understand how scripts are organized and may execute. The earlier blanket default-to-removal treatment is withdrawn. Keep the corpus pending a separate assessment of content and research value; do not delete it as part of the raw-FBS/table cleanup.
+The seven raw FBS files and their derivatives were present during the research audit and were removed from GitHub in cleanup commit `6cbab9b24002cdca7b36a3ef53916f694e3805d2`; all 17 CSV/XLSX tables were removed in the same commit. The 211 TOML files are a distinct research corpus, not merely disposable text exports: they were created to derive a working description of the script language and understand how scripts are organized and may execute. The earlier blanket default-to-removal treatment is withdrawn. Keep the corpus pending a separate assessment of content and research value; do not delete it as part of the raw-FBS/table cleanup.
 
 Their aggregate row counts, parsing results, cross-resource findings and limitations are documented in [the FBS original-resource audit](../references/fbs-original-resource-audit.md). The durable documentation preserves the distinction between row-cell position and stored ColumnIndex. Do not infer a field's meaning from ColumnIndex alone.
 
@@ -67,5 +67,5 @@ The detailed list of derivative filenames is intentionally not repeated here: th
 
 ## Cleanup
 
-After a research task is complete, move durable findings into the appropriate `docs/` or `references/` document. Record the source filename and SHA-256 for important findings, plus any decoding steps needed to reproduce them. Then remove no-longer-needed temporary samples from this directory.
+Durable findings from the deleted FBS inputs and derivatives are recorded in the appropriate `docs/` or `references/` documents. The retained 211 TOML files require a separate corpus-level review before any removal or rewriting; do not treat this completed cleanup as blanket authorization to delete them.
 
