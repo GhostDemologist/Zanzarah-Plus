@@ -5640,3 +5640,16 @@ The controller's +0x74 field is not necessarily fixed to the manager+0x04 wrappe
 - Candidate virtual dispatch sites for controller slot+0x1C include `0x4BC551) (iterates objects returned by `0x4BD020) from a manager+0x08 collection) and `0x4BE41A) (client-side loop). The dynamic vtable of the receiver and the identity of the pointer passed in the argument have not yet been resolved. It is not yet proven that these callsites target `0x4C7F00)/`0x4CCCE0) or that the manager+0x0C wrapper entries feed the setter.
 
 **Updated conclusion:** controller+0x74 is mutable; wrapper+0x08 is the actual pointer hop to the object whose +0x7C registry is reconciled. A root-like model-wrapper family exists, but its exact connection to the controller setter and the Book-visible registry is not yet proven.
+
+
+## Manager dispatch path toward controller context rebinding (2026-12-31)
+
+The generic manager update path now gives a concrete candidate route for the controller slot+0x1C setters, but dynamic receiver types remain unverified.
+
+- Server manager vtable `0x005A7990) slot `+0x1C) is `0x4BC370). It receives an ESI payload pointer, then iterates the dynamic collection at manager+0x08 using `0x4BCFE0), `0x4BCFF0), and `0x4BD020).
+- During this loop, `0x4BC4A5) and `0x4BC551) call each returned element's vtable slot `+0x1C), passing the ESI payload pointer. After the call, the handler reads fields including element+0x1AC and +0xF0/+0x12C/+0x164. This establishes a manager-driven virtual update loop; it does not, by itself, identify the element class.
+- The client-side loop contains a corresponding call at `0x4BE41A), also through the current element's vtable slot `+0x1C).
+- If the server loop element uses controller vtable `0x005A7BA8), slot+0x1C resolves to `0x4C7F00); if the client loop element uses controller vtable `0x005A7CF8), slot+0x1C resolves to `0x4CCCE0). Those methods update controller+0x74 from the pointer stored at their argument address. This is a plausible path by which a manager payload can rebind the controller's context wrapper, but no constructor or runtime vtable evidence yet proves that the loop elements have those controller vtables.
+- The manager+0x08 collection is a separate pointer-array object initialized by `0x4C6AA0). It must not be conflated with the manager+0x0C indexed wrapper array populated by `0x4BBC50)/`0x4BDD20). The latter holds wrappers constructed through `0x4C83D0)/`0x4CD0D0), each with a model pointer at wrapper+0x08 from `0x4CF6B0); whether those entries supply the manager handler's ESI payload remains open.
+
+**Current confidence:** the manager loop and virtual slot+0x1C call are confirmed; mapping the receiver to the server/client controller and mapping the ESI payload to a model-wrapper pointer are hypotheses awaiting object-population/callsite evidence.
