@@ -75,7 +75,7 @@ Damage = FinalF * BaseDmg
 
 ## 4. SMALL_ENEMY_ICONS: адреса и поля, исследованные в оригинале
 
-**Источник:** [../../../logs/exe-analysis/small-enemy-icons-investigation-log.md](../../../logs/exe-analysis/small-enemy-icons-investigation-log.md), краткая запись [EXE-F-008](../knowledge-register.md#exe-f-008--пятислотовая-структура-объектов-small_enemy_icons-и-незакрытый-источник-индекса).  
+**Источник:** [журнал SMALL_ENEMY_ICONS](../../../logs/exe-analysis/small-enemy-icons-investigation-log.md), краткая запись [EXE-F-008](../knowledge-register.md#exe-f-008--пятислотовая-структура-объектов-small_enemy_icons-и-незакрытый-источник-индекса).  
 **Образец:** оригинальный `zanthp.exe`, SHA-256 из заголовка.
 
 | VA | Наблюдаемая операция | Статус интерпретации |
