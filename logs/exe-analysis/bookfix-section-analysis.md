@@ -3860,3 +3860,31 @@ Observed behavior:
 The function rebuilds only the four supplied view collections; it does not change the root registry entries, Fairy active flag `[entry+0x10]`, reference count `[entry+0x0C]`, or active-slot collection `root+0xC0` in the observed path.
 
 Call-sites at `0x450244`, `0x4724C8` and `0x4731DF` pass component-local lists. The Book grid list `[Book+0x170]` is not one of these four arguments; Book independently builds its own list through `0x43870E`. This is a generic screen/component synchronization dependency rather than the Book's grid population algorithm.
+
+## Wrapper allocation/free contract and global arrow lifetime (2026-12-31)
+
+Проверены машинные инструкции в загруженном `zanthp.1366x768_book_fix.exe` для `0x533FDC`, `0x535492`, `0x4D02E4` и `0x535397`.
+
+### Allocation
+
+`0x533FDC(size)` is a thin wrapper: pushes allocation flag `1`, passes requested size to `0x535492`, and returns its pointer. `0x535492` is not a direct `malloc` call; it routes through the game's custom heap/resource allocator (`0x5354BE`, and fallback/retry path `0x53D495`). Thus BookFix's `0xC8` wrapper allocations participate in the engine allocator rather than a separate CRT heap.
+
+### Deallocation
+
+`0x4D02E4(ptr)` forwards to `0x535397(ptr)`. The latter checks global allocator mode `[0x61B1E8]`, uses the engine's allocation metadata and heap helper paths (`0x53C2C9`/`0x53C2F4` in mode 3; `0x53D024`/`0x53D07B` in mode 2), and falls back through the configured allocator callback `[0x61B1E4]` when required. It is the wrapper-memory release counterpart to `0x533FDC`, not a generic raw `free`.
+
+### Two-resource destruction contract
+
+For each page-image wrapper, correct teardown requires both operations in this order:
+1. `0x56397B(wrapper)` → `0x4EA380(wrapper.resource)` detaches/releases the underlying render-resource handle through the global resource manager.
+2. `0x4D02E4(wrapper)` → `0x535397(wrapper)` releases the wrapper allocation through the engine heap.
+
+This distinction is now directly supported by the disassembly. A future DLL port must preserve allocator pairing and must not free a wrapper with an unrelated CRT allocator.
+
+### Arrow lifetime implications
+
+Arrow wrappers created by `0x682C10` use the same `0x533FDC(0xC8)` + `0x5637DA` construction path, so their memory belongs to the engine allocator and their underlying resource handles belong to the global render/resource manager. However, the current static xref scan still finds no call to either `0x56397B` or `0x4D02E4` for global slots `0x682F04/0x682F08`, and no slot reset. This leaves two possibilities: process-lifetime cache intentionally retained until engine shutdown, or a leak/cleanup path not yet found. The allocator contract is confirmed; the final owner and shutdown cleanup are not.
+
+### Multi-instance warning
+
+`currentPage`, `pageCount`, page-image cache index and arrow pointers are process-global `.zbook` state, while page image itself is stored per Book instance at `+0x180`. Consequently, simultaneous/re-entrant Book instances would share navigation and arrow state. The original parent lifecycle may enforce only one active Book at a time, but that invariant has not yet been proven. A DLL port should not assume per-instance isolation unless caller/lifecycle analysis confirms it.
