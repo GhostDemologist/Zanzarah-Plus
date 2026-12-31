@@ -3589,3 +3589,25 @@ Book's overlay condition `BYTE [FairyEntry+0x10] != 0` is now tied to actual act
 - It remains to be established whether all owned Fairy records are always present in the root registry descriptor or whether additional inventory conditions filter them.
 - The exact semantics of other descriptor fields copied into the 0xD4 Fairy UI entry are only partially mapped.
 - `0x43848D` and `0x43851C` related registry synchronization/update paths remain to be fully integrated into this lifecycle.
+
+## Fairy descriptor UID key: resolving the same row through the global map (2026-12-31)
+
+Уточнена семантика descriptor field, который `0x4815A5` записывает в `[FairyEntry+0x08]` и который `0x439B98` использует для разрешения `[FairyEntry+0x14]`.
+
+`0x439B98` передаёт `[entry+0x08]` в `0x428379`. Последний:
+- вызывает `0x489FF5`, который возвращает low nibble входного DWORD;
+- использует это значение при построении map lookup query;
+- выполняет поиск через `0x423942` в global object map и возвращает найденный record pointer.
+
+Это UID-style global-map lookup: low nibble используется как module selector, что согласуется с `zzio/primitives/UID.cs` raw UID layout (module = raw & 0xF).
+
+Raw FBS01 sample `_fb0x01.fbs` содержит 79 FairyRow records; у всех row UID low nibble равен 0. Это согласуется с тем, что descriptor field `[entry+0x08]` служит ключом глобального map lookup для FairyRow. Наиболее вероятная интерпретация — это FairyRow UID (module 0), а не CardId. CardId остаётся отдельным packed value в `[entry+0x04]`.
+
+Идентичность descriptor field с конкретным raw UID из FBS01 пока не проверена по runtime descriptor bytes, поэтому статус формулируется так: **UID-key lookup confirmed; FairyRow UID interpretation high-confidence, runtime value equality not yet directly observed.**
+
+Получается согласованная двухключевая модель Fairy UI entry:
+- `+0x04`: packed CardId raw (type 2 + EntityId + validation byte), used for Book registry matching and globalIndex extraction;
+- `+0x08`: UID-style key, used to resolve the underlying FairyRow record in the global map;
+- `+0x14`: resolved FairyRow record pointer returned by the UID lookup and exposed to Book through virtual getter +0x04;
+- `+0x10`: active-slot state flag;
+- `+0x7C`: active-slot index or -1.
