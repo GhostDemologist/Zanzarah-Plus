@@ -4905,6 +4905,56 @@ Several code blocks in the section are reached through internal relative branche
 
 Это закрывает BKF-006 в заявленном статическом объёме. Вывод не исключает адреса, вычисляемые во время выполнения, записи в `.zbook` со стороны Launcher/patcher до запуска или косвенные вызовы через значения, которые невозможно восстановить из статических ссылок. У PE нет relocation directory; поведение загрузчика/упаковщика остаётся отдельной границей. Runtime-проверка и shutdown ownership остаются вне BKF-006 и относятся к BKF-007/отдельным runtime вопросам.
 
+## Caller path пяти active Fairy slots и save-backed descriptor rebuild (2026-12-31)
+
+**Образец:** zanthp.1366x768.exe, SHA-256 b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456. Это отдельный проход по оригинальному baseline, не BookFix-specific patch analysis.
+
+### A. Bootstrap пяти active slots через root screen method 0x421F02
+
+1. Parent constructor 0x4A1BD5 создаёт root screen subobject по адресу parent+0x7320 через 0x41E99D (call site 0x4A1C24). Root screen получает vtable 0x5A5DC0; её slot +0x28 содержит адрес 0x421F02.
+2. Wrapper constructor 0x4A5BA9 сохраняет root screen pointer в своём поле +0x08. Constructor wrapper 0x4A7A56 передаёт ему адрес parent+0x7320 как второй pointer argument.
+3. State handler 0x4A7A98 читает root state через 0x42106C. На ветви state value 9 он вызывает 0x4A7B03; при выполнении его условий 0x4A7B03 вызывает 0x4A7BFC.
+4. 0x4A7BFC очищает active-slot collection root+0xC0 через 0x42F9F3 и registry root+0x7C через 0x4382F4. Затем вызывает 0x42301C сначала на отдельном helper object с parameter 0, а затем на root screen pointer [wrapper+0x08] с parameter 1.
+5. В parameter=1 branch 0x42301C выполняет пять unrolled вызовов virtual slot +0x28 root screen, передавая slot indices 0, 1, 2, 3 и 4. Таким образом dispatch target — 0x421F02.
+6. Для каждого slot index 0–4 0x42301C передаёт шесть integer values, предварительно полученных из global pointer cells: один EntityId, второй lookup/property argument и четыре дополнительных значения. Float-to-integer conversion выполняется 0x535370 (FISTP path).
+
+Группы global pointer cells, читаемые в parameter=1 branch:
+
+| Slot | Шесть global cells в порядке передачи |
+|---:|---|
+| 0 | 0x5F8994, 0x5F89C4, 0x5F89AC, 0x5F89DC, 0x5F89F4, 0x5F8A14 |
+| 1 | 0x5F88FC, 0x5F892C, 0x5F8914, 0x5F894C, 0x5F8964, 0x5F897C |
+| 2 | 0x5F8864, 0x5F889C, 0x5F8884, 0x5F88B4, 0x5F88CC, 0x5F88E4 |
+| 3 | 0x5F87D4, 0x5F8804, 0x5F87EC, 0x5F881C, 0x5F8834, 0x5F884C |
+| 4 | 0x5F873C, 0x5F876C, 0x5F8754, 0x5F8784, 0x5F879C, 0x5F87BC |
+
+Все перечисленные cells расположены в virtual tail секции .data: RVA находится за пределами raw size 0x2B000, хотя внутри VirtualSize 0x59604. Их значения не сохранены в PE raw data и заполняются во время выполнения. Поэтому статический файл позволяет установить адреса cells и их роль в call path, но не текущие EntityId/auxiliary values и не producer этих значений.
+
+В 0x421F02:
+- аргумент 1 — active slot index 0–4;
+- аргумент 2 — Fairy EntityId, передаваемый в 0x437EC1 для создания 0xD4-byte Fairy UI entry;
+- аргумент 3 — дополнительный lookup/property argument, передаваемый в 0x492C13;
+- аргументы 4–7, если не равны -1, создают до четырёх 0x20-byte generic wrappers через 0x437F43 и прикрепляют их к Fairy entry через 0x439960;
+- дополнительно создаётся 0x324-byte active-slot object через 0x42CF4A и добавляется в root+0xC0 по slot index через 0x42FB9D.
+
+**Вывод A:** вызов 0x421F02 из этого пути отвечает за bootstrap пяти active-slot Fairy entries. Он не доказывает создание entries для всех owned Fairies вне этих пяти слотов. Первый вызов 0x42301C на helper object с parameter 0 — отдельный dispatch на объект с другой vtable; его нельзя смешивать с root screen call.
+
+### B. Rebuild registry из save-backed descriptor
+
+Второй путь независим от пяти-slot bootstrap:
+
+1. 0x420EAD строит/parses descriptor, используя 0x420E38 и индекс из root field +0x290.
+2. Строковые константы в .data по VA 0x5C80BC, 0x5C80C8 и 0x5C80D0 содержат соответственно ..\Save\, .dat и %04d. Формируемый путь имеет вид ..\Save\%04d.dat.
+3. При успешной обработке descriptor функция 0x420EAD вызывает 0x420FBD, затем 0x420C65 и 0x438360.
+4. 0x438360 очищает root+0xC0 и текущую registry, перечисляет descriptor entries, создаёт typed objects через 0x437E7C и обновляет их через 0x4815A5.
+5. Для descriptor entry с CardType 2 и установленным state flag 0x438360 получает slot index через 0x439A2B, очищает прежнюю связь через 0x439A0E, создаёт 0x324-byte active-slot object и добавляет его в root+0xC0 через 0x42FB9D.
+
+**Вывод B:** root registry действительно может пересоздаваться из save-backed descriptor, а active-slot state восстанавливается из descriptor entries. Пока не доказано, что descriptor содержит полный roster всех owned Fairies, а не только элементы конкретного screen/UI state. Не установлены producer файла, формат всех descriptor records и условия rebuild.
+
+### Текущий статус и следующий вопрос
+
+FBM-001 частично выполнена: caller chain пяти active slots и save-backed descriptor rebuild реконструированы. Следующий анализ должен установить происхождение/семантику descriptor entries и runtime writers пяти групп global pointer cells. Не повторять разбор 0x421F02, 0x42301C, 0x438360 и active-slot setter/clear path без нового противоречия или нового образца.
+
 ## Сверка итогов General Book-mechanics audit с последующими результатами (2026-12-31)
 
 Профильная сводка оригинальной Fairy Book создана в docs/reverse-engineering/game-mechanics/fairy-book.md. Она является актуальной точкой входа для устойчивой модели оригинальной Book; этот журнал остаётся первичным хронологическим источником.
