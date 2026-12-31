@@ -9,6 +9,7 @@
 - [Предварительная тематическая карта](topic-map.md) — автоматические указатели по ключевым словам в пользовательских сообщениях; требует ручной проверки.
 - [Топология ветвления](branch-topology.md) — проверка parent/current_node и сохранение альтернативных веток диалога.
 - [Сегментация беседы «Zanzarah 1»](segments/zanzarah-1-segmentation.md) — разделение одного большого разговора на независимые исследовательские линии с message ID и статусами.
+- [Сегментация беседы «Zanzarah 2»](segments/zanzarah-2-segmentation.md) — продолжение ItemFX/Resurrection, проект эффекта №3, XP после боя, скриптовые колоды и duelstart.
 - [Экспортный манифест](../../research-temp/Logs_dump/export_manifest.json) — исходный список файлов и размеров.
 - [Соответствие ID вложений исходным именам](../../research-temp/Logs_dump/conversation_asset_file_names.json).
 
