@@ -396,3 +396,13 @@ Provenance:
 Поиск точного имени, file ID и `sd_0221_light_test.scn` по рекурсивным деревьям трёх доступных веток (`main`, `temp/xlsx-transfer`, `docs/restructure-exe-analysis-2026-12-30`) копий не обнаружил. Для `chart-1.png` и `sd_0221_light_test.scn` manifest supplemental-экспорта прямо указывает `payload_in_source_zip=false`; в отличие от `Screenshots.rar`, их payload в найденном ZIP отсутствуют.
 
 **Статус:** наличие `Screenshots.rar` в источнике доказано; извлечение и криптографическая фиксация самого RAR/BMP ещё не выполнены. Не отмечать эти четыре BMP как отдельно восстановленные.
+
+### 4.16. Исторические ZIP-пакеты Launcher/DLL
+
+Два ранее не описанных на содержательном уровне ZIP-пакета разобраны по внутренним каталогам и выборочным текстовым файлам:
+
+- `ZanzarahRecompile_v5_present_trace.zip` (`file_000000005a6c822fb9b82d5adc550636.dat`, 64 780 B, Git blob `1d946a3f0f8129d9f88d7daa2d349735994fdd6c`): `Hook.cpp`, пример INI, README, diff, build log и DLL. README описывает PresentTrace для `IDirectDrawSurface7::Blt`/`Flip`; заявлена успешная MinGW x86 сборка, но MSVC и любой runtime в игре не проверялись.
+- `ZanzarahRecompile_x86.zip` (`file_000000007864822f9f7f2c90d43be1c1.dat`, 105 267 B, Git blob `cbf855b6687bc38b3b73751924505a15d49d8998`): `Hook.cpp`, `Launcher.cpp`, исходный Hook snapshot, build scripts, diffs, WORKLOG, TESTING, SHA256SUMS, build/environment logs, тестовые утилиты, собранные x86 EXE/DLL. WORKLOG датирован 2026-12-08; заявлена чистая MinGW x86 сборка. Wine smoke test упал при создании префикса до запуска кода проекта; ни Windows runtime, ни запуск в Zanzarah не выполнялись.
+
+Подробный provenance, перечень механизмов и ограничения сохранены в [отдельном аудите исторических Hook/Launcher-пакетов](../../logs/experiments/historical-hook-packages-2026-12.md). Сами исходники не дублировались в рабочие каталоги `Launcher/` и `DLL/`; соответствующие README теперь ссылаются на этот аудит. Исторические пакеты не считать текущей реализацией.
+
