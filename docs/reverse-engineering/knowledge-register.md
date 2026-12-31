@@ -375,3 +375,4 @@
 - поиск реальных UID-аргументов `say` по извлечённым TOML остаётся отдельным техническим пробелом.
 
 Это уточнение меняет актуальный статус задач, но не удаляет исходные статистические наблюдения и не превращает внешнюю модель UID из zzio в доказательство семантики оригинального EXE.
+ The Book vtable slot +0 handler 0x00470460 performs a separate query through Book+0x08 and updates fields based on Book+0x14, but its caller/invocation cadence is not yet established; do not label it a per-frame update method. Confirmed activation/deactivation slots are +0x0C (0x0047065D) and +0x10 (0x0047087B), respectively.
