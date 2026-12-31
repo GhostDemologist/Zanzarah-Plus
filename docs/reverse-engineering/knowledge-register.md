@@ -425,7 +425,7 @@
 3. BKF-007 выполнять только при наличии воспроизводимой runtime-среды; не подменять runtime-проверку повторным статическим анализом.
 4. BKF-008 выполнять только если точный диапазон реальных ID нужен для оценки предельных страниц/совместимости.
 5. Не начинать реализацию DLL до отдельного решения о завершённости исследований и спецификации.
-6. Продолжить FBM-001: producer `0x420D1A` и typed registry serialization установлены. Book main-object path `0x465391 → 0x4689B7` создаёт Fairy UI entry через `0x437EC1` в parent root registry для текущего selected Fairy, но не bulk roster. `0x4665AD` использует отдельный `Book+0x7C` local registry и не наполняет `[Book+0x0C]+0x7C`. Следующий фокус — определить, какие caller/event paths наполняют именно `[Book+0x0C]+0x7C` до/во время `0x43870E`; затем установить соответствие полного owned roster. Отдельно завершить runtime vtable/consumer trace `0x46D282`.
+6. Продолжить FBM-001: Book+0xB4 vtable mapping is resolved: slot `+0x148` → `0x46D282`, slot `+0x54` → `0x46C16C`; the latter creates typed entries in `[Book+0x0C]+0x7C`. `0x46D282` scans the singleton collection at `0x5FA218`, checks property-3 CardId and requests missing entries for EntityId < 0x4D. Next establish the semantic membership of that collection (all loaded DB objects vs owned/active subset) and the runtime event/object identity at dispatcher `0x48F84B`. Then determine whether this scan covers the complete owned roster; do not treat the `<0x4D` filter as a global capacity limit.
 
 ### 10.6 Текущий реестр задач по оригинальной Fairy Book
 
