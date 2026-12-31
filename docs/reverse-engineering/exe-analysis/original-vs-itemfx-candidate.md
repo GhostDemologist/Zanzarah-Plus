@@ -128,5 +128,5 @@
 
 - [Идентификация EXE-образцов](executable-samples.md)
 - [Первичный анализ секции `.itemfx`](itemfx-section-analysis.md)
-- [EXE-патч фиксированного разрешения](resolution-patch-in-itemfx-candidate.md)
+- [актуальную сводку fixed-resolution patch (§5.5)](current-executable-inventory.md#55-исторический-fixed-resolution-patch-в-itemfx-candidate) и [архивную копию прежнего отчёта](../../archive/obsolete/resolution-patch-in-itemfx-candidate.md)
 - [Каталог модификаций v0.2](../../modifications/catalog-v0.2.md)
