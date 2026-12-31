@@ -4138,3 +4138,49 @@ Do not infer that the vector is updated every frame. Its observed rebuild point 
 ### Clarification of +0x7C identity in the final Book activation call chain
 
 Absolute address arithmetic is now explicit: [Book+0x0C] = outerOwner = mainParent+0x7320; Book activation call site 0x0047078B adds 0x7C and passes **the address** mainParent+0x739C to 0x0043870E. The separate 0x160-byte source object constructed at mainParent+0x204 (nested source object at mainParent+0x188 plus 0x7C) is not this lookup base. Same numeric offset, different base objects.
+
+
+## Outer-owner root collection: constructor, fixed slot capacity and owning destructor (2026-12-31)
+
+The root collection used by Book activation has now been traced through the actual outerOwner constructor/destructor pair.
+
+### Identity and initialization chain
+
+- Main parent embeds outerOwner at mainParent+0x7320; outerOwner constructor is 0x0041E99D, vtable 0x005A5DC0.
+- 0x0041E99D calls generic base constructor 0x004226D6 with ECX=outerOwner.
+- 0x004226D6 initializes embedded collection at outerOwner+0x7C through 0x00437E32, then initializes other members and writes its base vtable 0x005A5E40; outerOwner constructor later writes final vtable 0x005A5DC0.
+- Therefore the Book activation call ECX=[Book+0x0C]+0x7C is the address of this embedded root collection: mainParent+0x739C. It is not the separate nested source object at mainParent+0x204.
+
+### Collection storage layout from 0x0055E604
+
+0x00437E32 calls 0x0055E604 with capacity 0x100000 and ownership flag 1. The initializer:
+- [collection+0x00] = 0x100000 slots;
+- [+0x04] = 0, [+0x08] = 0, [+0x0C] = 0x100000;
+- allocates two DWORD arrays of capacity * 4 bytes:
+  - [+0x10] payload-pointer array, every entry initialized to 0;
+  - [+0x14] slot/index array, every entry initialized to 0xFFFFFFFF;
+- [+0x20] = 1 ownership/deleting flag;
+- [+0x18] and [+0x1C] are initialized to 0.
+0x00437E32 additionally resets dirty byte [+0x24] and auxiliary DWORD [+0x28].
+
+The exact domain meaning of each counter/index field is not named beyond its observed use. Insertion code 0x00437FC2 uses [+0x08] as active count, [+0x0C] as free-slot count, [+0x14] as slot/index array and [+0x10] as payload-pointer array; it sets [+0x24] dirty and increments [+0x28] for keys 0x1C..0x2B. 0x00438199 searches active entries by DWORD [entry+0x04] and BYTE [entry+0x10]; a new entry is 0x18 bytes and initialized through 0x00481375.
+
+### Owning cleanup
+
+- OuterOwner destructor 0x0041ED58 calls base destructor 0x00422774 near the end.
+- 0x00422774 calls 0x00437E4D on outerOwner+0x7C, then completes base cleanup through 0x004243A6.
+- 0x00437E4D calls 0x004382F4, then 0x0040D482.
+- 0x004382F4 invokes 0x0055E660, resets [collection+0x28] and marks [collection+0x24].
+- 0x0055E660 walks all 0x100000 payload slots; for every non-null pointer it calls 0x0056BE9B.
+- 0x0056BE9B removes the slot, updates active/free counters and index array, and because ownership flag [collection+0x20] == 1, invokes the entry object's virtual slot +0 with deleting argument 1 before clearing the payload pointer.
+- 0x0040D482 frees both backing arrays at +0x10 and +0x14.
+
+Thus outerOwner+0x7C is an owning fixed-capacity entry pool, not merely a transient view. Book's vector contains pointers resolved from this pool; the pool itself owns its 0x18-byte entry objects and outlives individual Book activations until outerOwner teardown.
+
+### Sample comparison
+
+Ranges 0x0041E99D–0x0041ED52, 0x004226D6–0x004227C0, 0x00437E32–0x00437E7B, 0x00437EC1–0x00438305, 0x0055E604–0x0055E686, 0x0056BE9B–0x0056BEF6 and 0x0040D482–0x0040D498 are byte-identical between the BookFix and baseline samples. The root collection lifecycle is common original logic, not a BookFix patch addition.
+
+**Confirmed:** outerOwner root collection identity; fixed capacity and two arrays; insertion/search field use; owning deletion and array teardown; same code in baseline and BookFix.
+
+**Open:** exact domain meaning of entry key DWORD +0x04 and type byte +0x10; whether every active entry is referenced by the Book vector; full meaning of auxiliary counters +0x18/+0x1C/+0x28; runtime population order and source of root entries.
