@@ -5717,3 +5717,16 @@ The DAT path and Book path now resolve to two different collection owners.
 - Routine `0x4387E9) separately counts CardType 2 records in a supplied collection when byte +0x10 equals 1. This is structurally consistent with the DAT common field named `isInUse/isUsed`; the semantic meaning of this byte in the Book UI registry remains to be traced.
 
 **Correction to previous interpretation:** the savegame InventoryCard list is rootScreen+0x7C, while the Book-visible registry is contextWrapper+0x7C. The host reconciliation method `0x46D282) populates the latter. The five-slot root-screen initialization path `0x422048)/`0x423621) operates on the former. Their synchronization and ownership semantics are still open.
+
+## Book local-list construction and +0x10 state use (2026-12-31)
+
+The Book registry's population/filtering behavior is now more specific.
+
+- `0x43870E` is called by Book page/list setup at `0x47078B`. It initializes `Book+0x170`, iterates the global database map, extracts each record's property 3/CardId, looks up that CardId in contextWrapper+0x7C with `0x4381D1`, and appends the returned entry pointer. There is no direct lookup in rootScreen+0x7C (the DAT inventory collection) and no +0x10 state check in this list builder.
+- Host-subobject method `0x46C6A4` resolves its context wrapper from `[this-0xA8]`, adds +0x7C, and calls `0x4387E9`. This ties the count routine to the Book-visible registry on this path.
+- `0x4387E9` iterates its supplied collection, filters CardType 2, checks entry byte +0x10 equals 1, resolves Fairy EntityId/class through `0x438B66`/`0x49294D`, and counts matches. This is a state-sensitive query over the context-wrapper registry.
+- Host-subobject method `0x46C7B8` performs CardId lookup in contextWrapper+0x7C and branches on the returned entry's +0x10 byte. Book draw method `0x470601` checks the same byte on local-list entries and draws an extra overlay when nonzero.
+- Thus +0x10 is demonstrably a UI-relevant state byte in the Book-visible registry and structurally corresponds to the common byte serialized by the DAT InventoryCard writer. Calling it “owned” is not yet justified; the `zzio` field name `isInUse/isUsed` is only a reference label.
+- Book local-list construction is global-database-driven and registry-gated, not directly inventory-filtered. It can include any global-map Fairy record for which a context-wrapper entry exists. The host scan's EntityId<0x4D condition suggests broad registration of base Fairy definitions, but global-map membership and state synchronization are not fully established.
+
+**Open synchronization question:** identify how the saved rootScreen+0x7C InventoryCard collection and the contextWrapper+0x7C Book registry exchange/update the +0x10 state and Fairy payload fields. Candidate paths include controller synchronizer `0x4CED10`, host reconciliation `0x46D282`, and the Fairy acquisition/removal paths; none is yet proven as the complete bridge.
