@@ -280,8 +280,8 @@ Details child не полагается на pointer из Book local list как
 Связь state flag с пятью активными слотами прослежена:
 
 - Root screen +0xC0 — owning collection ёмкостью пять active-slot objects.
-- При вставке связанного slot object helper path через 0x42FB9D/0x439A1A записывает slot index в [FairyEntry+0x7C] и устанавливает [FairyEntry+0x10]=1.
-- При удалении/destruction path через 0x42D73D/0x439A0E сбрасывает slot index в -1 и очищает state flag.
+- Exact byte setter is `0x481565`: `BYTE [ECX+0x10] = AL`. On a Fairy UI entry, `0x439A1A` writes slot index to `[entry+0x7C]` and calls `0x481565(1)`; its observed caller is `0x42FBBC` inside active-slot insertion `0x42FB9D`.
+- `0x439A0E` writes `0xFFFFFFFF` to `[entry+0x7C]` and calls `0x481565(0)`; observed callers are `0x42D73D` (active-slot removal) and `0x4383FD` (registry rebuild/clear). `0x439960`/`0x43998C` also call `0x481565`, but with a secondary wrapper as ECX, so those calls affect the wrapper's own `+0x10`, not the Fairy entry's active-state flag.
 - Book draw path проверяет этот state flag и рисует дополнительный corner overlay для state-1 Fairy entries.
 - Соседний компонент parent+0x60 управляет active-slot collection; Book parent+0x64 только отображает состояние общего Fairy UI entry.
 
