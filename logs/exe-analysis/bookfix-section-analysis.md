@@ -3494,3 +3494,24 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 - Setter 0x00421073 записывает DWORD в [object+0x284]; его callers существуют в нескольких ветвях родительской подсистемы, но producer именно значения 15 для объекта [eventObject+8] пока не установлен.
 
 Поэтому связь "exit" → dispatch value 15 остаётся гипотезой, основанной на соседстве в одном parser/control-flow path, а не доказанным прямым mapping. Надёжный факт остаётся прежним: когда linked object+0x284 == 15, dispatch method выбирает 0x004ADEB1; при condition=1 этот handler активирует Book state 6 и вызывает 0x004629CA.
+
+
+## Dispatch state field +0x284: setter and producer xref audit (2026-12-31)
+
+0x004A5CD3 — setter для linked state object:
+- получает event object в ECX и новое значение из аргумента;
+- читает текущее значение через 0x0042106C([eventObject+8]);
+- если значение совпадает, возвращает 0 без изменений;
+- иначе вызывает 0x00421073([eventObject+8], newValue), затем 0x004B44C9 для state subobject [eventObject+0x25C], возвращает 1.
+
+0x00421073 — прямой setter DWORD [object+0x284]. Это поле действительно используется dispatch method 0x004A98C2 как jump-table index через getter 0x0042106C.
+
+Проверены прямые call sites 0x004A5CD3 и 0x00421073:
+- у 0x004A5CD3 есть многочисленные callers в обработчиках 0x004A7xxx–0x004B2xxx; видимые immediate state values включают 0, 1, 4, 6, 7, 9, 10, 14, 16, 17, 18, 21, 22, 24, 27, 28, 33, 36–46 и другие;
+- среди видимых immediate arguments прямого call 0x004A5CD3 значение 15 не обнаружено;
+- некоторые callers передают register/stack-derived values, поэтому это не доказывает невозможность установки 15;
+- прямые call sites 0x00421073 также включают setters на других objects (например, owner+0x7320), поэтому их нельзя автоматически считать writers linked state object [eventObject+8].
+
+Таким образом, normalized dispatch value 15 — подтверждённая ветвь dispatch, но его producer в конкретном linked object не найден. Не приписывать его команде "exit": 0x004784D6 сравнивает строки, а 0x004A5CD3 отдельно меняет state code; прямого data-flow между ними нет.
+
+**Следующий приоритет:** установить точный тип объекта [eventObject+8] (его vtable/constructor, в текущем caller это parent+0x77E8) и все writes к его +0x284. Если code 15 формируется внешним script/event producer, потребуется проследить соответствующий setter/callback chain.
