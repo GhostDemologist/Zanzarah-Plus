@@ -3809,3 +3809,24 @@ Each tagged child is created through `0x47E849` using a descriptor assembled by 
 The separate 0x6C-byte state child is created with `0x47E70C` and registered with tag 0. Book handler `0x4708CF` invokes its `0x47E7C3` method, which sets child state byte `[child+0x60]=1` and resets `[child+0x64]=-1`. Its draw path `0x47E7A9` draws the configured resource when `[child+0x24] != -1`. This confirms F1 activates a stateful UI child, but the exact user-facing meaning of that child remains unresolved.
 
 Keyboard identifiers are grounded in the original DirectInput path: `0x427B1B` receives input codes and `0x43808D`/`0x438199` perform code/state lookup. The standard DIK interpretations are F1, Left Ctrl and F4 respectively; this does not by itself establish the action performed by each child binding.
+
+## BookFix sprite object lifecycle: page image vs global arrows (2026-12-31)
+
+Разобраны original helpers used by BookFix page image and arrow objects: `0x5637DA`, `0x563984`, `0x56397B`, `0x56399F` and `0x4D02E4`.
+
+- `0x5637DA` initializes a 0xC8-byte renderable image/sprite wrapper from a resource descriptor. It resolves the descriptor's resource name/type, obtains the underlying render resource, stores the resource pointer and dimensions, and initializes rendering state.
+- `0x56399F` updates/draws the wrapper at its float coordinates `[object+0x04]` / `[object+0x08]` through the renderer helper `0x4EA800`.
+- `0x56397B` is the resource-object destruction path; it invokes `0x4EA380` on the underlying render resource.
+- `0x4D02E4` forwards to `0x535397`, a separate resource-manager release path. BookFix page-image replacement calls both `0x56397B` and `0x4D02E4` for the previous page object.
+
+### Per-Book page image
+
+The page image pointer is stored in `[Book+0x180]`. On page change, BookFix creates a new 0xC8 wrapper from the `colNNNt.bmp` descriptor, centers it, stores it in `[Book+0x180]`, and releases the previous object through `0x56397B` + `0x4D02E4`. Book cleanup `0x47087B` also releases `[Book+0x180]`. This is a per-Book owned object with an observed cleanup path.
+
+### Global arrow objects
+
+Left/right arrow wrappers are allocated lazily by `0x682C10`, initialized from `dnd001t.bmp` / `dnd002t.bmp`, and stored in global slots `0x682F04` / `0x682F08`. Later calls reuse existing non-null pointers and only update coordinates/draw state.
+
+No release or slot-reset path for these two global pointers has been found in `.zbook`, Book cleanup `0x47087B`, or Book deleting destructor `0x470323`. Current evidence therefore supports process-lifetime cached arrow wrappers rather than per-Book ownership. A separate global shutdown cleanup remains possible but has not been located.
+
+Implication for a future DLL port: do not copy the global pointer lifetime blindly. Either reproduce process-lifetime singleton ownership with explicit module shutdown handling, or attach arrow objects to a well-defined owner and release them safely. No implementation decision is made at this research stage.
