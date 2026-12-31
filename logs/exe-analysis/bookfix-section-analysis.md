@@ -2327,3 +2327,27 @@ This generic-call evidence reduces confidence that the indexed-entry records are
 - 0x00461DA0 передаёт `sourceObject+0x1C` в 0x004786D5; helper работает с base/context object и его вложенной collection по +4. Поэтому его `this+0x20` относится к sourceObject+0x3C, а не к sourceObject+0x20.
 
 Это снимает apparent conflict: sourceObject+0x1C — поле текущего entry внутри embedded base/context object, а payload/index arrays находятся в вложенном collection subobject на sourceObject+0x20. Полная семантика первого DWORD (начальное значение задаётся из owner context, затем заменяется текущим entry pointer при traversal) и смысл всех owner/context fields ещё не установлены; не следует называть его vtable или collection pointer.
+
+
+### Использование embedded collection в source-object update path и hit-test records
+
+Проверен caller 0x00447869B в 0x00443171 и его predicate 0x00478C39:
+- 0x00443171 вызывает 0x0047869B с ECX = sourceObject+0x1C и двумя координатными аргументами, взятыми из sourceObject+0x5C/+0x60.
+- 0x0047869B сбрасывает временный state `[this+0x1C] = -1`, `[this+0x20] = 0`, затем проходит embedded collection по адресу this+4 через 0x0042386B. Для каждого entry вызывает 0x00478C39, передавая координаты. При успешном predicate возвращает entry pointer из `[this+0x20]`; иначе null.
+- 0x00478C39 проверяет BYTE `[entry+0x0C]`; если он не нулевой, сравнивает две входные координаты с прямоугольными границами из entry+0x14/+0x1C и entry+0x18/+0x20 (верхняя/нижняя граница зависит от знака сравнений). При изменении BYTE `[entry+0x0D]` с false на true получает связанный объект через `[entry+0x10]` и вызывает `0x0041566A` на вложенном поле `[object+0x1768]`. Назначение side effect пока не установлено.
+- При возврате найденного entry 0x00443171 сохраняет его в sourceObject+0x18, читает `[entry+0x08]` в sourceObject+0x14, при положительном значении меняет BYTE `[entry+0x04]`, затем передаёт `entry+0x48` в helper 0x004432EA для обновления embedded member sourceObject+0x64. Если entry не найден, sourceObject+0x18 очищается, а sourceObject+0x14 получает 0xFFFFFFFF.
+
+Это подтверждает, что embedded collection по sourceObject+0x20 содержит entries, у которых +0x10 — связанный object pointer, +0x0C/+0x0D — byte state fields, +0x14/+0x18/+0x1C/+0x20 участвуют в hit-test rectangle. Это конкретные наблюдаемые роли в данном caller path; не следует переносить их на все record types, используемые shared container helpers.
+
+### Vtable вложенного record 0x6C и виртуальный teardown
+
+По данным `.rdata` по адресу 0x005A7200 восстановлены первые шесть DWORD vtable:
+- slot +0x00 → 0x00477AC5;
+- slot +0x04 → 0x0055AF2C (ret 4, фактически no-op);
+- slot +0x08 → 0x00477A34 (deleting destructor wrapper);
+- slot +0x0C → 0x00477A50 (позиционирование/пересчёт derived координат);
+- slots +0x10 и +0x14 → 0x0058CCAF (plain RET stubs).
+
+0x00477A34 вызывает 0x00487939, который tail-jump-ит в 0x00478BB4; при deleting flag 1 после cleanup освобождает сам record через 0x004D02E4. 0x00478BB4 вызывает 0x00478634 для удаления record из его parent collection, очищает global pointer 0x005F956C (если он указывает на этот объект), затем уничтожает embedded members +0x48 и +0x34 через 0x00401321. 0x00478634 ищет запись по pointer identity в collection, затем вызывает 0x00478785; последний удаляет соответствующий key/index из backing index array через 0x004787CE. Это даёт подтверждённый обратный путь: deleting destructor record → unlink from collection → release record allocation.
+
+Slot +0x00 (0x00477AC5) — крупный update/render-like method, использующий конфигурационную строку и координаты `[this+0x5C]/[this+0x60]`; его точная функция и сценарии вызова пока не полностью установлены. Slot +0x0C (0x00477A50) принимает два координатных аргумента, записывает их в +0x14/+0x18 и вычисляет derived +0x5C/+0x60. Назначение координатных величин в игровом UI не переименовываю без сопоставления с вызывающими сценариями.
