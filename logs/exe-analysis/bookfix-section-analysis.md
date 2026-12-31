@@ -4331,3 +4331,38 @@ This provides a concrete checklist for matching the previously observed FairyRow
 - **User-confirmed:** COL000T background; DND001T/DND002T arrows; INF000T/M corner overlay; overlay means fairy is in the player's current active deck; FBS01 fairy data/parameters/evolution; FBS03 spell data; visible panel content and four remembered parameter labels.
 - **User-supplied hypothesis:** FBS01 references FBS02 for fairy name and description.
 - **Not yet independently verified in EXE/data:** exact FBS01 property mapping, fifth parameter label, FBS02 reference field, active-deck membership lookup, exact INF000T/M frame/resource selection, evolution-label condition.
+
+
+## Static asset/string cross-check after Book presentation clarification (2026-12-31)
+
+A direct byte-string scan was performed on the uploaded `zanthp.1366x768_book_fix.exe` (file size 2,441,216 bytes). For the examined strings, file offsets map to VAs using the image base / observed image mapping; the known asset cluster was cross-checked against the existing string-address notes.
+
+### Confirmed original asset-name cluster
+
+The executable contains the following original resource names in the same string cluster (among others):
+- `inf000t` at file offset `0x1C8878` (VA `0x5C8878`);
+- `inf000m` at file offset `0x1C8880` (VA `0x5C8880`);
+- `wiz000t` at file offset `0x1C8908` (VA `0x5C8908`);
+- `dnd000t` / `dnd000m` in the same nearby resource-name cluster;
+- `col000t` at file offset `0x1CA78C` (VA `0x5CA78C`).
+
+This corroborates the already recorded preload references for `inf000t/m` and `wiz000t`. Combined with the project owner's clarification, the `INF000T/M` role as the fairy-in-active-deck corner overlay is user-confirmed; the executable's presence of the resource names is independently confirmed. The exact overlay rendering call and texture/frame selection have not yet been re-traced in this pass.
+
+### FBS filename scan: negative result with limited scope
+
+A case-insensitive raw ASCII scan of this EXE found no literal `FBS01`, `FBS02`, or `FBS03` strings. This is only a negative result for literal embedded filename strings in this executable image. It does **not** show that these databases are unused: filenames may be assembled, stored in external configuration/resource metadata, or resolved by a generic data-file subsystem. No conclusion about FBS loading should be drawn from this scan alone.
+
+### Data-schema correction
+
+The project owner clarified that FBS03 is the spell database and FBS01 is the fairy database, including fairy parameters and evolution-level information. This supersedes any earlier loose association of FBS03 with fairy/card fields. FBS01 is now the primary data source to inspect for Book fairy properties. FBS02 is a likely source for fairy names/descriptions referenced from FBS01, but that cross-reference remains a hypothesis pending direct record/schema evidence.
+
+### Displayed-stat constraints
+
+The five Book parameters are identified by the project owner as health, speed, jump ability, accuracy, and one currently unrecalled fifth parameter. The fifth label is intentionally left unresolved. The original EXE's UI strings and data access/conversion code must determine it; similarly named fields in external reimplementations are not sufficient evidence.
+
+### Next trace targets
+
+- Revisit the original draw path around the existing `[entry+0x10]` flag and `0x55D5B1` call, then follow the resource handle back to `INF000T/M`.
+- Find the collection/record used to test active-deck membership; distinguish it from the global Book UI registry and from general fairy ownership.
+- Inspect FBS01 schema and identify the five displayed fields and evolution-level field; follow any FBS02 key/reference into name and description resolution.
+- Locate the original strings for the five stat labels and trace their formatting/rendering callers.
