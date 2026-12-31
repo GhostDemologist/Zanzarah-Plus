@@ -4820,3 +4820,41 @@ ZBook's direct platform dependencies identified in this path are the three KERNE
 - Whether the original executable is always mapped at `0x400000` in the supported launch environment, and how the launcher handles an image that cannot be mapped there.
 - Whether any security/compatibility environment blocks or changes legacy profile-API behavior.
 - Whether the future DLL should preserve executable-relative INI semantics or intentionally define a different configuration contract. This is a design decision, not settled by reverse engineering.
+
+
+## Complete static boundary between original .text and ZBook .zbook (2026-12-31)
+
+A full disassembly of the BookFix `.text` section was searched for direct control-flow targets in the `.zbook` address range. The scan was cross-checked against the raw bytes at each target.
+
+### Direct control-flow entrypoints
+
+Exactly eight direct near-JMP instructions in `.text` target code inside `.zbook`:
+
+- `0x470407 → 0x682057`
+- `0x4704FB → 0x682800`
+- `0x470514 → 0x682400`
+- `0x470526 → 0x682910`
+- `0x47059A → 0x682000`
+- `0x4705ED → 0x682024`
+- `0x47061D → 0x682040`
+- `0x4706B4 → 0x682A90`
+
+No additional direct CALL/JMP/Jcc target from the disassembled `.text` section into `.zbook` was found. The only other intentional cross-section reference identified in `.text` is the immediate resource-name pointer at `0x47068E → 0x682620`, used by the original resource-name construction path.
+
+This narrows the statically visible integration boundary to eight code entrypoints plus one data-string substitution. It does not exclude indirect calls through runtime-computed pointers, external writes into the section, or references encoded in data tables; those require separate provenance analysis.
+
+### Internal code/data organization
+
+The `.zbook` section contains:
+- executable hook stubs and helpers at `0x682000` through approximately `0x682B73`;
+- descriptor and resource-name data around `0x682600` and `0x682D00`;
+- configuration/API strings around `0x682D48` through `0x682D87`;
+- global state fields including current page `0x6823FC`, page-image cache key `0x682640`, configured page count `0x682F00`, and arrow wrapper slots `0x682F04/`0x682F08`.
+
+Several code blocks in the section are reached through internal relative branches rather than directly from original `.text`: for example, the grid-filter entry `0x682000` immediately transfers to its body at `0x682200`, and the selected-cell setup entry `0x682024` transfers to `0x68222D`. These are internal trampoline/stub arrangements, not additional original-engine hooks.
+
+### What remains outside the static boundary map
+
+- Identify and classify any indirect runtime references to ZBook globals or helpers.
+- Confirm whether launcher/patch packaging writes or relocates any `.zbook` data before execution; the supplied PE itself has no base-relocation directory.
+- Verify at runtime that all eight entrypoints execute in the expected contexts and that the internal continuation paths preserve stack/register state.
