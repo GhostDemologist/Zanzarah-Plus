@@ -6037,3 +6037,16 @@ Compared the newly reconstructed code ranges in `zanthp.exe`, `zanthp.1366x768.e
 - `0x46D282–0x46D35C` and `0x46C560–0x46C663` (host reconciliation/producer)
 
 **Conclusion:** the pointer-chain correction and lifecycle findings are not artifacts of the 1366x768 or BookFix modifications. No differences were found in the tested code ranges.
+## rootScreen+0x294 manager sources: server, client and UI paths (2026-12-31)
+
+The manager object consumed by host state handler `0x4689B7` is published to rootScreen+0x294 by multiple paths.
+
+- Server/game-state path at `0x4AE6DA` calls `0x421775` with ECX=rootScreen and manager pointer in ESI. Immediately before that it reads the selected active-slot object from manager+0xE0 using selected index manager+0xF4 and calls `0x42E817` with that active-slot object and rootScreen.
+- `0x42E817` reads the Fairy record pointer at activeSlot+0x284 and queries rootScreen+0x7C for descriptor keys 17, 18 and 19 through `0x43808D`; it stores the selected key at activeSlot+0x28C. This is a presence check against the same saved InventoryCard collection.
+- Client path at `0x4AF0FA` resolves a manager via `0x43AF97`, which searches a collection for an object whose +0x74 field matches the rootScreen+0x298 key, then publishes that manager to rootScreen+0x294 via `0x421775`.
+- UI-side conditional path at `0x474E97` compares a candidate manager against rootScreen+0x294 and may replace the pointer through `0x421775` under its float/state condition.
+- Host embedded-subobject method `0x46B2E4` (block `0x46B37C`) also publishes `[this+0xA54]` through `0x421775`.
+
+**Layout confirmation:** manager+0xF4 is the selected index; manager+0xE0 is the active-slot pointer array (also reached as manager+0xC0 subobject +0x20). This is exactly the layout consumed by `0x4689B7` through host+0xB08.
+
+**Impact:** host+0xB08 is a cached binding to a manager that can originate from server/game-state, client lookup, or UI selection paths. The selected active Fairy is then used to ensure the Fairy entry in rootScreen+0x7C and update active-slot state.
