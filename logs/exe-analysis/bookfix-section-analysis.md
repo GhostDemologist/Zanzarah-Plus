@@ -3127,3 +3127,47 @@ Base initializer 0x0044B71B:
 **Подтверждено:** четыре источника находятся в .data указанного EXE; они копируются в четыре runtime buffers; parser cursor шагает на 2 байта; завершающая ветвь сравнивает текущий BYTE с 0x58.
 
 **Открыто:** почему stride равен двум; какие байты/пары соответствуют пользовательскому вводу; являются ли эти patterns cheat codes, UI shortcuts или другим input protocol; кто вызывает virtual slot +0 в runtime.
+
+
+## Уточнение Book pointer ownership: вложенный parent/source object +0x188 (2026-12-31)
+
+Повторно проверен constructor call site 0x0041E9F5 и paired cleanup path вложенного объекта.
+
+### Constructor relationship
+
+В конструкторе owner class 0x0041E99D:
+- ESI — outer owner object;
+- ECX для 0x00426835 = ESI+0x188;
+- аргументы передаются как EDI (separate owner context), ESI (outer owner) и pointer [EDI]+0x2780.
+
+Внутри 0x00426835:
+- this — именно outer+0x188;
+- выделяется объект 0x19C bytes;
+- вызывается 0x0046FC48 с аргументом EDI;
+- возвращённый Book pointer сохраняется в [this+0x64].
+
+Следовательно, Book pointer находится по адресу outer+0x1EC (outer+0x188+0x64), а не outer+0x64. В предыдущих заметках обозначение [parent+0x64] следует читать относительно вложенного parent/source object, не относительно outer owner class.
+
+### Cleanup relationship
+
+В cleanup path 0x00426E? (участок 0x00426ED4):
+- загружается [sourceObject+0x64];
+- если pointer ненулевой, вызывается его virtual slot +8 с аргументом 0;
+- затем очистка продолжается по другим embedded pointers.
+
+Для Book object vtable 0x005A6ED0 slot +8 указывает на 0x00470323. Это связывает source-object cleanup с Book virtual cleanup entry. Полный внутренний контракт 0x00470323 и все его side effects остаются предметом отдельной проверки.
+
+### Lifetime distinction
+
+Итак, различаются три объекта:
+1. outer owner class (vtable 0x005A5DC0), содержит root collection +0x7C;
+2. nested source/parent object at outer+0x188, хранит Book pointer в +0x64;
+3. Book object size 0x19C, создаётся 0x0046FC48, получает outer owner pointer и использует outer+0x7C в update path.
+
+Это исправляет потенциально неоднозначную формулировку о поле +0x64 и делает owner/source/Book pointer graph точнее. Не считать Book объектом, встроенным непосредственно в outer owner; это отдельная allocation, pointer на которую хранится в nested source object.
+
+**Подтверждено статически:** constructor chain outer → nested source object → allocated Book; точное поле хранения Book pointer outer+0x1EC; cleanup вызывает Book vtable slot +8.
+
+**Не установлено:** полный контракт 0x00470323; точный момент cleanup относительно UI state transition и финального outer destructor; возможны ли несколько Book allocations за lifetime одного source object.
+
+**Следующий приоритет:** разобрать 0x00470323, его callers и связь с state switch helper; затем установить, очищается ли Book pointer при каждом выходе из Book state либо только при teardown nested source object.
