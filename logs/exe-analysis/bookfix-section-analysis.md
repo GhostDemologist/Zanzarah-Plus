@@ -5422,5 +5422,5 @@ Additional static cross-reference pass in vanilla `zanthp.exe`:
 - Direct `.text` call to value setter `0x58A9CA`: console `set` branch at `0x4A3AF8`.
 - Direct `.text` calls to config loader `0x58A67D`: `0x44AD25` (WizForm + `*`), `0x49D9FA` (DEBUG_AI + `*`), and `0x4B4B45` (runtime-built arguments).
 
-These direct-call scans identify the visible create/default, config-parse and console-set routes. They do not exclude indirect calls or writes through a resolved value pointer, and no dynamic trace of actual config file opening was available.
+The `main` Git tree was enumerated recursively (301 entries, not truncated): it contains no `.cfg` file and no `WizForm.cfg`; local `/mnt/data` was also checked and contains no `.cfg` file. The available uploaded binaries are EXEs only. These direct-call scans identify the visible create/default, config-parse and console-set routes. They do not exclude indirect calls or writes through a resolved value pointer, and no dynamic trace of actual config file opening was available. Absence from the project tree/uploads is an availability limitation, not evidence that the game installation lacks the file.
 
