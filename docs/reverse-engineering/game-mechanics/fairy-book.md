@@ -174,6 +174,16 @@ The Book-specific path is now confirmed separately from the five-slot bootstrap:
 
 This is a confirmed Book main-object lazy-registration path for the currently selected Fairy and its related UI/active-slot state. It is not evidence that the full owned roster is bulk-loaded into `root+0x7C`; the Book local list is initially derived from wrappers already registered.
 
+#### Separate Book-local registry at `Book+0x7C`
+
+A separate path must not be conflated with the parent root registry used by the Book grid:
+
+- The Book subobject at `Book+0x150` is constructed by `0x463474`; its first field is set to the outer Book pointer. The Book state handler calls `0x4665AD` with `ECX = Book+0x150`.
+- `0x4665AD` therefore uses `ECX = [Book+0x150] + 0x7C = Book+0x7C`, not `[Book+0x0C] + 0x7C`. It looks up/releases a previous entry by the subobject's UID/state, resolves the current record through `0x489FFF`/`0x428379`, and dispatches by CardType: type 2 → `0x437EC1`, type 1 → `0x437F43`, type 0 → `0x437FC2`.
+- In the Fairy branch it reads property index 3 via `0x492980`, extracts EntityId from WORD `+0x02`, and calls `0x437EC1(Book+0x7C, -1, EntityId)`. It then updates the Book subcomponent through `0x463643`/`0x466704`.
+
+This is a Book-local typed UI registry/update path. It is distinct from the parent screen registry `[Book+0x0C]+0x7C` that `0x43870E` enumerates to build the Book grid. Do not count `0x4665AD` as a producer for the Book-visible parent registry without separate evidence.
+
 #### Property-index-3 global scan and deferred UI update
 
 `0x46D282` is another registry-related path. It enumerates global records, resolves property index 3 through `0x492980`, and checks for an existing wrapper in the parent screen's `+0x7C` registry via `0x4381D1`. If no wrapper is found and `WORD [property3Value+0x02] < 0x4D`, it calls a virtual slot `+0x54` on the current object with arguments `(1, BYTE [property3Value+0x01], WORD [property3Value+0x02])`.
