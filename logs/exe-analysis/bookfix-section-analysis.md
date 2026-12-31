@@ -2500,3 +2500,29 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 **Коррекция статуса:** прежнее утверждение об идентичности lookupBase и `0x004615B0` source object отменено. Подтверждён только адресный источник `outerObject+0x7C`. Тип/назначение структуры по этому адресу и её связь (если есть) с child source object ещё не установлены. Root-array investigation нужно перенести на owner `0x0041E9A2` и его constructor/setup paths, а не продолжать приписывать эти массивы `0x004615B0`.
 
 **Следующий приоритет:** восстановить constructor и writes для outer object, передаваемого как `BookThis+0x0C`, затем найти, где инициализируется/пополняется структура по `outer+0x7C`. Параллельно отдельно оставить lifecycle source object `(outer+0x188)+0x7C` и не смешивать его с root lookup.
+
+
+### Owner+0x7C root collection: shared keyed-entry operations and observed callers (2026-12-31)
+
+После разделения outerObject+0x7C и child source allocation проверены непосредственные потребители outerObject+0x7C в методе с ветвлениями вокруг 0x0041F5EF/0x0041F607 и generic helpers 0x00437FC2, 0x00438199, 0x0043C03A.
+
+**Наблюдаемое использование:**
+- В ветви 0x0041F5EF ESI = EBX+0x7C; выполняется 500 вызовов 0x00437FC2 с аргументами (6, -1).
+- В ветви 0x0041F607 тот же base EBX+0x7C используется для 1000 вызовов 0x00437FC2 с аргументами (4, -1).
+- Эти циклы находятся в ветвлении по [EBX+0x354] (наблюдаемые значения 2 и 1 соответственно), после чего функция сбрасывает [EBX+0x354] и [EBX+0x358] в ноль. Смысл этих state values и повторных вызовов пока не установлен.
+
+**Контракт 0x00437FC2 в проверенном call path:**
+- Принимает root collection base в ECX и два stack arguments.
+- Сначала формирует/передаёт составной ключ в 0x00438199, который проходит entries через 0x0042386B и сравнивает DWORD [entry+0x04] и BYTE [entry+0x10] с двумя компонентами запроса.
+- Если matching entry отсутствует, выделяет 0x18 bytes и вызывает 0x00481375 для инициализации новой entry. Затем при втором аргументе -1 делегирует регистрацию в 0x0043C03A; в альтернативной ветви пишет mapping value в index array и payload array через поля collection +0x08/+0x10/+0x14.
+- В общей части увеличивает DWORD [entry+0x0C] и устанавливает BYTE [collection+0x24] = 1. Следовательно, repeated calls с одинаковым ключом могут изменять счётчик существующей entry; однако domain meaning этого счётчика не определён.
+
+**Что это добавляет к root-layout:**
+- Root base outerObject+0x7C действительно используется как indexed collection, чьи traversal fields +0x08/+0x10/+0x14/+0x18/+0x1C потребляются 0x0042386B.
+- В этой collection entry layout как минимум в данном generic helper path включает DWORD key +0x04, BYTE discriminator +0x10 и DWORD counter/value +0x0C. Это не следует автоматически переносить на 0x6C UI records embedded collection по childSource+0x20.
+- В 0x00437FC2 перед 0x0043C03A видна отдельная allocation/initialization ветвь; точная схема key-index array и все состояния capacity/free slots должны ещё раз сопоставляться с 0x0055E604 и 0x0043C03A для конкретного owner collection.
+
+**Ограничения:**
+- Вызовы с (6,-1) и (4,-1) подтверждены в двух конкретных ветвях, но нельзя заключить, что это Book page IDs, fairy IDs, animation states или ресурсы.
+- Не установлено, что эти циклы выполняются при обычном открытии Book: требуется восстановить callers/trigger для метода, содержащего 0x0041F5EF.
+- Не установлено, что outerObject+0x7C является тем же collection, который используется в других subsystems с тем же helper family; concrete object identity остаётся owner-relative.
