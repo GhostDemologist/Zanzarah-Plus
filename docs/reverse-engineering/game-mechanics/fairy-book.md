@@ -131,6 +131,30 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 
 Возможное расхождение overlay при двух entries с одинаковым CardId остаётся структурной гипотезой, а не воспроизведённой runtime-ошибкой.
 
+### 4.6. Запись и восстановление root registry через save descriptor
+
+В базовом EXE подтверждены обе стороны сериализации файла `..\\Save\\_NNNN.dat`:
+
+- Writer `0x420D1A` получает индекс из `[root+0x290]`, вызывает `0x420E38` для построения имени, открывает файл через `0x418A9B` и затем вызывает `0x420AC1` и `0x420C0C`; в конце закрывает stream через `0x418D35`.
+- `0x418A9B` вызывает `CreateFileA` с `GENERIC_WRITE` (`0x40000000`) и `CREATE_ALWAYS` (`dwCreationDisposition=2`), то есть создаёт/перезаписывает целевой файл.
+- `0x420C0C` сериализует несколько частей root-screen state: 8 байт из `root+0x46C`, объект `root+0x264` через `0x425C04`, registry `root+0x7C` через `0x438306`, объект `root+0x47C` через `0x42A70F`, глобальный объект `0x5FAD30` через `0x48D084` и дополнительную структуру через `0x443984`. `0x420AC1` дополнительно сериализует контекст родителя `parent+0x7244`, поле root+0x474 и объект root+0x264.
+
+Следовательно, `.dat` — composite root-screen state descriptor, а не доказанно отдельная таблица Fairy inventory. Его producer установлен (`0x420D1A`), но наличие в registry полного owned roster остаётся отдельным вопросом: сериализуется то, что находится в `root+0x7C` в момент записи.
+
+#### Сериализация generic registry и Fairy UI entry
+
+`0x438306` сохраняет registry collection: записывает её header/count field, проходит элементы через iterator `0x42386B` и для каждого элемента:
+
+1. `0x498FB0` записывает DWORD `[entry+0x04]` — packed CardId;
+2. `0x48156F` записывает common fields `[entry+0x08]`, `[entry+0x0C]` и BYTE `[entry+0x10]`, затем вызывает virtual slot `+0x18` для type-specific payload.
+
+Для Fairy vtable `0x5A63E4` virtual slot `+0x18` указывает на `0x439AB2`. Эта процедура сериализует Fairy-specific fields: DWORDs `+0x38..+0x4C`, четыре 3-byte components из группы `+0x80`, 16 bytes at `+0x18`, active-slot index `+0x7C`, DWORD `+0x68`, 20 bytes at `+0xB4`, DWORDs `+0x58/+0x5C` и string at `+0x8C`.
+
+Read/rebuild side is consistent with the previously traced `0x438360 → 0x437E7C → 0x4815A5` path; the Fairy-specific update virtual slot `+0x1C` resolves through `0x439B98`. Thus the descriptor stores typed registry records with a packed CardId and type-specific state. It does not by itself establish that every owned Fairy is present in the registry.
+
+Direct callers of writer `0x420D1A` in the analyzed image include `0x41F151`, `0x4324BE`, `0x46E4B6`, `0x46E4F2`, `0x46E503`, `0x46EDF9`, `0x46EE27`, `0x4704AE`, `0x474740`, `0x4A36EE`, `0x4AE764`, `0x4B1A53`, `0x4B1AD2` and `0x4B1BCD`. These show that descriptor writing is called from multiple root-screen/state paths; the exact semantic trigger of each caller is not yet fully mapped.
+
+**Граница вывода:** producer and registry serialization are confirmed by static analysis. The descriptor's full gameplay meaning, whether registry membership equals owned-inventory membership, and runtime writers of the five global pointer groups remain open.
 ## 5. Сетка, выбор и панель подробностей
 
 ### 5.1. Сетка и страницы
