@@ -5794,3 +5794,21 @@ SHA-256 verified locally:
 The following code ranges are byte-identical between those two samples: `0x4CEBC0–0x4CF000`, `0x4C75D0–0x4C80F0`, `0x4CC4B0–0x4CC910`, `0x4BB990–0x4BBB6C`, `0x4BDAD0–0x4BDC50`, `0x4C99F0–0x4C9B00`, `0x4C80F0–0x4C8110`, and `0x4CCC10–0x4CCD00`.
 
 **Interpretation boundary:** the server/client controller target is now traced to its initial parent-field source and can be rebound later. This does not identify the runtime class of either target, prove that the target is the Book registry, or establish that the ten-slot payload represents the complete owned-Fairy roster.
+
+ 
+## Server controller target resolves to saved root-screen InventoryCard list (2026-12-31)
+
+A full parent-constructor argument trace resolves the initial server target of `0x4CED10):
+
+1. Root-screen parent constructor at `0x4A272E) calls `0x4B0D95). Its second argument is `&[parent+0x7320]` (pushed at `0x4A2720)).
+2. `0x4B0D95) reads its second argument at `[EBP+0x0C]` and stores it in `[serverParent+0x3D0]` at `0x4B0E14).
+3. At `0x4B149A), the server parent passes `[serverParent+0x3D0]` as arg1 to `0x4BB990).
+4. `0x4BB990) passes that pointer as arg1 to wrapper constructor `0x4C80F0). The wrapper's common base `0x4BD4B0) → `0x4C99F0) stores arg1 at wrapper+0x08.
+5. The wrapper is retained at serverManager+0x04 and passed to `0x4C75D0) at `0x4BBB1C). Shared controller base `0x4CEBC0) stores it at controller+0x74.
+6. Consequently, before later rebind, `[controller+0x74]+0x08 == parent+0x7320). `0x4CED10) accesses target+0x7C, which is the root-screen inline collection serialized by `0x438306) and rebuilt by `0x438360).
+
+This is direct constructor/callsite evidence that the server slot-controller path writes/updates the saved InventoryCard collection. It is not the Book-visible registry at contextWrapper+0x7C.
+
+The client path remains different: client manager constructor `0x4BDAD0) initially receives parent+0x160. Its object is produced through a separate path; it must not be assumed to be the root-screen pointer. The client controller can be rebound later, but the complete source and timing of that rebinding remain open.
+
+**Impact:** the three collection owners remain distinct. The server controller path is now tied to the saved root-screen collection; the Book local list still queries contextWrapper+0x7C; no synchronization bridge between them has yet been proven.
