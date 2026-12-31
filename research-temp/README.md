@@ -1,6 +1,6 @@
 # Temporary research resources
 
-This directory is a temporary research area, not a permanent project dependency. It currently contains original game resources and derivatives that may reproduce game data or script content. The project owner has stated that original FBS resources should eventually be removed from GitHub; decoded material may remain only to the extent that it does not amount to retaining game content. No deletion should be performed until the per-file retention review is complete and recorded.
+This directory is a temporary research area, not a permanent project dependency. It currently contains original game resources and derivatives that may reproduce game data or script content. The project owner has requested removal of original FBS resources and the 17 classified CSV/XLSX derivatives. The per-file review, including exact Git blob SHAs, sizes, content categories and documentation references, is recorded below. A dedicated cleanup commit may now remove only those 24 reviewed files; the 211 TOML script corpus remains outside this decision and requires a separate content/necessity review.
 
 ## Layout
 
