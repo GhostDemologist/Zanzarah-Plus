@@ -3790,3 +3790,22 @@ Do not conflate the two state dimensions:
 ### Scope caution for duplicate-entry risk
 
 Producer `0x46C560` uses a parent context obtained as `[this-0xA8]` and calls the generic registry helpers at `context+0x7C`. The exact object identity of this context relative to Book's `[Book+0x0C]` root screen pointer has not been proven. Do not treat every `0x437EC1` callsite as a producer into the same Book-visible registry. The duplicate risk is structurally established for a single registry, but a concrete duplicate path in the Book's own root context still requires caller/context tracing.
+
+
+## Book child UI registrations and keyboard bindings (2026-12-31)
+
+Повторный разбор `0x46FC48` constructor уточнил пять manager-owned tagged UI children and the separate state child:
+
+| Child tag | Resource UID passed to descriptor builder | Input binding observed |
+|---:|---|---|
+| `0x6100` | `0xAD3AACA1` | none identified in `0x47065D` |
+| `0x6101` | `0x6636B4A1` | DirectInput code `0x3B` (DIK_F1) |
+| `0x6102` | `0xC51E6991` | DirectInput code `0x1D` (DIK_LCONTROL) |
+| `0x6103` | `0x7113B8A1` | DirectInput code `0x3E` (DIK_F4) |
+| `0x6204` | `0xA1B81371` | none identified in `0x47065D` |
+
+Each tagged child is created through `0x47E849` using a descriptor assembled by `0x42CECD`/`0x432EAF`. The original resource names/visual roles for these UIDs have not yet been resolved; do not infer them from tags alone.
+
+The separate 0x6C-byte state child is created with `0x47E70C` and registered with tag 0. Book handler `0x4708CF` invokes its `0x47E7C3` method, which sets child state byte `[child+0x60]=1` and resets `[child+0x64]=-1`. Its draw path `0x47E7A9` draws the configured resource when `[child+0x24] != -1`. This confirms F1 activates a stateful UI child, but the exact user-facing meaning of that child remains unresolved.
+
+Keyboard identifiers are grounded in the original DirectInput path: `0x427B1B` receives input codes and `0x43808D`/`0x438199` perform code/state lookup. The standard DIK interpretations are F1, Left Ctrl and F4 respectively; this does not by itself establish the action performed by each child binding.
