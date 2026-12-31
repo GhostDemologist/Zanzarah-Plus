@@ -5937,3 +5937,14 @@ A review of constructor and function-pointer references shows that the previous 
 - The method clears +0xB08 at `0x468D28`; the setter of a non-null active-slot manager remains unidentified.
 
 **Correction:** treat `0x4689B7` as a candidate host-compatible active-slot-to-registry path, not a confirmed Book-registry synchronization mechanism.
+## `0x4665AD` selector confirmed as CardType (2026-12-31)
+
+The three branches in `0x4665AD` can now be named structurally by cross-checking generic constructor `0x437E7C`.
+
+- `0x437E7C` reads CardType as BYTE at arg+0x01 and EntityId as WORD at arg+0x02. It dispatches CardType 0 → `0x437FC2`, CardType 1 → `0x437F43`, CardType 2 → `0x437EC1`.
+- The three constructors allocate entry payloads of 0x18, 0x20 and 0xD4 bytes respectively. Type 2 uses Fairy-specific initializer `0x438B66` and is the Fairy entry type already identified in the Book profile.
+- `0x4665AD` reads its per-entry selector from subcomponent+0x130+index*0x14 and passes it into one of these three typed constructors. It is therefore CardType, not an unnamed generic state selector.
+- `0x437EC1` takes EntityId as arg1 and slot/atIdx as arg2. A value of -1 uses append helper `0x43C03A`; the `0x4665AD` branches pass -1, so they append the destination typed record.
+- The operation first decrements/removes a source CardId entry with state byte 0 through `0x4380B4`, then appends a destination entry with CardType 0/1/2. CardType 2 is a Fairy destination.
+
+**Interpretation:** this is a typed inventory-card conversion/consume-and-create operation over contextWrapper+0x7C. The exact gameplay feature name (trade, reward, purchase, or crafting) remains unproven, but CardType and append semantics are no longer ambiguous.
