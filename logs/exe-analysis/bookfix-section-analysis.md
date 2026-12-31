@@ -5745,3 +5745,13 @@ Type-compatible candidates for #3:
 - Context wrapper+0x7C is a different collection owner. No evidence yet shows that the controller target resolves to this context wrapper.
 
 **Conclusion:** the controller target is layout-compatible with the root-screen/model family, but its identity remains unresolved. The three collection paths must remain separate in the documentation until the wrapper+0x08 pointer flow is proven.
+## Global database map source established (2026-12-31)
+
+The singleton map consumed by Book/host routines is now tied to the startup database loader.
+
+- At `0x402F9F`, startup calls `0x489FFF`, obtains the singleton object pointer, then calls `0x48A05A` with that pointer in ECX. The singleton is at `0x005FA218`; `0x48A042` is the getter used by later code.
+- `0x48A05A` constructs a path containing `_fb0x00.fbs` and parses records. Its internal loop calls `0x48AE67` at `0x48AB28`, `0x48AB68`, `0x48ABAC`, and `0x48ABE7` to insert key/value records into the singleton map.
+- The Fairy Book local-list builder `0x43870E` and host reconciliation method `0x46D282` both iterate this same singleton map. They read property 3/CardId from each record; `0x46D282` additionally filters CardType 2 and EntityId<0x4D before creating missing context-wrapper registry entries.
+- `_fb0x00.fbs` is a confirmed literal file-name component in the original loader. It is not yet proven to be identical to the external FBS01 resource label, nor is the complete map membership enumerated.
+
+**Impact:** the Book's candidate Fairy list is derived from a startup-loaded database map and the context-wrapper registry, not directly from the saved rootScreen InventoryCard list. Exact record membership and the synchronization of state between the two collections remain open.
