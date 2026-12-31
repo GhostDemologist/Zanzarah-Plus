@@ -4045,3 +4045,37 @@ The previous subsection titled `Exact resource descriptor fields consumed by 0x5
 `0x50E350` similarly returns `[resourceRecord+0x18]`, and `0x50E360(record,index)` reads a DWORD from the array at `[record+0x10]`. These accessors show that the resource record has a structured layout with metadata and an indexed DWORD array, but the semantic names of those fields remain unknown.
 
 This reinforces the corrected separation: descriptor `+0x14` is an optional string pointer; loaded resource record `+0x14` is a DWORD metadata field; wrapper `+0x14` stores only its low byte.
+
+## Global render/resource manager initialization and active virtual adapters (2026-12-31)
+
+Исследован прямой constructor/initialization path `0x40D932` → `0x4EFEC0`, а также реализации, установленные в manager vtable slots `+0x140/+0x144`.
+
+### Global object and initialization
+
+- `0x4EFEC0` writes global pointer `[0x606064] = 0x605F10`.
+- It selects one of two callback pairs based on argument bit 0:
+  - bit 0 set: `[manager+0x140] = 0x4EF700`, `[manager+0x144] = 0x4EF720`;
+  - bit 0 clear: `[manager+0x140] = 0x4F7E90`, `[manager+0x144] = 0x4F7E60`.
+- The observed call from `0x40D932` pushes `(0,1)` and therefore selects the first pair (`0x4EF700/0x4EF720`). This is the initialization mode used by the normal engine startup path in the analysed EXE.
+- `0x4EFEC0` then runs a sequence of resource/device setup helpers (`0x4FC720`, `0x4F8060`, `0x4F3350`, `0x4F80F0`, `0x4EF420`) and sets `[manager+0x14C]=1` on success. The exact high-level labels of these setup stages remain unresolved.
+
+### Active virtual adapter implementations
+
+`0x4EF700` forwards its input to the function pointer `[manager+0x130]`, passing DWORD `[argument+0x10]`.
+
+`0x4EF720` forwards its input to `[manager+0x134]` and returns the original second argument.
+
+Consequently, in the normal startup mode, manager virtual slots `+0x140/+0x144` are adapter thunks over two provider callbacks stored at manager fields `+0x130/+0x134`. The adapters themselves do not implement resource destruction/allocation; they delegate to the provider interface.
+
+`0x4EA380` invokes the manager vtable `+0x5C` and then `+0x144`. Thus the resource detach path's second stage reaches `0x4EF720` in normal startup mode, which forwards to `[manager+0x134]`. The concrete target and contract of that provider callback are not yet identified.
+
+### Alternate mode
+
+The alternate pair `0x4F7E90/0x4F7E60` is a dynamic buffer/iterator-oriented implementation: `0x4F7E90` grows/rewrites a backing array and updates iterator pointers/indices; `0x4F7E60` appends an element pointer. These functions are not selected by the observed normal startup call from `0x40D932`. Their broader role in other initialization modes remains open.
+
+### Evidence boundary and DLL implications
+
+- Confirmed: global manager pointer initialization, normal startup mode selection, and concrete active adapter thunks.
+- Confirmed: BookFix resource detach ultimately delegates through provider callback `[manager+0x134]` in the normal startup mode.
+- Not yet confirmed: what concrete object/function is stored at `+0x134`, what resource lifetime transition it performs, and whether manager shutdown drains all outstanding resource handles.
+- Porting requirement: a DLL must use the host engine's live manager/provider interface or a verified equivalent. Hardcoding `0x4EF720`/`0x4EF700` is not sufficient because they are only thunks and their target fields are runtime-owned.
