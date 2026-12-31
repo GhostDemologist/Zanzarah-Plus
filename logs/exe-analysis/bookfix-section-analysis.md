@@ -1853,3 +1853,16 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 - Некоторые original instructions остаются выполняться после custom code (например, CALL `0x56399F` после `0x470514`, TEST после `0x470526`, conditional branches после `0x47061D` и `0x4706B4`). DLL hook должен сохранять ожидаемые регистры/флаги/стек для этих продолжений.
 - BookFix заменяет часть оригинального fairy-book rendering/navigation loop, но продолжает использовать original helper calls `0x56399F`, `0x55D5B1`, `0x47037D` и object fields. Это подтверждает смешанную архитектуру: custom page logic поверх исходного object/render pipeline.
 - Это сравнение статическое. Runtime register/flags validation не выполнялась.
+
+
+### Исправление: точная идентификация Win32 imports в 0x00682AB0
+
+Уточнена предыдущая запись о конфигурационном API: `0x005A5208` — это IAT slot `GetModuleFileNameA`, а не `GetPrivateProfileIntA`. Вызов чтения ini выполняется через динамически полученный function pointer:
+
+1. `0x00682ACF–0x00682AD1` вызывает `GetModuleFileNameA(NULL, buffer, 0x104)` через IAT `0x005A5208`.
+2. Код находит последний '\\' или '/' в полученном пути и добавляет `ZanzarahBook.ini`.
+3. `0x00682B0E` вызывает `GetModuleHandleA("kernel32.dll")` через IAT `0x005A51F0`.
+4. `0x00682B1E` вызывает `GetProcAddress(module, "GetPrivateProfileIntA")` через IAT `0x005A5204`.
+5. Полученный pointer вызывается с аргументами key `Pages`, section `FairyBook`, default 5 и ini path buffer. Результат ограничивается 1..999.
+
+Итак, функция чтения действительно `GetPrivateProfileIntA`, но она разрешается динамически через GetProcAddress; статический IAT slot `0x005A5208` используется только для GetModuleFileNameA. Предыдущую формулировку, связывающую `0x005A5208` с GetPrivateProfileIntA, считать исправленной.
