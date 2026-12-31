@@ -5359,3 +5359,21 @@ Follow-up on FBS01 property 1 found a separate text-component path in the parent
 
 **Conclusion:** original EXE confirms a special-case Name ForeignKey → fixed Text UID → property-0 string → child text-component path for four observed payload values. It does not prove that these cases cover all Fairy names, nor that the text is the ordinary Fairy name rather than a state label or other UI text. General FBS01 Name → FBS02 mapping remains open.
 
+
+## CVar-backed OWN/OTHER Wizardform bootstrap (2026-12-31)
+
+Revisited the 30 pointer cells previously described as the source for five active Fairy slots. Their names and registration code show that this was incomplete: the EXE registers 60 named CVar variables, split into five OWN and five OTHER Wizardform sets.
+
+**Samples:** vanilla `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`; `zanthp.1366x768.exe` SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+
+- Registration block `0x449CE4–0x44B7D0` contains 60 calls to `0x58A535`, each pairing a CVar object base address with a name string in `.data` around `0x005C9170–0x005C9560`. The names form `OWN_WIZFORM_1–5` and `OTHER_WIZFORM_1–5`; each group has six fields: ID, LEVEL, FIRST_ATTACK_SPELL, SECOND_ATTACK_SPELL, FIRST_SUPPORT_SPELL, SECOND_SUPPORT_SPELL.
+- The pointer cells used by `0x42301C` are the CVar object's `+0x04` fields. `0x58A535` resolves/creates the named variable through `0x58A81C`, stores the returned value-storage pointer at object `+0x04`, and writes default 0 when a new variable is created. `0x58A81C` uses manager `0x58B170` and lookup `0x58B05F`; the singleton manager pointer is at `0x00619958`, and `0x58B05F` searches its name-keyed tree through `0x58B51F`/`0x4178F5`.
+- The value-storage pointer returned by `0x58A81C` points to a record whose float value is at `+0x00`; `0x42301C` loads that float and converts it to integer with the `FISTP`/`0x535370` path.
+- `0x42301C` reads its `includeOwn` byte from `[ESP+4]`. If zero, it branches directly to the OTHER block at `0x4231F8`, skipping OWN. If nonzero, it processes five OWN groups first and then five OTHER groups. Each processed set makes five vtable `+0x28` calls with slot indices 0–4 and the six CVar values, then loops EntityId 0–119 and creates generic `0x20` wrappers through `0x437F43`.
+- Parent state path `0x4A7BFC` calls `0x42301C` twice. At `0x4A7CD8` it passes `ECX` equal to the object returned by `0x58F3A3` (size `0x1CC`, vtable `0x005AAE04`) and `includeOwn=0`; this target's vtable slot `+0x28` is `0x58EFCF`, so it receives OTHER only. At `0x4A7CE2` it passes `ECX=[state+0x08]` and `includeOwn=1`; the root-screen vtable path `0x005A5DC0` has slot `+0x28=0x421F02`, so this target receives OWN and OTHER.
+- This corrects the earlier statement that the `0x42301C` bootstrap only read 30 cells: it reads 30 OWN cells only when `includeOwn!=0`, and always reads 30 OTHER cells. The complete semantic/address table is in `docs/reverse-engineering/game-mechanics/fairy-book.md` §4.4A.
+- CVar setter `0x58A9CA` parses text through `0x545CA9`/`0x592D62` and writes the float value. Its only direct `.text` caller found is the console-command handler's `set` branch at `0x4A3AF8` (command string `set` at `0x005CC4D4`). This confirms one console route for setting CVar values, not the only possible writer or the startup source.
+- Byte-for-byte comparisons between vanilla and 1366x768 baseline succeeded for `0x42301C–0x4233C5`, `0x449CE4–0x44B7D0`, `0x58A535–0x58A6A0`, `0x58B05F–0x58B180`, `0x58A81C–0x58A8CC`, `0x58A9CA–0x58AA30`, `0x4A3A00–0x4A3D11`, and `0x58F3A3–0x58F4A9`; vtables `0x5AAE04` and `0x5A5DC0` are also byte-identical.
+
+**Interpretation boundary:** variable names establish OWN and OTHER sets, and the branch behavior is statically confirmed. The exact runtime meaning of OTHER, the source that populates the CVar manager before the bootstrap, and whether the console `set` command is used in normal gameplay remain unresolved.
+
