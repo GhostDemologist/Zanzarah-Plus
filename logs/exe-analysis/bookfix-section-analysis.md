@@ -2016,3 +2016,16 @@ This confirms the navigation model is a left/right hit band aligned with the two
 - Следовательно, динамический массив Book entries не является автономным источником данных: он формируется из sibling component [parent+0x7C], создаваемого parent constructor. Это подтверждённая object dependency, важная для DLL port: при вызове обновления списка Book должен существовать корректно инициализированный parent+0x7C object.
 
 Не следует называть parent+0x7C inventory/fairy collection без анализа vtable 0x005A6CB8 и его data records. На текущем уровне доказан только размер/constructor/vtable и факт передачи в Book vector-population helper.
+
+
+### Auxiliary object +0x164: вложенный resource lifecycle
+
+Продолжен анализ auxiliary object, который Book method 0x0047072A создаёт размером 0xB90 и сохраняет в [book+0x164]:
+
+- Constructor 0x00487A22 получает owner/context pointer и инициализирует внутренние структуры/строки; в ходе setup использует 0x00565824, 0x005641F7, 0x00560856 и поля, производные от owner+0x7D4/+0x1280/+0x1340. Назначение всех внутренних records пока не установлено.
+- Position/update helper 0x004886F6 записывает два переданных DWORD в [aux+0x138] и [aux+0x13C], затем передаёт их в 0x005642ED для вложенного subobject aux+0x3C. Это подтверждает, что Book update передаёт рассчитанные координаты в auxiliary object, а не только хранит их в Book fields.
+- Destructor 0x00487B3A вызывает 0x00487BD3, затем очищает вложенные members at +0x148, +0x11C, +0x10C, +0xFC, +0xEC, затем вызывает 0x005658A8.
+- 0x00487BD3 проверяет [aux+0x144] и [aux+0x140]; для каждого ненулевого pointer вызывает virtual slot +0x00 с deleting argument 1, после чего очищает соответствующее поле.
+- 0x005658A8 выполняет resource/manager teardown для [aux+0x10]: использует 0x004E9DB0, 0x004E9DA0, 0x004EA380, 0x004E9D80, 0x004E7510, 0x00516210, 0x004EBB00 и 0x004EA040; затем обнуляет [aux+0x10]/[aux+0x0C] и очищает вложенный member aux+0x14 через 0x00412978.
+
+Это подтверждает, что [book+0x164] — не простой координатный buffer: это отдельный крупный объект с двумя virtual-deleted subobjects и собственным resource-manager handle. Тип/домен объекта не установлен. Для DLL port его безопаснее сохранять через исходные constructor/destructor helpers, пока не восстановлены все внутренние ownership dependencies; освобождение только блока 0xB90 без вызова 0x00487B3A было бы некорректным.
