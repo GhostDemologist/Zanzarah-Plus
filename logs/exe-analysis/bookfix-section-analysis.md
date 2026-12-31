@@ -2281,3 +2281,31 @@ This generic-call evidence reduces confidence that the indexed-entry records are
 - 0x0040D482 освобождает два указателя из полей +0x10 и +0x14 переданного контейнера. Он вызывается из 0x004785AF для member +0x04, то есть после child cleanup освобождается backing storage embedded collection.
 
 Подтверждённая картина: deleting path source object выполняет обход child objects, освобождает/сбрасывает index entries и backing allocations embedded collection. Не установлены точные структуры обоих уровней указателей, роль BYTE +0x20 в 0x004787CE за пределами условного вызова deleting slot, и ownership policy для всех payload types.
+
+
+### Повторная проверка embedded collection teardown: уточнение относительных смещений и индексного массива
+
+Повторно разобраны точные инструкции 0x004785F1, 0x004787A7 и 0x004787CE. В предыдущей записи формулировка «массив [this+0x10]» была недостаточно точной: 0x004785F1 вызывает 0x004787A7 с ECX = this+4. Поэтому offsets в 0x004787A7/0x004787CE относятся к embedded subobject по адресу sourceObject+0x20, а не непосредственно к sourceObject.
+
+Для subobject, переданного в 0x004787A7/0x004787CE, подтверждены обращения:
+- +0x00: число записей, используемое верхней границей обхода;
+- +0x08: уменьшаемое число/граница активного диапазона;
+- +0x0C: счётчик, увеличиваемый при удалении;
+- +0x10: указатель на массив payload pointers;
+- +0x14: указатель на DWORD-массив ключей/индексов, по которому 0x004787CE ищет переданное значение;
+- +0x20: BYTE-флаг, управляющий вызовом deleting virtual slot для payload pointer.
+
+0x004787A7 проходит i = 0..[subobject], проверяет [subobject+0x10][i] на null и вызывает 0x004787CE(subobject, i) для ненулевых элементов. 0x004787CE увеличивает +0x0C, уменьшает +0x08, ищет переданный DWORD в массиве [subobject+0x14] в пределах нового +0x08, при совпадении переносит последний DWORD активного диапазона на найденную позицию, записывает -1 в последний слот и, если BYTE +0x20 ненулевой, вызывает deleting slot +0x08 для payload pointer [subobject+0x10][i]. Затем соответствующий payload slot обнуляется.
+
+Следовательно, +0x14 не является массивом payload pointers: payload pointers находятся в +0x10, а +0x14 содержит отдельный DWORD index/key array. Их точная семантика (стабильный ID, sparse index или внутренний handle) ещё не установлена. Нельзя называть +0x20 универсальным ownership flag без проверки всех constructor paths.
+
+В 0x004785F1 до этого array cleanup отдельно обходится indexed-entry collection по адресу this+4 через 0x0042386B; для каждого entry читается [entry+0x20] и вызывается deleting virtual slot +0x08, если указатель ненулевой. Это отдельный слой от payload pointer array внутри subobject this+4. Различие двух слоёв подтверждено разными базовыми адресами и разными обходами; их точные типы и совместное владение остаются открытыми.
+
+### Конструкторы вложенных UI/resource records: контекст вызовов 0x0047795F
+
+Проверены конкретные вызовы 0x0047795F из constructor 0x004615B0. В каждом случае:
+- ECX перед вызовом указывает на свежевыделенный блок 0x6C bytes;
+- в stack arguments передаются descriptor/параметры, ссылка на embedded collection (например, &sourceObject+0x1C) и один из IDs 0x3001–0x3004;
+- 0x0047795F устанавливает vtable 0x005A7200 для создаваемого record и делегирует основную инициализацию 0x0047888F; затем извлекает связанные значения из descriptor/resource record и вызывает 0x00477A50 для настройки derived state.
+
+Таким образом, 0x0047795F — не просто функция вставки в collection: она является constructor-like initializer для 0x6C record, который получает collection reference и ID как параметры. Точное распределение полей самого 0x6C объекта и смысл vtable slots 0x005A7200 ещё не восстановлены. Вызовы 0x0047795F из других подсистем многочисленны; его общую семантику нельзя выводить только из четырёх Book source-object call sites.
