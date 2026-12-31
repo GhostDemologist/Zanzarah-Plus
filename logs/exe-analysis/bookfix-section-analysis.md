@@ -2939,3 +2939,70 @@ Details destructor 0x487BD3 вызывает 0x560B5C на collection +0x148. Э
 7. очищает прежние wrappers при следующем выборе и при уничтожении details child.
 
 Это подтверждённая схема подготовки actor/model resources. Точная роль двух wrappers (+0x140/+0x144) и точное поле FairyRow, из которого получается каждый filename, пока не установлены. Наиболее перспективные кандидаты — Mesh, EvolCId и EvolVar; прямое соответствие ещё нужно восстановить.
+
+
+## Восстановлена ActorEx description pipeline: body + wings + animation + bone bindings
+
+Углублённый разбор 0x560905 и строковых ключей позволил установить назначение двух model wrappers +0x140/+0x144.
+
+### ActorEx description file
+
+В оригинальном EXE найдены ключи ActorEx descriptor:
+- `ActorExDescriptionFile` (VA 0x5DD4BC);
+- `ModelFilename_Body` (0x5DD4A8);
+- `AnimationPoolID_Body` (0x5DD490);
+- `AnimationFilename_Body` (0x5DD478);
+- `ModelFilename_Wings` (0x5DD464);
+- `AnimationPoolID_Wings` (0x5DD44C);
+- `AnimationFilename_Wings` (0x5DD434);
+- `AttachWingsToBone` (0x5DD420);
+- `HeadBoneID` (0x5DD414);
+- `EffectBoneID` (0x5DD404).
+
+Также в EXE присутствуют расширения `.aed` (VA 0x5C8254) и `.dff` (0x5C8190), а также ActorsEx model/texture directories.
+
+В 0x4883B5–0x4883C6 Book detail update строит путь к ActorEx description file:
+`..\\Resources\\Models\\ActorsEx\\<resolved-name>.aed`.
+
+### Parser 0x560905
+
+0x560905:
+- очищает прежние body/wings resource lists;
+- получает ActorExDescriptionFile descriptor;
+- читает его key/value fields через 0x419089 и проверяет наличие значений через 0x416E2E;
+- сохраняет ModelFilename_Body в resource manager +0x10;
+- сохраняет ModelFilename_Wings в +0x52C;
+- сохраняет AnimationPoolID_Body/Wings в соответствующие manager fields;
+- добавляет AnimationFilename_Body/Wings в animation descriptor arrays;
+- сохраняет AttachWingsToBone, HeadBoneID и EffectBoneID в fields +0x04/+0x08/+0x0C;
+- завершает обновление через 0x560BFE.
+
+### Два model wrappers
+
+В 0x4884A7 вызывается 0x560D8F, который возвращает ModelFilename_Body из resource manager +0x148. Далее строится:
+- `..\\Resources\\Models\\ActorsEx\\<ModelFilename_Body>.dff`;
+- связанный texture path в `..\\Resources\\Textures\\ActorsEx\\`.
+
+Этот ресурс создаётся как wrapper +0x140.
+
+В 0x488573 вызывается 0x560DCC, который возвращает ModelFilename_Wings из того же manager. Если wings resource присутствует, строится аналогичный path и создаётся wrapper +0x144.
+
+Оба wrappers регистрируются в ActorEx resource manager +0x148 через 0x560F44. Manager также хранит animation pool/file information и bone bindings. Его destructor 0x560B5C очищает внутренние body/wings resource lists; wrapper destructor 0x560EB7 освобождает отдельный 0x2C block.
+
+### Подтверждённая модель отображения
+
+Теперь можно утверждать, что Book detail panel отображает Fairy как ActorEx assembly, а не как одну простую bitmap/model:
+1. По выбранной Fairy record вычисляется/resolves ActorEx description name.
+2. Загружается `.aed` description file.
+3. Из него извлекаются body и optional wings model filenames.
+4. Для body и wings отдельно загружаются `.dff` resources и ActorsEx textures.
+5. Извлекаются animation pool IDs и animation filenames для body/wings.
+6. Извлекаются bone bindings: AttachWingsToBone, HeadBoneID, EffectBoneID.
+7. Body wrapper +0x140 и optional wings wrapper +0x144 регистрируются в ActorEx manager +0x148.
+8. Manager управляет ресурсами и их lifetime; при смене selected Fairy предыдущая assembly очищается и создаётся новая.
+
+### Оставшаяся неопределённость
+
+Точная формула получения ActorExDescriptionFile name из FairyRow ещё не восстановлена. В 0x487EDC используются EvolCId/EvolVar и global-map lookups, но пока не доказано, какой именно из этих values образует ActorEx name и как учитываются fallback/default entries.
+
+Роль AttachWingsToBone/HeadBoneID/EffectBoneID в дальнейшей сценовой сборке также требует анализа downstream consumer-а. Но их чтение из ActorEx descriptor оригинальным EXE подтверждено.
