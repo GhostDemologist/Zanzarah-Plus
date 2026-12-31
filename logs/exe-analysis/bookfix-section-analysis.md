@@ -3006,3 +3006,25 @@ Details destructor 0x487BD3 вызывает 0x560B5C на collection +0x148. Э
 Точная формула получения ActorExDescriptionFile name из FairyRow ещё не восстановлена. В 0x487EDC используются EvolCId/EvolVar и global-map lookups, но пока не доказано, какой именно из этих values образует ActorEx name и как учитываются fallback/default entries.
 
 Роль AttachWingsToBone/HeadBoneID/EffectBoneID в дальнейшей сценовой сборке также требует анализа downstream consumer-а. Но их чтение из ActorEx descriptor оригинальным EXE подтверждено.
+
+### РАЗРЕШЕНО: ActorExDescriptionFile name берётся из FairyRow.Mesh (property 0)
+
+В 0x488367:
+- ECX = [detailsChild+0xD8] (selected Fairy record);
+- вызывается 0x492920, generic getter property index 0;
+- результат копируется в локальный string object [ebp-0x50].
+
+В zzio FairyRow.cs property/cell index 0 — Mesh. Это прямое совпадение original accessor index 0 с FairyRow schema.
+
+Далее:
+- 0x4883A9 извлекает string data pointer из локального Mesh string object;
+- если Mesh string пуст, используется fallback string object по VA 0x5A54A8;
+- 0x40FF91 формирует path descriptor из Mesh name, extension и directory;
+- аргументы — .aed (0x5C8254) и ..\\Resources\\Models\\ActorsEx\\ (0x5C825C);
+- 0x534FB6 форматирует итоговую строку через template %s%s%s (0x5C69FC);
+- результат передаётся в ActorEx descriptor parser 0x560905.
+
+Следовательно, подтверждённая цепочка:
+FairyRow.Mesh (property 0) → ..\\Resources\\Models\\ActorsEx\\<Mesh>.aed → ActorExDescriptionFile parser → Body/Wings model descriptors.
+
+Это снимает прежнюю неопределённость о поле, задающем ActorEx description filename. EvolCId/EvolVar используются в соседних detail lookups, но прямой .aed filename строится из Mesh property 0.
