@@ -4003,3 +4003,18 @@ Also unresolved: the exact meaning of the resource handles stored at wrapper `+0
 Confirmed: sprite wrappers depend on one shared manager interface, with distinct manager operations for coordinate update, resource detach, and auxiliary handle refresh. This is not a self-contained sprite renderer.
 
 Not established: names or high-level meanings of the manager vtable methods, whether `+0x8C` performs immediate rendering or queues an update, and the ownership semantics of the auxiliary handles returned by `0x4E7530`/`0x4EA440`. Those require resolving the concrete manager implementation behind `[0x606064]` and its selected submanager.
+
+## Constructor-side audit of Book cursor-coordinate fields (2026-12-31)
+
+Проверены `0x46FC48` (Book constructor), `0x4430FF` (base constructor) and `0x47037D` (Book hit-test) directly in `zanthp.1366x768_book_fix.exe`.
+
+- `0x47037D` unequivocally reads DWORD `[Book+0x5C]` and `[Book+0x60]` with `FILD`, so both are consumed as signed integer coordinates and compared against float Book origin `[Book+0x184]/[Book+0x188]`.
+- `0x46FC48` initializes the Book grid/list, details pointer, page image pointer, selected index and float geometry fields `+0x184..+0x190`, but contains no initialization of `+0x5C/+0x60`.
+- Base constructor `0x4430FF` initializes `+0x04/+0x08/+0x0C`, `+0x10/+0x18`, manager `+0x1C`, and state `+0xB0`; it also does not initialize `+0x5C/+0x60`.
+- The base update path `0x443171` later reads `[this+0x5C]/[this+0x60]` and forwards them to `0x47869B`, but that is a consumer, not a setter.
+
+Thus the coordinate fields are externally populated after construction (or by a constructor/initializer path not yet identified); they are not initialized by the Book constructor or the known base constructor. This also means static analysis must not assume their initial value is zero. The first-use ordering and exact producer remain open.
+
+### Search boundary
+
+A whole-`.text` scan for direct DWORD stores to `[reg+0x5C]`/`[reg+0x60]` found many unrelated classes and did not yield an unambiguous Book-specific setter. Register-relative stores cannot be assigned to Book solely by matching field offsets. The next useful path is to identify the UI event-dispatch function that supplies Book's event coordinates, then trace its object identity into the Book instance.
