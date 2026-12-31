@@ -627,3 +627,15 @@ A constructor-argument audit corrected the earlier claim that Book+0x0C points d
 - The context wrapper's +0x7C field is not shown to be a collection at all; its type and semantic role remain open.
 
 **Withdrawn:** the previous split “DAT InventoryCard collection = rootScreen+0x7C” versus “Book-visible registry = contextWrapper+0x7C” was incorrect. The Book grid and DAT use the same rootScreen+0x7C collection.
+#### Active-slot manager binding lifecycle (`host+0xB08` ← `rootScreen+0x294`)
+
+The manager pointer consumed by `0x4689B7` has a concrete binding path:
+
+- `0x463E44` is a host-component method. If host+0xB08 is null, it loads the manager pointer from `[rootScreen+0x294]` (rootScreen is `[host+0x0C]`) and stores it at host+0xB08. It also reads manager+0x13C and calls `0x49629F` as part of setup.
+- `0x463E44` has direct callers at `0x427366`, `0x4273B1`, `0x4273C5`, `0x427438`, and `0x463DEC`. The last caller is a host state transition helper: `0x463DE5` calls `0x463E44(1,-1)`, then calls `0x46400D` with state value 3 and `0x469973`.
+- The rootScreen+0x294 field is set by `0x421775`: it stores the supplied manager pointer at rootScreen+0x294, stores `[manager+0x74]` at rootScreen+0x298, and sets byte rootScreen+0x488 to 1.
+- Host embedded-subobject method `0x46B37C` calls `0x421775` with ECX=rootScreen and argument `[this+0xA54]`. Thus the active manager object held by the embedded subobject is published to rootScreen+0x294. Before publishing, it compares the old rootScreen+0x294 value through `0x421792`.
+- The embedded-subobject manager field +0xA54 is initialized to zero by `0x428621`. It is set by `0x429251` and `0x42928F` to an object returned by `0x5550F8` using the resource/source at this+0xA64; `0x4292DF` clears it through `0x555351`, and `0x4292FF` also resets +0xA58. These helpers are called by host/UI paths including `0x428AF8`, `0x4774D2`, `0x4774F9`, and `0x478F12`.
+- `0x4689B7` then uses host+0xB08 as the active manager: selected index at manager+0xF4, active-slot collection at manager+0xC0, and active-slot object record pointer at +0x284. It creates/updates the corresponding Fairy entry in rootScreen+0x7C and ensures the rootScreen active-slot object at rootScreen+0xC0.
+
+**Lifecycle interpretation:** an embedded UI/model object is created or rebound at subobject+0xA54, published to rootScreen+0x294, copied into host+0xB08 by `0x463E44`, and then consumed by `0x4689B7` during state case 3. This closes the previously open host+0xB08 setter. The exact semantic identity of the manager object and the UI meaning of the triggering states remain unresolved.
