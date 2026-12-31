@@ -1,5 +1,0 @@
-UID = "39B7B084"
-Name = "F566BE01"
-InitScript = """
-setNpcType.3
-defaultWizForm.65.0.42"""
