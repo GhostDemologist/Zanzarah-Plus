@@ -106,15 +106,31 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 
 Подтверждены два разных механизма пополнения/восстановления root registry.
 
-**A. Bootstrap пяти active slots через 0x421F02**
+**A. CVar-backed bootstrap for OWN/OTHER Wizardforms (`0x42301C`)**
 
-- Родительский объект создаёт root screen subobject по адресу parent+0x7320 через constructor 0x41E99D. Его vtable — 0x5A5DC0; slot +0x28 указывает на 0x421F02.
-- Wrapper constructor 0x4A5BA9 сохраняет указатель на этот root screen в собственном поле +0x08. В state-transition path 0x4A7B03 вызывает 0x4A7BFC; тот очищает root+0xC0 и root+0x7C, затем вызывает 0x42301C на root screen с параметром 1.
-- В ветви parameter=1 функция 0x42301C пять раз вызывает virtual slot +0x28, передавая slot indices 0–4 и шесть значений, полученных из пяти групп global pointer cells. 0x535370 преобразует прочитанные float values в integer arguments.
-- 0x421F02 интерпретирует аргумент 2 как Fairy EntityId, аргумент 3 передаёт в Fairy-record lookup, аргументы 4–7 использует для создания до четырёх дополнительных 0x20-byte generic wrappers. Для каждого вызова создаётся 0xD4-byte Fairy UI entry через 0x437EC1, 0x324-byte active-slot object и запись в root+0xC0 по slot index.
-- Пять групп global pointer cells находятся в zero-filled virtual tail секции .data, за пределами raw data. Прямой xref scan всего .text находит только чтения этих 30 cells в 0x42301C; absolute writes в сами cells не обнаружены. Это не исключает indexed/indirect writes или записи из другого модуля. По дисковому EXE нельзя установить текущие EntityId/auxiliary values или их runtime producer.
+- Registration block `0x449CE4–0x44B7D0` calls `0x58A535` for 60 named variables. The names are stored in `.data` around VA `0x005C9170–0x005C9560`: five `OWN_WIZFORM_n` groups and five `OTHER_WIZFORM_n` groups, each with `ID`, `LEVEL`, `FIRST_ATTACK_SPELL`, `SECOND_ATTACK_SPELL`, `FIRST_SUPPORT_SPELL`, and `SECOND_SUPPORT_SPELL`.
+- Each CVar object has its pointer-to-runtime-float in `[CVarObject+0x04]`. Constructor `0x58A535` resolves/creates the named variable through `0x58A81C`, stores the returned pointer at `+0x04`, and writes the default value when creating a new variable. `0x58A81C` uses manager/helper chain `0x58B170` → `0x58B05F`; the manager's external/config-file loading path remains unresolved. Thus the previous direct absolute-write scan missed the generic indirect `this+0x04` CVar assignment.
+- The pointer cells read by `0x42301C` are listed below in semantic field order. They are pointer cells, not the float values themselves:
 
-Этот caller path подтверждает создание пяти active-slot entries. Он сам по себе не доказывает, что так создаются все Fairy, принадлежащие игроку.
+| Set | ID | LEVEL | FIRST_ATTACK | SECOND_ATTACK | FIRST_SUPPORT | SECOND_SUPPORT |
+|---|---:|---:|---:|---:|---:|---:|
+| OWN_WIZFORM_1 | `0x5F8A14` | `0x5F89F4` | `0x5F89DC` | `0x5F89C4` | `0x5F89AC` | `0x5F8994` |
+| OWN_WIZFORM_2 | `0x5F897C` | `0x5F8964` | `0x5F894C` | `0x5F892C` | `0x5F8914` | `0x5F88FC` |
+| OWN_WIZFORM_3 | `0x5F88E4` | `0x5F88CC` | `0x5F88B4` | `0x5F889C` | `0x5F8884` | `0x5F8864` |
+| OWN_WIZFORM_4 | `0x5F884C` | `0x5F8834` | `0x5F881C` | `0x5F8804` | `0x5F87EC` | `0x5F87D4` |
+| OWN_WIZFORM_5 | `0x5F87BC` | `0x5F879C` | `0x5F8784` | `0x5F876C` | `0x5F8754` | `0x5F873C` |
+| OTHER_WIZFORM_1 | `0x5F8724` | `0x5F870C` | `0x5F86F4` | `0x5F86DC` | `0x5F86C4` | `0x5F86AC` |
+| OTHER_WIZFORM_2 | `0x5F8694` | `0x5F867C` | `0x5F8664` | `0x5F864C` | `0x5F8634` | `0x5F861C` |
+| OTHER_WIZFORM_3 | `0x5F8604` | `0x5F85EC` | `0x5F85D4` | `0x5F85BC` | `0x5F85A4` | `0x5F858C` |
+| OTHER_WIZFORM_4 | `0x5F8574` | `0x5F855C` | `0x5F8544` | `0x5F852C` | `0x5F8514` | `0x5F84FC` |
+| OTHER_WIZFORM_5 | `0x5F84E4` | `0x5F84CC` | `0x5F84B4` | `0x5F849C` | `0x5F8484` | `0x5F846C` |
+
+- `0x42301C` takes a one-byte `includeOwn` argument. If it is zero, the initial branch jumps directly to the `OTHER_WIZFORM` block at `0x4231F8`; if nonzero, it processes the five `OWN_WIZFORM` groups first and then always processes the five `OTHER_WIZFORM` groups. For each included set it calls the target object's virtual slot `+0x28` five times with slot indices 0–4 and the six CVar values (float-to-int conversion via `0x535370`), then creates 120 generic `0x20` wrappers for EntityId values 0–119 through `0x437F43`.
+- Parent state transition `0x4A7BFC` calls `0x42301C` twice: first with `ECX` equal to the object returned by `0x58F3A3` (size `0x1CC`, vtable `0x005AAE04`) and `includeOwn=0`; its slot `+0x28` is `0x58EFCF`, so this object receives only the five `OTHER_WIZFORM` entries and their 120 generic wrappers. It then calls `0x42301C` with `ECX=[state+0x08]` and `includeOwn=1`; the root-screen class path uses vtable `0x005A5DC0`, slot `+0x28 = 0x421F02`, and receives five OWN plus five OTHER Wizardform entries, with 120 generic wrappers per set.
+- `0x421F02` interprets the Fairy ID, level and four spell values, creates a `0xD4` Fairy UI entry through `0x437EC1`, creates up to four associated `0x20` wrappers through `0x437F43`, and inserts a `0x324` active-slot object through `0x42CF4A`/`0x42FB9D`. The auxiliary object's `0x58EFCF` method follows a parallel Fairy/active-slot insertion path.
+- The literal `OWN`/`OTHER` variable names establish two distinct five-Wizardform sets. `OTHER` likely denotes the other side/participant, but its exact runtime role is not proven by these names alone. The code ranges `0x42301C–0x4233C5` and `0x449CE4–0x44B7D0`, plus the variable-name data range `0x5C9170–0x5C9580`, are byte-identical between vanilla `zanthp.exe` and the 1366x768 baseline.
+
+**Interpretation boundary:** this confirms the CVar names, pointer fields, two-set bootstrap and the exact `includeOwn` branch behavior. It does not yet establish where the CVar manager (`0x58B170`/`0x58B05F`) obtains the values, nor the complete gameplay meaning of the OTHER set.
 
 **B. Rebuild root registry из save-backed descriptor**
 
