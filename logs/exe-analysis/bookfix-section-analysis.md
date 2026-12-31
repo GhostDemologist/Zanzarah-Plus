@@ -5764,3 +5764,33 @@ The current raw FBS audit (`references/fbs-original-resource-audit.md`, §3) ide
 - The Book/host routines iterate the singleton and interpret property 3 as CardId. The exact relationship between this runtime map, the FBS00 index, and the FBS01 Fairy rows still needs reconstruction. Do not equate the map with FBS01 based only on the `_fb0x00.fbs` string.
 
 **Correction:** the prior wording “global map source” should be read as “startup database/index loader path containing `_fb0x00.fbs`”; it is not evidence that the map itself is the FBS01 Fairy table.
+ 
+## Controller target provenance and descriptor layout (2026-12-31)
+
+This pass refined the server/client controller path without equating its target with the Book-visible registry.
+
+### Confirmed constructor chain
+
+- Shared controller constructor `0x4CEBC0) stores arg1 at controller+0x74 and arg2 at controller+0x78. It allocates ten independent 0x178-byte slot descriptors and stores their pointers from controller+0x7C through +0xA0.
+- Descriptor constructor `0x4CDDE0) initializes vector-like regions at +0x04 and +0xBC using `0x4CF520), and clears state byte +0x174.
+- Server manager path: `0x4B149A) passes parent+0x3D0 as arg1 to `0x4BB990). `0x4BB990) creates wrapper through `0x4C80F0); this calls `0x4BD4B0) → `0x4C99F0), which stores wrapper arg1 at wrapper+0x08. The wrapper is retained at serverManager+0x04 and passed to controller constructor `0x4C75D0) at `0x4BBB1C). Thus initial `[controller+0x74]+0x08` resolves to the original parent+0x3D0 pointer.
+- Client manager path: `0x4B245A) passes parent+0x160 as arg1 to `0x4BDAD0). `0x4BDAD0) creates wrapper through `0x4CCC10), sharing `0x4BD4B0) → `0x4C99F0); wrapper+0x08 stores the first argument. The wrapper is retained at clientManager+0x04 and passed to `0x4CC4B0) at `0x4BDC0D). Thus initial `[controller+0x74]+0x08` resolves to parent+0x160.
+- The server/client sources differ by parent offset. This establishes initial pointer provenance, not equivalence of the two target objects.
+- Server `0x4C7F00) and client `0x4CCCE0) can rebind controller+0x74 from an argument-provided pointer under state guards. The +0x78 field is not read by `0x4CED10).
+
+### Confirmed descriptor processing
+
+- `0x4CED10) is called with one descriptor pointer selected from the ten pointers at controller+0x7C..+0xA0. It is not called with the target pointer itself.
+- It resolves target as `[controller+0x74]+0x08), then uses target+0x7C for registry lookup, removal/update and typed entry creation.
+- Each descriptor is 0x178 bytes, with two vector-like 0xB8-byte regions at +0x04 and +0xBC and state byte +0x174. The routine selects inline/alternate storage based on vector begin/end state and processes four primary groups plus four associated positions.
+- No semantic names for those payload groups/positions have been established. The exact target class and its relationship to the Book-visible context wrapper remain unresolved.
+
+### Binary comparison
+
+SHA-256 verified locally:
+- vanilla `zanthp.exe`: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`
+- 1366x768 baseline `zanthp.1366x768.exe`: `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`
+
+The following code ranges are byte-identical between those two samples: `0x4CEBC0–0x4CF000`, `0x4C75D0–0x4C80F0`, `0x4CC4B0–0x4CC910`, `0x4BB990–0x4BBB6C`, `0x4BDAD0–0x4BDC50`, `0x4C99F0–0x4C9B00`, `0x4C80F0–0x4C8110`, and `0x4CCC10–0x4CCD00`.
+
+**Interpretation boundary:** the server/client controller target is now traced to its initial parent-field source and can be rebound later. This does not identify the runtime class of either target, prove that the target is the Book registry, or establish that the ten-slot payload represents the complete owned-Fairy roster.
