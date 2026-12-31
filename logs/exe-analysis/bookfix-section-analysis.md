@@ -3216,3 +3216,16 @@ This is a useful candidate mapping for interpreting .aed animation type values, 
 Следовательно, оригинальный ActorEx parser работает поверх generic named-field descriptor object. Он не зависит от фиксированного порядка всех полей в .aed: он запрашивает конкретные имена. Неизвестные дополнительные поля, вероятно, остаются незатронутыми, но точное поведение при malformed/unknown sections не установлено.
 
 Это важно для переноса: надёжнее сохранять original descriptor/parser contract, чем предполагать, что .aed — простой позиционный массив полей.
+
+
+## ActorEx manager is shared with the general actor renderer
+
+Сопоставлены Book detail child 0x487A22/0x487EDC и general ActorEx renderer class 0x428617/0x428733/0x428887:
+
+- обе стороны конструируют одинаковый ActorEx manager через 0x560856;
+- обе загружают descriptor через 0x560905 и finalize animation pools через 0x560BFE;
+- обе получают Body/Wings model filenames и animation pools через 0x560D8F/0x560D88/0x560DCC/0x560DC5;
+- обе создают model resource wrappers и передают их в общий registration path 0x560F44/0x413A6B;
+- general renderer дополнительно обновляет transforms через 0x428C60 и использует общие attachment/effect helpers 0x429251/0x42928F.
+
+Это подтверждает, что Book preview использует общий ActorEx resource subsystem, а не отдельный Book-only model loader. При возможном DLL переносе важно сохранить совместимость с этим subsystem: .aed parser, body/wings .dff resources, .ska animation pools, wrapper lifetime и global renderer registration.
