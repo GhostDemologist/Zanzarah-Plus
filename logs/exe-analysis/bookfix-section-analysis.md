@@ -5036,3 +5036,17 @@ FBM-001 частично выполнена: caller chain пяти active slots,
 - Актуальные статусы BKF-001–008 находятся в [knowledge-register.md, §10](../../docs/reverse-engineering/knowledge-register.md).
 - Этот журнал оставлен без удаления и переписывания хронологии: его роль — сохранять последовательность анализа, конкретные дизассемблированные контексты, промежуточные гипотезы, отрицательные результаты и происхождение выводов.
 - Повторные полные пересказы технического механизма в новых индексах не создавать; в них достаточно краткого статуса и ссылок на профильную сводку и журнал.
+
+## Book main-object lazy registration path (2026-12-31)
+
+New static trace distinguishes the outer Book object from its details child and identifies an additional producer for the exact root registry used by Book.
+
+- Book initialization at `0x470730` allocates a `0xB90`-byte child, constructs it through `0x487A22` using the root-screen pointer from `[Book+0x0C]`, and stores it at `[Book+0x164]`. The outer Book object separately retains the root pointer at `+0x0C` and its grid local list at `+0x170`.
+- At `0x47078B`, Book calls `0x43870E` with `ECX = [Book+0x0C] + 0x7C` and `Book+0x170` as the output collection. This is the previously documented build of the local grid list from wrappers already present in the root registry.
+- The Book main-object update method `0x4689B7` is called from the Book state handler at `0x465391` (following `0x46891B`). It is not the details-child selection method `0x487EDC`.
+- In the branch at `0x468B7C`, `0x4689B7` uses Book state at `+0xB08` and its `+0xF4` index to select an object from the collection rooted at `Book+0xB08+0xC0`; it obtains the FairyRow pointer from `selectedObject+0x284`.
+- It resolves property index 3 via `0x492980`, extracts `WORD [property3Value+0x02]` as EntityId, and calls `0x437EC1` with `ECX = [Book+0x0C] + 0x7C`, arguments `(-1, EntityId)`. It then initializes/updates the returned Fairy UI entry through `0x439124`, `0x439A3D` and `0x439589`.
+- If the secondary value returned through `0x42F6EB` has `AH == 1`, the method calls `0x437F43` against the same root registry and attaches that secondary wrapper through `0x439960`. It then checks root active-slot collection `+0xC0`; if the relevant slot is absent, it allocates a `0x324`-byte active-slot object and constructs it through `0x42CF4A`.
+
+**Interpretation:** this is a confirmed Book-specific lazy producer for the currently selected Fairy and related UI/active-slot state. It proves that the Book main-object path can add a Fairy UI entry to the exact registry later consumed by `0x43870E`. It does not prove that the method enumerates or registers the full owned roster. The Book grid local list is still built from wrappers already present in the root registry, so the bulk population policy remains open.
+
