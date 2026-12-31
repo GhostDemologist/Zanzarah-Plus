@@ -3229,3 +3229,33 @@ This is a useful candidate mapping for interpreting .aed animation type values, 
 - general renderer дополнительно обновляет transforms через 0x428C60 и использует общие attachment/effect helpers 0x429251/0x42928F.
 
 Это подтверждает, что Book preview использует общий ActorEx resource subsystem, а не отдельный Book-only model loader. При возможном DLL переносе важно сохранить совместимость с этим subsystem: .aed parser, body/wings .dff resources, .ska animation pools, wrapper lifetime и global renderer registration.
+
+
+## Consolidated review: authoritative corrections and current object model
+
+Проведена повторная проверка ранее накопленных выводов. Следующие более ранние provisional statements считаются superseded:
+
+1. **Book manager +0x1C owns six children, not three.** Пять tagged children имеют IDs 0x6100, 0x6101, 0x6102, 0x6103, 0x6204; sixth child is the 0x6C state object at Book+0x198 with tag 0. Earlier summary mentioning only three manager-owned children is outdated.
+2. **Book+0x198 is a separate heap object**, not an embedded substructure. It is registered in manager +0x1C; Book stores a convenience pointer. Cleanup method 0x47087B resets it via 0x47E7D5; manager destruction owns final deletion through 0x477A34/0x487939.
+3. **Book+0x164 is the details child; detailsChild+0x148 is a different object**, the ActorEx descriptor/resource manager. These offsets belong to different object layers and must not be conflated.
+4. **DetailsChild+0x140/+0x144 are Body/Wings model resource wrappers**, not generic 2D icon/marker wrappers. Their source is ActorExDescriptionFile fields ModelFilename_Body/Wings.
+5. **ActorExDescriptionFile filename source is FairyRow.Mesh (property 0)**. Earlier provisional candidates EvolCId/EvolVar are superseded for the .aed path; those fields are used in adjacent detail lookups but do not directly form the .aed filename.
+6. **Book globalIndex remains a strong CardId hypothesis, not a confirmed equality to CardId.EntityId.** Property index 3 maps strongly to CardId, but original code reads WORD [value+2], while zzio CardId is a 32-bit UID. FBS03 sample data/runtime values are still needed to resolve encoding.
+
+### Current object ownership graph
+
+- Parent screen owns its UI registry at +0x7C (capacity differs by EXE build).
+- Book main object owns embedded child manager +0x1C, which owns six children.
+- Book main object stores:
+  - +0x164: details child;
+  - +0x170: local list of UI entry pointers used by the grid;
+  - +0x180: page image/resource state;
+  - +0x194: selected globalIndex;
+  - +0x198: convenience pointer to state child (also owned by +0x1C manager).
+- Details child owns ActorEx manager +0x148, Body wrapper +0x140 and optional Wings wrapper +0x144, plus text/stat fields and preview context.
+
+### Current confidence boundaries
+
+- Original EXE facts: Book grid uses property index 3-derived WORD as globalIndex; property indices 0/2/3/15–23 are read by detail code; Mesh property 0 builds .aed path; ActorEx parser reads Body/Wings/animation/bone fields; Body/Wings wrappers and .ska pools are created and registered.
+- Cross-reference only: zzio maps those indices to FairyRow fields and uses AttachWingsToBone to parent wings to body skeleton; do not assume identical renderer implementation.
+- Open: CardId raw encoding, original direct consumer of AttachWingsToBone/HeadBoneID/EffectBoneID, exact state-child visual role, and runtime verification with actual game assets.
