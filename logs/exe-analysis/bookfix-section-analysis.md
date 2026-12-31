@@ -2715,9 +2715,7 @@ ElementId(1+i) — отдельная UI-система zzio, не поле Fair
 
 Это подтверждает, что оригинальный EXE содержит schema/name metadata для тех же полей, которые описаны в zzio `FairyRow`. В `FairyRow.cs` CardId действительно читается из `cells[3]`, а оригинальный 0x492980 обращается к property index 3.
 
-**Уточнённая гипотеза:** property index 3 в оригинальном Fairy record соответствует CardId; WORD [value+0x02] может быть 16-bit entity/card identifier, используемый Book как globalIndex/tile index.
-
-Ограничение: наличие строки CardId и совпадение индекса 3 в zzio не доказывают бинарный layout оригинала. Не установлено, является ли WORD [value+0x02] полным CardId, его EntityId или другим представлением. Для подтверждения всё ещё нужны FBS03 sample records или runtime memory values.
+**Уточнённый вывод:** property index 3 в оригинальном Fairy record соответствует CardId; WORD [outDWORD+0x02] — старшая половина raw CardId, то есть CardId.EntityId. Это подтверждается разбором 0x492980, raw FBS01 и pinned zzio CardId.cs. Сопоставление property index 3 с CardId больше не является только гипотезой.
 
 
 ### Структурное совпадение FairyRow schema field names
@@ -2730,7 +2728,7 @@ ElementId(1+i) — отдельная UI-система zzio, не поле Fair
 
 Порядок string cluster оригинального EXE согласуется с обратным перечислением большей части FairyRow fields; `CardId` присутствует отдельно перед ним. В совокупности с original property accessor index 3 это усиливает гипотезу, что оригинальное property index 3 — CardId.
 
-Неидеальное совпадение: `Name` и `Unknown` не входят в этот локальный cluster, а порядок строк сам по себе не доказывает порядок runtime properties. Поэтому статус остаётся «сильная гипотеза», не подтверждённый бинарный факт.
+Порядок string cluster сам по себе не доказывает runtime property order; однако property index 3 теперь независимо сопоставлен с CardId через accessor 0x492980 и raw FBS01. Наличие/отсутствие других имён в локальном string cluster не отменяет этого подтверждения.
 
 
 ### CardId packing: original Book reads the EntityId halfword
@@ -2760,14 +2758,14 @@ BookFix config parser ограничивает `Pages` диапазоном 1..9
 Сопоставлены 0x43870E, 0x470547, 0x47037D и BookFix hooks 0x682000/0x682057:
 
 - 0x43870E наполняет Book local list в порядке обхода global map/tree и поиска совпадающих UI objects в screen registry.
-- 0x470547 для каждого entry получает record через virtual getter +0x04 и 0x492980(property index 3), затем извлекает WORD [record+0x02].
+- 0x470547 для каждого entry получает record через virtual getter +0x04, вызывает 0x492980(property index 3), который записывает raw CardId в локальный out DWORD, затем извлекает high WORD этого DWORD (CardId.EntityId).
 - BookFix делит это значение на 81: quotient — page index, remainder — cell index; из remainder вычисляются row/column.
 - Hit-test 0x47037D сопоставляет target globalIndex с WORD [entry+0x06], а не с порядковым номером entry в local list.
 - Selection marker и details update используют тот же globalIndex.
 
 Следовательно, визуальное место элемента определяется его ID/property value, а не порядком указателя в Book local list. Global map/tree order влияет на порядок обхода, но не является непосредственной координатной системой сетки.
 
-Рабочая гипотеза: WORD [record+0x02] и WORD [entry+0x06] — два представления одного Fairy/card identifier. Их точная семантика (CardId, ElementId или внутренний Fairy index) остаётся открытой до проверки реальных FBS03 values.
+Установлено: high WORD CardId raw и WORD [entry+0x06] представляют один Fairy CardId.EntityId, поскольку 0x4381D1 сопоставляет полный raw CardId с [entry+0x04], а hit-test читает [entry+0x06]. ElementId(1+i) в zzio — отдельный UI identity.
 
 
 ## Расшифровка input codes через DirectInput
