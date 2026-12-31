@@ -16,13 +16,14 @@
 - [Анализ resurrection_candidate](resurrection-candidate-analysis.md) — предварительный поиск и выполнение ID 16, защита от повторного вызова и HP-проверки для выбранных ID.
 - [Анализ xp60_fix_candidate](xp60-fix-candidate-analysis.md) — двухчастный патч: при EXP ≥ 15000 возвращает уровень 60, иначе продолжает оригинальную функцию.
 - [Сопоставление трёх EXE-кандидатов](candidate-cross-comparison.md) — историческое сопоставление трёх ранее зарегистрированных кандидатов; его база и рамки требуют отдельной ревизии перед использованием для новых образцов.
-- [EXE-патч фиксированного разрешения](resolution-patch-in-itemfx-candidate.md) — жёсткая подстановка 1366×768×32 в нескольких функциях кандидата.
-- [Журнал исследования SMALL_ENEMY_ICONS](small-enemy-icons-investigation-log.md) — подробная трассировка оригинального EXE, включая структуру пяти объектов, исправления прежних интерпретаций и открытый upstream data flow; это исследовательский журнал, а не спецификация патча.
+- [Инвентаризация EXE, §5.5](current-executable-inventory.md#55-исторический-fixed-resolution-patch-в-itemfx-candidate) — краткая сводка исторического fixed-resolution candidate; прежний отдельный отчёт архивирован.
+- [Журнал исследования SMALL_ENEMY_ICONS](../../../logs/exe-analysis/small-enemy-icons-investigation-log.md) — хронология трассировки оригинального EXE, включая структуру пяти объектов, исправления прежних интерпретаций и открытый upstream data flow. Это журнал, а не спецификация патча.
 
-## Зарегистрированные образцы без отдельного отчёта
+## Образцы без отдельного профильного отчёта
 
-- `zanthp.1366x768_help_tables.exe` — кандидат с пятью дополнительными таблицами справки; основной механизм статически восстановлен в [инвентаризации текущих EXE](current-executable-inventory.md#52-help-tables). Отдельная runtime-проверка всех сценариев не проводилась.
-- `zanthp.1366x768_book_fix.exe` — кандидат с изменениями Fairy Book; подробный анализ находится в [журнале анализа секции .zbook](../../../logs/exe-analysis/bookfix-section-analysis.md).
+- `zanthp.1366x768_help_tables.exe` — кандидат с пятью дополнительными таблицами справки; основной механизм статически восстановлен в [инвентаризации EXE, §5.2](current-executable-inventory.md#52-help-tables). Отдельная runtime-проверка всех сценариев не проводилась.
+
+BookFix имеет сводку в [инвентаризации EXE, §5.3](current-executable-inventory.md#53-book-fix--zbook) и отдельный хронологический журнал в [logs/exe-analysis](../../../logs/exe-analysis/bookfix-section-analysis.md).
 
 ## Требования к новым отчётам
 
