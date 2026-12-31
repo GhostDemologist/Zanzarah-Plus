@@ -3935,3 +3935,18 @@ Runtime instrumentation or a complete manager shutdown call graph would be requi
 Confirmed: Book event handler consumes the stored pointer coordinates and the BookFix hook branches between page arrows and original Fairy grid selection. The immediate producer that writes `[Book+0x5C]/[Book+0x60]` is still not identified in this pass; the fields are likely part of the shared UI input state, but their upstream setter/copy path needs separate tracing. Do not describe them as direct DirectInput coordinates without that trace.
 
 Also confirmed: parent screen state machine `0x427B1B` is a separate keyboard/navigation state path. Its DirectInput code lookups and F1 handler should not be conflated with the mouse-click path through `0x470460`/`0x682800`.
+
+## Refinement of render-resource detach path 0x4EA380 (2026-12-31)
+
+Повторный disassembly `0x4EA380`/`0x4F8390` уточнил side effects resource-handle teardown:
+
+1. `0x4EA380(handle)` first calls `0x4F8390(context=0x5D0660, handle)`. `0x4F8390` walks a linked list rooted at `[context+0x14]`; for each node it invokes the callback pointer `[node+0x20]` with the node's stored arguments. This is an observer/notification fan-out associated with the handle, although the exact callback interface type is not named.
+2. It calls virtual method `[manager+0x5C]` on global manager `[0x606064]` with `(0, handle, 0)`.
+3. It reads a manager-associated object using `[0x605ED0]` as an index/offset and invokes virtual method `[manager+0x144]` with `(object, handle)`.
+4. It returns 1.
+
+Thus `0x56397B` performs a multi-stage render-resource detach/release protocol, not a direct heap free. The observer callbacks and both manager virtual methods may have important side effects (registration removal, invalidation, deferred release, etc.), but their exact semantics are not yet proven. Keep the neutral term **resource-handle detach/release path** until those virtual targets are resolved.
+
+### Porting consequence
+
+A DLL must not replace `0x56397B` with `free(resourceHandle)` or assume that releasing the wrapper allocation is sufficient. The wrapper's resource handle is managed by the engine's global render manager and notification chain. The correct host API/ownership contract must be identified before porting or reimplementing this operation.
