@@ -3670,3 +3670,35 @@ This strengthens the interpretation that `[FairyEntry+0x08]` is the record's UID
 ### Implication
 
 The 0xD4-byte Fairy UI entry is not just a CardId lookup wrapper. It stores a resolved FairyRow pointer, a UID-style global key, a selected level index, decoded level/class/slot presentation data, active-slot state and additional child UI components. This explains why the Book's registry entries have a substantially richer lifecycle than a simple array of Fairy IDs.
+
+## Parent screen hierarchy: Book object vs sibling Fairy-slot component (2026-12-31)
+
+Повторный разбор parent screen constructor `0x426835` уточнил, что несколько ранее исследованных объектов являются sibling components, а не полями одного Book object.
+
+Parent screen `0x426835` создаёт:
+- child at `parent+0x60`: allocation size `0x49C`, constructor `0x47093C(rootScreen, 1)`, vtable `0x5A6EFC`;
+- Book main object at `parent+0x64`: allocation size `0x19C`, constructor `0x46FC48(rootScreen)`, vtable `0x5A6ED0`;
+- additional sibling UI components at `+0x68`, `+0x6C`, `+0x70`, etc.
+
+Parent destructor `0x426DFF` traverses these child pointers and invokes their virtual deleting destructors. Thus child `+0x60` and Book `+0x64` have independent lifecycles under the same parent screen.
+
+### Book main object (`parent+0x64`)
+
+Book main vtable `0x5A6ED0` includes update `0x470460`, draw `0x470506`, deleting destructor `0x470323`, activation callback `0x47065D`, and cleanup callback `0x47087B`. Its relevant fields remain `+0x164` details child, `+0x170` local Fairy UI entry list, `+0x180` page image, `+0x194` selected globalIndex and `+0x198` state child. It stores root screen context in `+0x0C` and reads the root registry at `root+0x7C`.
+
+### Sibling component (`parent+0x60`, constructor 0x47093C)
+
+The separate `0x49C`-byte child has vtable `0x5A6EFC` and initializes its own state fields including `+0x430 = null` and `+0x434 = -1`. Its methods around `0x470C78`, `0x470E95`, `0x470BCE`, `0x4722C5`, `0x472713`, and state-machine code around `0x472F00–0x473445` use the shared root screen context to manage Fairy selection/preview state and the root's `+0xC0` five-slot collection.
+
+Therefore fields `+0x430/+0x434` observed in `0x470C80` and `0x47316D` belong to this sibling component, not to the Book main object. The sibling component stores a Fairy UI entry pointer and a slot index, updates the selected Fairy wrapper, and creates/replaces the associated `0x324`-byte object in root `+0xC0`. This is a Fairy-slot/preview component that shares the registry with Book.
+
+### Consequence for Book interpretation
+
+Book's `BYTE [FairyEntry+0x10]` overlay reflects active-slot state maintained by the sibling Fairy-slot component and root `+0xC0` collection. Book itself does not own or directly manage the five active slots; it observes their mirrored state on the shared Fairy UI entry. This separation is important for any future DLL port: the active-slot manager is a parent-screen dependency, not an internal Book subsystem.
+
+### Confidence
+
+- Confirmed: parent screen allocates child `+0x60` (0x49C, constructor 47093C) and Book `+0x64` (0x19C, constructor 46FC48) separately.
+- Confirmed: child `+0x60` and Book `+0x64` share the root screen context but have distinct vtables and destruction paths.
+- Confirmed: `+0x430/+0x434` fields are initialized by child constructor 47093C, not by Book constructor 46FC48.
+- High-confidence functional interpretation: child `+0x60` is the Fairy-slot/preview controller because its methods manipulate root+0xC0 and FairyEntry active state. Exact original class name remains unknown.
