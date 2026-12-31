@@ -5287,3 +5287,16 @@ New direct-caller scan of `0x437EC1` identified a further path that was not part
 
 **Conclusion:** `0x4CED10` is a further statically confirmed path that can create missing Fairy UI entries in a root-screen registry from server/client game slot records. It strengthens the set of known registry producers, but does not establish that the registry is the full owned roster or that this root pointer is always the exact Book parent instance.
 
+
+### Server/client slot-update methods that trigger `0x4CED10`
+
+Further call-chain inspection established the immediate update methods above the shared registry synchronizer.
+
+- Server vtable `0x005A7BA8` slot `+0x04` is `0x4C7650`. It iterates ten slot entries. When the current record/flag conditions are met, it calls helper `0x4C7AE0` at `0x4C7895`; that helper can call shared synchronizer `0x4CED10` at `0x4C7B6F` or `0x4C7BBD`.
+- Server vtable slot `+0x08` is `0x4C75F0`. It updates a per-slot byte at offset `+0x0E` in the slot data and, when the selected/current slot conditions differ, invokes `0x4C8A10` for follow-up reconciliation.
+- Client vtable `0x005A7CF8` slot `+0x0C` is `0x4CC740`. It iterates ten slot entries, copies/compares the corresponding `0x178`-byte slot subobjects, and conditionally calls `0x4CED10` at `0x4CC8CC`.
+- Client vtable slot `+0x08` is `0x4CC4D0`; it is the client counterpart of the server per-slot byte setter `0x4C75F0`.
+- These methods show that root-registry synchronization is triggered by slot state/data updates, not only by the game-object constructors. The exact upstream producer of the ten slot subobject contents (network packet, serialized game state, or another internal producer) has not yet been isolated.
+
+**Conclusion:** the server/client game classes contain ten-slot state controllers; their update methods conditionally invoke `0x4CED10`, which reconciles CardType-2 entries into the root registry. The source and semantic scope of the ten slot records remain open.
+
