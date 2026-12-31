@@ -3078,3 +3078,15 @@ AttachWingsToBone, HeadBoneID и EffectBoneID хранятся в ActorEx manage
 Однако прямой dataflow от ActorEx descriptor fields AttachWingsToBone/HeadBoneID/EffectBoneID (+0x04/+0x08/+0x0C) к аргументам 0x429251/0x42928F пока не найден. В частности, Book detail update 0x487EDC напрямую эти helpers не вызывает; возможно, они задействованы в общем actor renderer или в другом consumer-е ActorEx descriptor.
 
 Не следует пока трактовать AttachWingsToBone как имя файла eNNNN.ed или утверждать, что HeadBoneID/EffectBoneID равны фиксированным 0x1B/0x1C. Это остаётся открытой связью.
+
+
+### Model preview transform and bounds preparation
+
+В конце 0x487EDC после регистрации body/wings wrappers:
+- в поле [bodyWrapper+0x38] записывается float 1.3 (0x3FA66666);
+- через underlying resource object вызывается virtual transform/config method +0x48, результат передаётся в wrapper virtual method +0x1C;
+- затем вызывается 0x409B3D на [bodyWrapper+0x18].
+
+0x409B3D проходит по RenderWare geometry через 0x50CD00 callback 0x409A37, вычисляет bounding-box extents и сохраняет результаты в resource object +0x48/+0x4C.
+
+Это подтверждает, что Book не только загружает ActorEx resources, но и подготавливает геометрию/transform для model preview. Коэффициент 1.3 и bounding-box calculation, вероятно, используются для размещения модели в ограниченном preview viewport; точная camera/projection setup остаётся открытой.
