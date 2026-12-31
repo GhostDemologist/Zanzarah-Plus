@@ -1,0 +1,21 @@
+[20:57:14.143 pid=1492 tid=3636] ==== Zanzarah.dll initialising (stage 1: load) ====
+[20:57:14.144 pid=1492 tid=3636] Main EXE handle=00400000, DLL handle=702E0000, INI=E:\Zanzarah The Hidden Portal CP\Zanzarah.ini
+[20:57:14.145 pid=1492 tid=3636] Config: ini=E:\Zanzarah The Hidden Portal CP\Zanzarah.ini
+[20:57:14.145 pid=1492 tid=3636] Config: Graphics.Enabled=1 Width=1280 Height=720 Windowed=0 Gameplay.Enabled=0 Logging=1 minimal=0
+[20:57:14.145 pid=1492 tid=3636] ddraw.dll import: DirectDrawCreateEx
+[20:57:14.145 pid=1492 tid=3636] Installed DirectDrawCreateEx IAT hook: IAT slot=005A5008 original=023DDE1C
+[20:57:14.146 pid=1492 tid=3636] NOTE: IAT patched only; this does NOT prove the game calls DirectDrawCreateEx. Look for 'DirectDrawCreateEx CALLED' below.
+[20:57:14.154 pid=1492 tid=3636] ddraw.dll import: DirectDrawEnumerateA
+[20:57:14.154 pid=1492 tid=3636] ==== Initialisation complete ====
+[20:57:16.060 pid=1492 tid=11920] DirectDrawCreateEx CALLED (#1) by the game
+[20:57:17.435 pid=1492 tid=11920] DirectDrawCreateEx returned IDirectDraw7 object=0577CE68
+[20:57:17.435 pid=1492 tid=11920] Installed IDirectDraw7::SetDisplayMode hook: object=0577CE68 vtable=02405668 original=023E7514 (in E:\Zanzarah The Hidden Portal CP\System\DDRAW.dll)
+[20:57:17.496 pid=1492 tid=11920] DirectDrawCreateEx CALLED (#2) by the game
+[20:57:17.751 pid=1492 tid=11920] DirectDrawCreateEx returned IDirectDraw7 object=0A18AFC8
+[20:57:19.164 pid=1492 tid=11920] DirectDrawCreateEx CALLED (#3) by the game
+[20:57:19.318 pid=1492 tid=11920] DirectDrawCreateEx returned IDirectDraw7 object=04282FC0
+[20:57:19.343 pid=1492 tid=11920] DirectDrawCreateEx CALLED (#4) by the game
+[20:57:19.551 pid=1492 tid=11920] DirectDrawCreateEx returned IDirectDraw7 object=0A022810
+[20:57:19.567 pid=1492 tid=11920] SetDisplayMode: original=640 x 480 x 16 refresh=0 flags=0x00000000; effective=1280 x 720 x 16
+[20:57:21.469 pid=1492 tid=11920] SetDisplayMode: original function returned 0x00000000
+[20:57:40.040 pid=1492 tid=11920] Detach (process exit): DirectDrawCreateEx calls=4, SetDisplayMode calls=1

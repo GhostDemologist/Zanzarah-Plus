@@ -1,0 +1,433 @@
+[08:41:09.632 pid=1260 tid=4912] ==== Zanzarah.dll initialising (stage 1: load) ====
+[08:41:09.632 pid=1260 tid=4912] Main EXE handle=00400000, DLL handle=6DC20000, INI=D:\Zanzarah Unbended\System\Zanzarah.ini
+[08:41:09.632 pid=1260 tid=4912] [CFG] raw AspectMode=2 ScaleUI=1 (-1 = key absent) legacy KeepAspect=-1
+[08:41:09.632 pid=1260 tid=4912] [MINRES] MinimalResolutionPatch requested by the launcher: Graphics.Width/Height/BPP/AspectMode/ScaleUI/Windowed/Gameplay from the INI are IGNORED; patch group = 3
+[08:41:09.632 pid=1260 tid=4912] Config: ini=D:\Zanzarah Unbended\System\Zanzarah.ini
+[08:41:09.632 pid=1260 tid=4912] Config: Graphics.Enabled=0 Width=0 Height=0 BPP=0 Windowed=0 Gameplay.Enabled=0 Logging=1 LogSurfaces=1 PresentTrace=0 TraceUIBlt=0 AspectMode=0 ScaleUI=0 KeepAspectDiagnosticBars=0 minimal=0
+[08:41:09.632 pid=1260 tid=4912] [MINRES] ==== MinimalResolutionPatch ====
+[08:41:09.632 pid=1260 tid=4912] [MINRES] process state before patching: pid=1260 tid=4912 image base=00400000 (preferred 0x00400000) entry point RVA=0x00134E65 .text 00401000..005A3E9E
+[08:41:09.632 pid=1260 tid=4912] [MINRES] loaded already: ddraw.dll=00640000 d3dimm.dll=00000000 (game code has not run yet if the launcher parked the main thread at the entry point)
+[08:41:09.632 pid=1260 tid=4912] [MINRES] selected group 3: mode-descriptor constructor stores 1366x768x32 (orig VA 0x419430)
+[08:41:09.642 pid=1260 tid=4912] [MINRES] signature search (45 bytes) in .text: 1 match(es)
+[08:41:09.642 pid=1260 tid=4912] [MINRES] site found at 00419425 (VA 0x00419425, expected 0x00419425)
+[08:41:09.642 pid=1260 tid=4912] [MINRES] original bytes at 00419430 (VA 0x00419430, 31 bytes): 8B B0 A0 5C 5A 00 89 71 08 8B B0 A4 5C 5A 00 89 71 0C 8B 80 A8 5C 5A 00 89 41 10 89 51 14 5E 
+[08:41:09.642 pid=1260 tid=4912] [MINRES] bytes to write: E9 6B AA 18 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 
+[08:41:09.642 pid=1260 tid=4912] [MINRES] code cave 005A3EA0 (VA 0x005A3EA0, 32 bytes, was zero): C7 41 08 56 05 00 00 C7 41 0C 00 03 00 00 C7 41 10 20 00 00 00 C7 41 14 00 00 00 00 5E C2 04 00 
+[08:41:09.642 pid=1260 tid=4912] [MINRES] read-back verification: OK
+[08:41:09.642 pid=1260 tid=4912] [MINRES] patch installed: exactly ONE group (3) applied. Nothing else in the EXE was touched (no other groups, no float constants, no check at 0x401078, no UI code). EXE on disk not modified.
+[08:41:09.642 pid=1260 tid=4912] [MINRES] graphics-modifying hooks DISABLED: SetDisplayMode override=OFF, Blt/RECT scaling=OFF, UI scaling=OFF, scene substitution=OFF, surface-size changes=OFF, Direct3D correction=OFF
+[08:41:09.642 pid=1260 tid=4912] ddraw.dll import: DirectDrawCreateEx
+[08:41:09.642 pid=1260 tid=4912] DirectDrawCreateEx IAT hook CONFIRMED (read-back ok): IAT slot=005A5008 original=0064DE1C
+[08:41:09.642 pid=1260 tid=4912] NOTE: IAT patched only; this does NOT prove the game calls DirectDrawCreateEx. Look for 'DirectDrawCreateEx CALLED' below.
+[08:41:09.642 pid=1260 tid=4912] ddraw.dll import: DirectDrawEnumerateA
+[08:41:09.642 pid=1260 tid=4912] [MINRES] passive logging hook installed (changes nothing)
+[08:41:09.642 pid=1260 tid=4912] [MINRES] initialisation finished; control returns to the launcher, which then resumes the game's main thread
+[08:41:09.642 pid=1260 tid=4912] Graphics fixes disabled in INI: DirectDraw hooks not installed
+[08:41:09.642 pid=1260 tid=4912] [CFG] effective: AspectMode=0 sceneSubstitution=0 uiScaling=0 TraceUIBlt=0 PresentTrace=0 LogSurfaces=1 -> surface/Blt hooks NOT installed
+[08:41:09.642 pid=1260 tid=4912] ==== Initialisation complete ====
+[08:41:10.323 pid=1260 tid=2132] DirectDrawCreateEx CALLED (#1) by the game
+[08:41:11.103 pid=1260 tid=2132] DirectDrawCreateEx returned IDirectDraw7 object=002FD700
+[08:41:11.103 pid=1260 tid=2132] IDirectDraw7::CreateSurface (log only) hook CONFIRMED (read-back ok): vtable=00675668 slot=6 original=006577BE (in D:\Zanzarah Unbended\System\DDRAW.dll)
+[08:41:11.353 pid=1260 tid=2132] DirectDrawCreateEx CALLED (#2) by the game
+[08:41:12.133 pid=1260 tid=2132] DirectDrawCreateEx returned IDirectDraw7 object=002FD710
+[08:41:12.133 pid=1260 tid=2132] CreateSurface #1: flags=0x00000001 0 x 0 backbuffers=0 caps=0x00000200 caps2=0x00000000 pixelfmt=(none)0
+[08:41:12.143 pid=1260 tid=2132] CreateSurface #1: returned 0x00000000 [primary]
+[08:41:12.143 pid=1260 tid=2132] CreateSurface #1: actual surface 002FD700 = 1366 x 768, caps=0x1000C200
+[08:41:13.383 pid=1260 tid=2132] DirectDrawCreateEx CALLED (#3) by the game
+[08:41:14.173 pid=1260 tid=2132] DirectDrawCreateEx returned IDirectDraw7 object=05D98030
+[08:41:14.173 pid=1260 tid=2132] CreateSurface #2: flags=0x00000001 0 x 0 backbuffers=0 caps=0x00000200 caps2=0x00000000 pixelfmt=(none)0
+[08:41:14.173 pid=1260 tid=2132] CreateSurface #2: returned 0x00000000 [primary]
+[08:41:14.173 pid=1260 tid=2132] CreateSurface #2: actual surface 05D98040 = 1366 x 768, caps=0x1000C200
+[08:41:14.243 pid=1260 tid=2132] DirectDrawCreateEx CALLED (#4) by the game
+[08:41:15.003 pid=1260 tid=2132] DirectDrawCreateEx returned IDirectDraw7 object=05D980C0
+[08:41:15.513 pid=1260 tid=2132] CreateSurface #3: flags=0x00000021 0 x 0 backbuffers=1 caps=0x00002218 caps2=0x00000000 pixelfmt=(none)0
+[08:41:15.513 pid=1260 tid=2132] CreateSurface #3: returned 0x00000000 [primary]
+[08:41:15.513 pid=1260 tid=2132] CreateSurface #3: actual surface 05D980E0 = 640 x 480, caps=0x1000E238
+[08:41:15.513 pid=1260 tid=2132] CreateSurface #4: flags=0x00001007 640 x 480 backbuffers=0 caps=0x00024000 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:15.513 pid=1260 tid=2132] CreateSurface #4: returned 0x00000000
+[08:41:15.513 pid=1260 tid=2132] CreateSurface #4: actual surface 05D980F0 = 640 x 480, caps=0x10024000
+[08:41:15.523 pid=1260 tid=2132] CreateSurface #5: flags=0x00100007 128 x 128 backbuffers=0 caps=0x20005000 caps2=0x00000000 pixelfmt=(none)0
+[08:41:15.523 pid=1260 tid=2132] CreateSurface #5: returned 0x00000000
+[08:41:15.523 pid=1260 tid=2132] CreateSurface #5: actual surface 05D98120 = 128 x 128, caps=0x20005000
+[08:41:15.523 pid=1260 tid=2132] CreateSurface #6: flags=0x00101007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[08:41:15.523 pid=1260 tid=2132] CreateSurface #6: returned 0x00000000
+[08:41:15.523 pid=1260 tid=2132] CreateSurface #6: actual surface 05D98120 = 32 x 32, caps=0x00001800
+[08:41:16.155 pid=1260 tid=2132] CreateSurface #7: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:16.155 pid=1260 tid=2132] CreateSurface #7: returned 0x00000000
+[08:41:16.155 pid=1260 tid=2132] CreateSurface #7: actual surface 05D98130 = 32 x 32, caps=0x00001800
+[08:41:16.585 pid=1260 tid=2132] CreateSurface #8: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[08:41:16.585 pid=1260 tid=2132] CreateSurface #8: returned 0x00000000
+[08:41:16.585 pid=1260 tid=2132] CreateSurface #8: actual surface 05D98120 = 32 x 32, caps=0x00001800
+[08:41:17.005 pid=1260 tid=2132] CreateSurface #9: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[08:41:17.005 pid=1260 tid=2132] CreateSurface #9: returned 0x00000000
+[08:41:17.005 pid=1260 tid=2132] CreateSurface #9: actual surface 05D98130 = 32 x 32, caps=0x00001800
+[08:41:17.425 pid=1260 tid=2132] CreateSurface #10: flags=0x00101007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:17.435 pid=1260 tid=2132] CreateSurface #10: returned 0x00000000
+[08:41:17.435 pid=1260 tid=2132] CreateSurface #10: actual surface 05D98120 = 32 x 32, caps=0x00001800
+[08:41:17.825 pid=1260 tid=2132] CreateSurface #11: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:17.825 pid=1260 tid=2132] CreateSurface #11: returned 0x00000000
+[08:41:17.825 pid=1260 tid=2132] CreateSurface #11: actual surface 05D98130 = 32 x 32, caps=0x00001800
+[08:41:18.215 pid=1260 tid=2132] CreateSurface #12: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[08:41:18.215 pid=1260 tid=2132] CreateSurface #12: returned 0x00000000
+[08:41:18.215 pid=1260 tid=2132] CreateSurface #12: actual surface 05D98120 = 32 x 32, caps=0x00001800
+[08:41:18.615 pid=1260 tid=2132] CreateSurface #13: flags=0x00101007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[08:41:18.615 pid=1260 tid=2132] CreateSurface #13: returned 0x00000000
+[08:41:18.615 pid=1260 tid=2132] CreateSurface #13: actual surface 05D98130 = 32 x 32, caps=0x00001800
+[08:41:19.015 pid=1260 tid=2132] CreateSurface #14: flags=0x00101007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[08:41:19.015 pid=1260 tid=2132] CreateSurface #14: returned 0x00000000
+[08:41:19.025 pid=1260 tid=2132] CreateSurface #14: actual surface 05D98120 = 32 x 32, caps=0x00001800
+[08:41:19.425 pid=1260 tid=2132] CreateSurface #15: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[08:41:19.425 pid=1260 tid=2132] CreateSurface #15: returned 0x00000000
+[08:41:19.425 pid=1260 tid=2132] CreateSurface #15: actual surface 05D98130 = 32 x 32, caps=0x00001800
+[08:41:19.825 pid=1260 tid=2132] CreateSurface #16: flags=0x00111007 128 x 128 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[08:41:19.835 pid=1260 tid=2132] CreateSurface #16: returned 0x00000000
+[08:41:19.835 pid=1260 tid=2132] CreateSurface #16: actual surface 05D98130 = 128 x 128, caps=0x00001800
+[08:41:19.835 pid=1260 tid=2132] CreateSurface #17: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.835 pid=1260 tid=2132] CreateSurface #17: returned 0x00000000
+[08:41:19.835 pid=1260 tid=2132] CreateSurface #17: actual surface 05D981A0 = 32 x 32, caps=0x00401808
+[08:41:19.855 pid=1260 tid=2132] CreateSurface #18: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.855 pid=1260 tid=2132] CreateSurface #18: returned 0x00000000
+[08:41:19.855 pid=1260 tid=2132] CreateSurface #18: actual surface 05EC80B0 = 256 x 256, caps=0x00401808
+[08:41:19.865 pid=1260 tid=2132] CreateSurface #19: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.865 pid=1260 tid=2132] CreateSurface #19: returned 0x00000000
+[08:41:19.865 pid=1260 tid=2132] CreateSurface #19: actual surface 05EC8100 = 16 x 16, caps=0x00401808
+[08:41:19.865 pid=1260 tid=2132] CreateSurface #20: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.875 pid=1260 tid=2132] CreateSurface #20: returned 0x00000000
+[08:41:19.875 pid=1260 tid=2132] CreateSurface #20: actual surface 05EC8190 = 256 x 256, caps=0x00401808
+[08:41:19.885 pid=1260 tid=2132] CreateSurface #21: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.885 pid=1260 tid=2132] CreateSurface #21: returned 0x00000000
+[08:41:19.885 pid=1260 tid=2132] CreateSurface #21: actual surface 05EC8200 = 64 x 64, caps=0x00401808
+[08:41:19.885 pid=1260 tid=2132] CreateSurface #22: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.885 pid=1260 tid=2132] CreateSurface #22: returned 0x00000000
+[08:41:19.885 pid=1260 tid=2132] CreateSurface #22: actual surface 057353B0 = 64 x 64, caps=0x00401808
+[08:41:19.895 pid=1260 tid=2132] CreateSurface #23: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.895 pid=1260 tid=2132] CreateSurface #23: returned 0x00000000
+[08:41:19.895 pid=1260 tid=2132] CreateSurface #23: actual surface 05735440 = 256 x 256, caps=0x00401808
+[08:41:19.905 pid=1260 tid=2132] CreateSurface #24: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.905 pid=1260 tid=2132] CreateSurface #24: returned 0x00000000
+[08:41:19.905 pid=1260 tid=2132] CreateSurface #24: actual surface 057354B0 = 64 x 64, caps=0x00401808
+[08:41:19.915 pid=1260 tid=2132] CreateSurface #25: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.915 pid=1260 tid=2132] CreateSurface #25: returned 0x00000000
+[08:41:19.915 pid=1260 tid=2132] CreateSurface #25: actual surface 05735540 = 256 x 256, caps=0x00401808
+[08:41:19.925 pid=1260 tid=2132] CreateSurface #26: flags=0x0002100F 64 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.925 pid=1260 tid=2132] CreateSurface #26: returned 0x00000000
+[08:41:19.925 pid=1260 tid=2132] CreateSurface #26: actual surface 05734630 = 64 x 32, caps=0x00401808
+[08:41:19.935 pid=1260 tid=2132] CreateSurface #27: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.935 pid=1260 tid=2132] CreateSurface #27: returned 0x00000000
+[08:41:19.935 pid=1260 tid=2132] CreateSurface #27: actual surface 057346A0 = 64 x 64, caps=0x00401808
+[08:41:19.935 pid=1260 tid=2132] CreateSurface #28: flags=0x0002100F 256 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.945 pid=1260 tid=2132] CreateSurface #28: returned 0x00000000
+[08:41:19.945 pid=1260 tid=2132] CreateSurface #28: actual surface 05734730 = 256 x 32, caps=0x00401808
+[08:41:19.945 pid=1260 tid=2132] CreateSurface #29: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.945 pid=1260 tid=2132] CreateSurface #29: returned 0x00000000
+[08:41:19.945 pid=1260 tid=2132] CreateSurface #29: actual surface 057347A0 = 64 x 64, caps=0x00401808
+[08:41:19.955 pid=1260 tid=2132] CreateSurface #30: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.955 pid=1260 tid=2132] CreateSurface #30: returned 0x00000000
+[08:41:19.955 pid=1260 tid=2132] CreateSurface #30: actual surface 05EEAB58 = 32 x 32, caps=0x00401808
+[08:41:19.965 pid=1260 tid=2132] CreateSurface #31: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:19.975 pid=1260 tid=2132] CreateSurface #31: returned 0x00000000
+[08:41:19.975 pid=1260 tid=2132] CreateSurface #31: actual surface 05EEABC8 = 64 x 64, caps=0x00401808
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #32: flags=0x00011007 684 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #32: returned 0x00000000
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #32: actual surface 05EEABD8 = 684 x 41, caps=0x00000800
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #33: flags=0x00011007 1024 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #33: returned 0x00000000
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #33: actual surface 05EEABE8 = 1024 x 41, caps=0x00000800
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #34: flags=0x00011007 846 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #34: returned 0x00000000
+[08:41:19.985 pid=1260 tid=2132] CreateSurface #34: actual surface 05EEABF8 = 846 x 41, caps=0x00000800
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #35: flags=0x00011007 1010 x 35 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #35: returned 0x00000000
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #35: actual surface 05EEAC08 = 1010 x 35, caps=0x00000800
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #36: flags=0x00011007 460 x 35 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #36: returned 0x00000000
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #36: actual surface 05EEAC18 = 460 x 35, caps=0x00000800
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #37: flags=0x00011007 1022 x 35 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #37: returned 0x00000000
+[08:41:19.995 pid=1260 tid=2132] CreateSurface #37: actual surface 05EEAC28 = 1022 x 35, caps=0x00000800
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #38: flags=0x00011007 376 x 35 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #38: returned 0x00000000
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #38: actual surface 05EEAC38 = 376 x 35, caps=0x00000800
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #39: flags=0x00011007 317 x 23 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #39: returned 0x00000000
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #39: actual surface 05EEAC48 = 317 x 23, caps=0x00000800
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #40: flags=0x00011007 513 x 28 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #40: returned 0x00000000
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #40: actual surface 05EEAC58 = 513 x 28, caps=0x00000800
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #41: flags=0x00011007 25 x 25 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #41: returned 0x00000000
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #41: actual surface 05EEAC68 = 25 x 25, caps=0x00000800
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #42: flags=0x00011007 88 x 45 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #42: returned 0x00000000
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #42: actual surface 05EEAC78 = 88 x 45, caps=0x00000800
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #43: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #43: returned 0x00000000
+[08:41:20.005 pid=1260 tid=2132] CreateSurface #43: actual surface 05EEACF8 = 128 x 128, caps=0x00401808
+[08:41:20.015 pid=1260 tid=2132] CreateSurface #44: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.015 pid=1260 tid=2132] CreateSurface #44: returned 0x00000000
+[08:41:20.015 pid=1260 tid=2132] CreateSurface #44: actual surface 05734458 = 128 x 128, caps=0x00401808
+[08:41:20.025 pid=1260 tid=2132] CreateSurface #45: flags=0x000A1007 2048 x 2048 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.045 pid=1260 tid=2132] CreateSurface #45: returned 0x00000000
+[08:41:20.045 pid=1260 tid=2132] CreateSurface #45: actual surface 05734518 = 2048 x 2048, caps=0x00401808
+[08:41:20.155 pid=1260 tid=2132] CreateSurface #46: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.155 pid=1260 tid=2132] CreateSurface #46: returned 0x00000000
+[08:41:20.155 pid=1260 tid=2132] CreateSurface #46: actual surface 05734598 = 128 x 128, caps=0x00401808
+[08:41:20.175 pid=1260 tid=2132] CreateSurface #47: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.175 pid=1260 tid=2132] CreateSurface #47: returned 0x00000000
+[08:41:20.175 pid=1260 tid=2132] CreateSurface #47: actual surface 0608F410 = 16 x 16, caps=0x00401808
+[08:41:20.175 pid=1260 tid=2132] CreateSurface #48: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.175 pid=1260 tid=2132] CreateSurface #48: returned 0x00000000
+[08:41:20.175 pid=1260 tid=2132] CreateSurface #48: actual surface 0608F460 = 16 x 16, caps=0x00401808
+[08:41:20.185 pid=1260 tid=2132] CreateSurface #49: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.185 pid=1260 tid=2132] CreateSurface #49: returned 0x00000000
+[08:41:20.185 pid=1260 tid=2132] CreateSurface #49: actual surface 0608F4C0 = 32 x 32, caps=0x00401808
+[08:41:20.185 pid=1260 tid=2132] CreateSurface #50: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.185 pid=1260 tid=2132] CreateSurface #50: returned 0x00000000
+[08:41:20.185 pid=1260 tid=2132] CreateSurface #50: actual surface 0608F530 = 64 x 64, caps=0x00401808
+[08:41:20.195 pid=1260 tid=2132] CreateSurface #51: flags=0x00101007 256 x 256 backbuffers=0 caps=0x00007000 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.195 pid=1260 tid=2132] CreateSurface #51: returned 0x00000000
+[08:41:20.195 pid=1260 tid=2132] CreateSurface #51: actual surface 0608F540 = 256 x 256, caps=0x10007000
+[08:41:20.195 pid=1260 tid=2132] CreateSurface #52: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.195 pid=1260 tid=2132] CreateSurface #52: returned 0x00000000
+[08:41:20.195 pid=1260 tid=2132] CreateSurface #52: actual surface 0608F5A0 = 32 x 32, caps=0x00401808
+[08:41:20.205 pid=1260 tid=2132] CreateSurface #53: flags=0x000A1007 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.205 pid=1260 tid=2132] CreateSurface #53: returned 0x00000000
+[08:41:20.205 pid=1260 tid=2132] CreateSurface #53: actual surface 0609E1C0 = 32 x 32, caps=0x00401808
+[08:41:20.205 pid=1260 tid=2132] CreateSurface #54: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.205 pid=1260 tid=2132] CreateSurface #54: returned 0x00000000
+[08:41:20.205 pid=1260 tid=2132] CreateSurface #54: actual surface 0609E220 = 32 x 32, caps=0x00401808
+[08:41:20.215 pid=1260 tid=2132] CreateSurface #55: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.215 pid=1260 tid=2132] CreateSurface #55: returned 0x00000000
+[08:41:20.215 pid=1260 tid=2132] CreateSurface #55: actual surface 0609E280 = 32 x 32, caps=0x00401808
+[08:41:20.215 pid=1260 tid=2132] CreateSurface #56: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.225 pid=1260 tid=2132] CreateSurface #56: returned 0x00000000
+[08:41:20.225 pid=1260 tid=2132] CreateSurface #56: actual surface 0609E2E0 = 32 x 32, caps=0x00401808
+[08:41:20.235 pid=1260 tid=2132] CreateSurface #57: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.245 pid=1260 tid=2132] CreateSurface #57: returned 0x00000000
+[08:41:20.245 pid=1260 tid=2132] CreateSurface #57: actual surface 0609E330 = 16 x 16, caps=0x00401808
+[08:41:20.245 pid=1260 tid=2132] CreateSurface #58: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.245 pid=1260 tid=2132] CreateSurface #58: returned 0x00000000
+[08:41:20.245 pid=1260 tid=2132] CreateSurface #58: actual surface 0609E380 = 16 x 16, caps=0x00401808
+[08:41:20.255 pid=1260 tid=2132] CreateSurface #59: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.255 pid=1260 tid=2132] CreateSurface #59: returned 0x00000000
+[08:41:20.255 pid=1260 tid=2132] CreateSurface #59: actual surface 060AAC30 = 256 x 256, caps=0x00401808
+[08:41:20.265 pid=1260 tid=2132] CreateSurface #60: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.265 pid=1260 tid=2132] CreateSurface #60: returned 0x00000000
+[08:41:20.265 pid=1260 tid=2132] CreateSurface #60: actual surface 060AACC0 = 256 x 256, caps=0x00401808
+[08:41:20.275 pid=1260 tid=2132] CreateSurface #61: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.275 pid=1260 tid=2132] CreateSurface #61: returned 0x00000000
+[08:41:20.275 pid=1260 tid=2132] CreateSurface #61: actual surface 060AACD0 = 1000 x 41, caps=0x00000800
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #62: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #62: returned 0x00000000
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #62: actual surface 060AACE0 = 1000 x 41, caps=0x00000800
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #63: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #63: returned 0x00000000
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #63: actual surface 060AACF0 = 1000 x 41, caps=0x00000800
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #64: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #64: returned 0x00000000
+[08:41:20.285 pid=1260 tid=2132] CreateSurface #64: actual surface 060AAD00 = 1000 x 41, caps=0x00000800
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #65: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #65: returned 0x00000000
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #65: actual surface 060AAD10 = 1000 x 41, caps=0x00000800
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #66: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #66: returned 0x00000000
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #66: actual surface 060AAD20 = 1000 x 41, caps=0x00000800
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #67: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #67: returned 0x00000000
+[08:41:20.295 pid=1260 tid=2132] CreateSurface #67: actual surface 060AAD30 = 1000 x 41, caps=0x00000800
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #68: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #68: returned 0x00000000
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #68: actual surface 060AAD40 = 1000 x 41, caps=0x00000800
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #69: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #69: returned 0x00000000
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #69: actual surface 060AAD50 = 1000 x 41, caps=0x00000800
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #70: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #70: returned 0x00000000
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #70: actual surface 060AAD60 = 1000 x 41, caps=0x00000800
+[08:41:20.305 pid=1260 tid=2132] CreateSurface #71: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.315 pid=1260 tid=2132] CreateSurface #71: returned 0x00000000
+[08:41:20.315 pid=1260 tid=2132] CreateSurface #71: actual surface 060AAD70 = 1000 x 41, caps=0x00000800
+[08:41:20.315 pid=1260 tid=2132] CreateSurface #72: flags=0x00011007 320 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.315 pid=1260 tid=2132] CreateSurface #72: returned 0x00000000
+[08:41:20.315 pid=1260 tid=2132] CreateSurface #72: actual surface 060AAD80 = 320 x 41, caps=0x00000800
+[08:41:20.315 pid=1260 tid=2132] CreateSurface #73: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.315 pid=1260 tid=2132] CreateSurface #73: returned 0x00000000
+[08:41:20.315 pid=1260 tid=2132] CreateSurface #73: actual surface 06075008 = 1000 x 41, caps=0x00000800
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #74: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #74: returned 0x00000000
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #74: actual surface 06075018 = 1000 x 41, caps=0x00000800
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #75: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #75: returned 0x00000000
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #75: actual surface 06075028 = 1000 x 41, caps=0x00000800
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #76: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #76: returned 0x00000000
+[08:41:20.325 pid=1260 tid=2132] CreateSurface #76: actual surface 06075038 = 1000 x 41, caps=0x00000800
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #77: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #77: returned 0x00000000
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #77: actual surface 06075048 = 1000 x 41, caps=0x00000800
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #78: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #78: returned 0x00000000
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #78: actual surface 06075058 = 1000 x 41, caps=0x00000800
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #79: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #79: returned 0x00000000
+[08:41:20.335 pid=1260 tid=2132] CreateSurface #79: actual surface 06075068 = 1000 x 41, caps=0x00000800
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #80: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #80: returned 0x00000000
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #80: actual surface 06075078 = 1000 x 41, caps=0x00000800
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #81: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #81: returned 0x00000000
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #81: actual surface 06075088 = 1000 x 41, caps=0x00000800
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #82: flags=0x00011007 600 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #82: returned 0x00000000
+[08:41:20.345 pid=1260 tid=2132] CreateSurface #82: actual surface 06075098 = 600 x 41, caps=0x00000800
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #83: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #83: returned 0x00000000
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #83: actual surface 060750A8 = 988 x 39, caps=0x00000800
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #84: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #84: returned 0x00000000
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #84: actual surface 060750B8 = 988 x 39, caps=0x00000800
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #85: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #85: returned 0x00000000
+[08:41:20.355 pid=1260 tid=2132] CreateSurface #85: actual surface 060750C8 = 988 x 39, caps=0x00000800
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #86: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #86: returned 0x00000000
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #86: actual surface 060750D8 = 988 x 39, caps=0x00000800
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #87: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #87: returned 0x00000000
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #87: actual surface 060750E8 = 988 x 39, caps=0x00000800
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #88: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #88: returned 0x00000000
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #88: actual surface 060750F8 = 988 x 39, caps=0x00000800
+[08:41:20.365 pid=1260 tid=2132] CreateSurface #89: flags=0x00011007 570 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #89: returned 0x00000000
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #89: actual surface 06075108 = 570 x 39, caps=0x00000800
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #90: flags=0x00011007 560 x 9 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #90: returned 0x00000000
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #90: actual surface 06075118 = 560 x 9, caps=0x00000800
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #91: flags=0x00011007 1023 x 19 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #91: returned 0x00000000
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #91: actual surface 06075128 = 1023 x 19, caps=0x00000800
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #92: flags=0x00011007 926 x 19 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #92: returned 0x00000000
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #92: actual surface 06075138 = 926 x 19, caps=0x00000800
+[08:41:20.375 pid=1260 tid=2132] CreateSurface #93: flags=0x00011007 1020 x 20 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #93: returned 0x00000000
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #93: actual surface 06075148 = 1020 x 20, caps=0x00000800
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #94: flags=0x00011007 1018 x 20 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #94: returned 0x00000000
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #94: actual surface 06075158 = 1018 x 20, caps=0x00000800
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #95: flags=0x00011007 65 x 20 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #95: returned 0x00000000
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #95: actual surface 06075168 = 65 x 20, caps=0x00000800
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #96: flags=0x00011007 1022 x 16 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #96: returned 0x00000000
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #96: actual surface 06075178 = 1022 x 16, caps=0x00000800
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #97: flags=0x00011007 624 x 16 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #97: returned 0x00000000
+[08:41:20.385 pid=1260 tid=2132] CreateSurface #97: actual surface 06075188 = 624 x 16, caps=0x00000800
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #98: flags=0x00011007 1023 x 19 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #98: returned 0x00000000
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #98: actual surface 06075198 = 1023 x 19, caps=0x00000800
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #99: flags=0x00011007 926 x 19 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #99: returned 0x00000000
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #99: actual surface 060751A8 = 926 x 19, caps=0x00000800
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #100: flags=0x00011007 1020 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #100: returned 0x00000000
+[08:41:20.395 pid=1260 tid=2132] CreateSurface #100: actual surface 060751B8 = 1020 x 32, caps=0x00000800
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #101: flags=0x00011007 1014 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #101: returned 0x00000000
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #101: actual surface 060751C8 = 1014 x 32, caps=0x00000800
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #102: flags=0x00011007 1014 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #102: returned 0x00000000
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #102: actual surface 060751D8 = 1014 x 32, caps=0x00000800
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #103: flags=0x00011007 364 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #103: returned 0x00000000
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #103: actual surface 060EA9B0 = 364 x 32, caps=0x00000800
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #104: flags=0x00011007 391 x 16 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #104: returned 0x00000000
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #104: actual surface 060EA9C0 = 391 x 16, caps=0x00000800
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #105: flags=0x00011007 266 x 16 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #105: returned 0x00000000
+[08:41:20.405 pid=1260 tid=2132] CreateSurface #105: actual surface 060EA9D0 = 266 x 16, caps=0x00000800
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #106: flags=0x00011007 138 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #106: returned 0x00000000
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #106: actual surface 060EA9E0 = 138 x 41, caps=0x00000800
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #107: flags=0x00011007 168 x 13 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #107: returned 0x00000000
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #107: actual surface 060EA9F0 = 168 x 13, caps=0x00000800
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #108: flags=0x00011007 168 x 13 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #108: returned 0x00000000
+[08:41:20.415 pid=1260 tid=2132] CreateSurface #108: actual surface 060EAA00 = 168 x 13, caps=0x00000800
+[08:41:20.425 pid=1260 tid=2132] CreateSurface #109: flags=0x00011007 500 x 420 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.425 pid=1260 tid=2132] CreateSurface #109: returned 0x00000000
+[08:41:20.425 pid=1260 tid=2132] CreateSurface #109: actual surface 060EAA10 = 500 x 420, caps=0x00000800
+[08:41:20.435 pid=1260 tid=2132] CreateSurface #110: flags=0x00011007 100 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.435 pid=1260 tid=2132] CreateSurface #110: returned 0x00000000
+[08:41:20.435 pid=1260 tid=2132] CreateSurface #110: actual surface 060EAA20 = 100 x 32, caps=0x00000800
+[08:41:20.495 pid=1260 tid=2132] CreateSurface #111: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.505 pid=1260 tid=2132] CreateSurface #111: returned 0x00000000
+[08:41:20.505 pid=1260 tid=2132] CreateSurface #111: actual surface 060EAA30 = 640 x 480, caps=0x00000800
+[08:41:20.515 pid=1260 tid=2132] CreateSurface #112: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.515 pid=1260 tid=2132] CreateSurface #112: returned 0x00000000
+[08:41:20.515 pid=1260 tid=2132] CreateSurface #112: actual surface 060EAA40 = 640 x 480, caps=0x00000800
+[08:41:20.525 pid=1260 tid=2132] CreateSurface #113: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.525 pid=1260 tid=2132] CreateSurface #113: returned 0x00000000
+[08:41:20.525 pid=1260 tid=2132] CreateSurface #113: actual surface 060EAA50 = 640 x 480, caps=0x00000800
+[08:41:20.545 pid=1260 tid=2132] CreateSurface #114: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.545 pid=1260 tid=2132] CreateSurface #114: returned 0x00000000
+[08:41:20.545 pid=1260 tid=2132] CreateSurface #114: actual surface 060EAA60 = 640 x 480, caps=0x00000800
+[08:41:20.555 pid=1260 tid=2132] CreateSurface #115: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.555 pid=1260 tid=2132] CreateSurface #115: returned 0x00000000
+[08:41:20.555 pid=1260 tid=2132] CreateSurface #115: actual surface 060EAA70 = 640 x 480, caps=0x00000800
+[08:41:20.575 pid=1260 tid=2132] CreateSurface #116: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.575 pid=1260 tid=2132] CreateSurface #116: returned 0x00000000
+[08:41:20.575 pid=1260 tid=2132] CreateSurface #116: actual surface 060EAA80 = 640 x 480, caps=0x00000800
+[08:41:20.585 pid=1260 tid=2132] CreateSurface #117: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.585 pid=1260 tid=2132] CreateSurface #117: returned 0x00000000
+[08:41:20.585 pid=1260 tid=2132] CreateSurface #117: actual surface 060EAA90 = 640 x 480, caps=0x00000800
+[08:41:20.595 pid=1260 tid=2132] CreateSurface #118: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.605 pid=1260 tid=2132] CreateSurface #118: returned 0x00000000
+[08:41:20.605 pid=1260 tid=2132] CreateSurface #118: actual surface 060EAAA0 = 640 x 480, caps=0x00000800
+[08:41:20.615 pid=1260 tid=2132] CreateSurface #119: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.615 pid=1260 tid=2132] CreateSurface #119: returned 0x00000000
+[08:41:20.615 pid=1260 tid=2132] CreateSurface #119: actual surface 060EAAB0 = 640 x 480, caps=0x00000800
+[08:41:20.675 pid=1260 tid=2132] CreateSurface #120: flags=0x0000100F 256 x 256 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.675 pid=1260 tid=2132] CreateSurface #120: returned 0x00000000
+[08:41:20.675 pid=1260 tid=2132] CreateSurface #120: actual surface 060EAAC0 = 256 x 256, caps=0x00001800
+[08:41:20.685 pid=1260 tid=2132] CreateSurface #121: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.685 pid=1260 tid=2132] CreateSurface #121: returned 0x00000000
+[08:41:20.685 pid=1260 tid=2132] CreateSurface #121: actual surface 060EAB40 = 128 x 128, caps=0x00401808
+[08:41:20.695 pid=1260 tid=2132] CreateSurface #122: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.695 pid=1260 tid=2132] CreateSurface #122: returned 0x00000000
+[08:41:20.695 pid=1260 tid=2132] CreateSurface #122: actual surface 0D24C940 = 128 x 128, caps=0x00401808
+[08:41:20.705 pid=1260 tid=2132] CreateSurface #123: flags=0x0000100F 128 x 128 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.705 pid=1260 tid=2132] CreateSurface #123: returned 0x00000000
+[08:41:20.705 pid=1260 tid=2132] CreateSurface #123: actual surface 0D24C950 = 128 x 128, caps=0x00001800
+[08:41:20.705 pid=1260 tid=2132] CreateSurface #124: flags=0x0000100F 128 x 128 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.705 pid=1260 tid=2132] CreateSurface #124: returned 0x00000000
+[08:41:20.705 pid=1260 tid=2132] CreateSurface #124: actual surface 0D24C960 = 128 x 128, caps=0x00001800
+[08:41:20.705 pid=1260 tid=2132] CreateSurface #125: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.715 pid=1260 tid=2132] CreateSurface #125: returned 0x00000000
+[08:41:20.715 pid=1260 tid=2132] CreateSurface #125: actual surface 0D24C9E0 = 128 x 128, caps=0x00401808
+[08:41:20.715 pid=1260 tid=2132] CreateSurface #126: flags=0x0000100F 128 x 128 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.715 pid=1260 tid=2132] CreateSurface #126: returned 0x00000000
+[08:41:20.715 pid=1260 tid=2132] CreateSurface #126: actual surface 0D24C9F0 = 128 x 128, caps=0x00001800
+[08:41:20.725 pid=1260 tid=2132] CreateSurface #127: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.725 pid=1260 tid=2132] CreateSurface #127: returned 0x00000000
+[08:41:20.725 pid=1260 tid=2132] CreateSurface #127: actual surface 0D24CA60 = 64 x 64, caps=0x00401808
+[08:41:20.725 pid=1260 tid=2132] CreateSurface #128: flags=0x00101007 128 x 128 backbuffers=0 caps=0x00007000 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.735 pid=1260 tid=2132] CreateSurface #128: returned 0x00000000
+[08:41:20.735 pid=1260 tid=2132] CreateSurface #128: actual surface 0D24CA70 = 128 x 128, caps=0x10007000
+[08:41:20.735 pid=1260 tid=2132] CreateSurface #129: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[08:41:20.735 pid=1260 tid=2132] CreateSurface #129: returned 0x00000000
+[08:41:20.735 pid=1260 tid=2132] CreateSurface #129: actual surface 0D24CAE0 = 64 x 64, caps=0x00401808
+[08:41:20.775 pid=1260 tid=2132] CreateSurface #130: flags=0x00011007 1920 x 1440 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=16 bpp
+[08:41:20.775 pid=1260 tid=2132] CreateSurface #130: returned 0x00000000
+[08:41:20.775 pid=1260 tid=2132] CreateSurface #130: actual surface 0D2F5E90 = 1920 x 1440, caps=0x00000800
+[08:41:20.865 pid=1260 tid=2132] CreateSurface #131: flags=0x00000007 640 x 480 backbuffers=0 caps=0x00000040 caps2=0x00000000 pixelfmt=(none)0
+[08:41:20.865 pid=1260 tid=2132] CreateSurface #131: returned 0x00000000
+[08:41:20.865 pid=1260 tid=2132] CreateSurface #131: actual surface 0D2F5EA0 = 640 x 480, caps=0x10004040
+[08:41:21.275 pid=1260 tid=2132] CreateSurface #132: flags=0x00000007 640 x 480 backbuffers=0 caps=0x00000040 caps2=0x00000000 pixelfmt=(none)0
+[08:41:21.275 pid=1260 tid=2132] CreateSurface #132: returned 0x00000000
+[08:41:21.275 pid=1260 tid=2132] CreateSurface #132: actual surface 0D2F5EA0 = 640 x 480, caps=0x10004040
+[08:41:23.115 pid=1260 tid=2132] Detach (process exit): DirectDrawCreateEx calls=4, SetDisplayMode calls=0, CreateSurface calls=132

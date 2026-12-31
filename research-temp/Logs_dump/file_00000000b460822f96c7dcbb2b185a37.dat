@@ -1,0 +1,790 @@
+[16:35:20.913 pid=5368 tid=6980] ==== Zanzarah.dll initialising (stage 1: load) ====
+[16:35:20.913 pid=5368 tid=6980] Main EXE handle=00400000, DLL handle=71240000, INI=E:\Zanzarah The Hidden Portal CP\System\Zanzarah.ini
+[16:35:20.917 pid=5368 tid=6980] Config: ini=E:\Zanzarah The Hidden Portal CP\System\Zanzarah.ini
+[16:35:20.917 pid=5368 tid=6980] Config: Graphics.Enabled=1 Width=1366 Height=768 BPP=32 Windowed=0 Gameplay.Enabled=0 Logging=1 LogSurfaces=1 PresentTrace=1 minimal=0
+[16:35:20.917 pid=5368 tid=6980] ddraw.dll import: DirectDrawCreateEx
+[16:35:20.917 pid=5368 tid=6980] DirectDrawCreateEx IAT hook CONFIRMED (read-back ok): IAT slot=005A5008 original=023CDE1C
+[16:35:20.917 pid=5368 tid=6980] NOTE: IAT patched only; this does NOT prove the game calls DirectDrawCreateEx. Look for 'DirectDrawCreateEx CALLED' below.
+[16:35:20.921 pid=5368 tid=6980] ddraw.dll import: DirectDrawEnumerateA
+[16:35:20.922 pid=5368 tid=6980] PresentTrace=1: Blt/Flip trace armed (hooks go on surface vtables after CreateSurface)
+[16:35:20.978 pid=5368 tid=6980] ==== Initialisation complete ====
+[16:35:25.972 pid=5368 tid=11520] DirectDrawCreateEx CALLED (#1) by the game
+[16:35:27.622 pid=5368 tid=11520] DirectDrawCreateEx returned IDirectDraw7 object=0585DA88
+[16:35:27.622 pid=5368 tid=11520] IDirectDraw7::SetDisplayMode hook CONFIRMED (read-back ok): vtable=023F5668 slot=21 original=023D7514 (in E:\Zanzarah The Hidden Portal CP\System\DDRAW.dll)
+[16:35:27.622 pid=5368 tid=11520] IDirectDraw7::CreateSurface (log only) hook CONFIRMED (read-back ok): vtable=023F5668 slot=6 original=023D77BE (in E:\Zanzarah The Hidden Portal CP\System\DDRAW.dll)
+[16:35:27.990 pid=5368 tid=11520] DirectDrawCreateEx CALLED (#2) by the game
+[16:35:28.186 pid=5368 tid=11520] DirectDrawCreateEx returned IDirectDraw7 object=04D6AB08
+[16:35:28.206 pid=5368 tid=11520] CreateSurface #1: flags=0x00000001 0 x 0 backbuffers=0 caps=0x00000200 caps2=0x00000000 pixelfmt=(none)0
+[16:35:28.220 pid=5368 tid=11520] IDirectDrawSurface7::Blt (PresentTrace) hook CONFIRMED (read-back ok): vtable=023F5988 slot=5 original=023D8241 (in E:\Zanzarah The Hidden Portal CP\System\DDRAW.dll)
+[16:35:28.220 pid=5368 tid=11520] IDirectDrawSurface7::Flip (PresentTrace) hook CONFIRMED (read-back ok): vtable=023F5988 slot=11 original=023D80E6 (in E:\Zanzarah The Hidden Portal CP\System\DDRAW.dll)
+[16:35:28.220 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #1): 04D6AA88#1[1920x1080 bpp=32 caps=0x1000C200 PRIMARY]
+[16:35:28.221 pid=5368 tid=11520] CreateSurface #1: returned 0x00000000 [primary]
+[16:35:28.221 pid=5368 tid=11520] CreateSurface #1: actual surface 04D6AA88 = 1920 x 1080, caps=0x1000C200
+[16:35:30.289 pid=5368 tid=11520] DirectDrawCreateEx CALLED (#3) by the game
+[16:35:30.471 pid=5368 tid=11520] DirectDrawCreateEx returned IDirectDraw7 object=0A014698
+[16:35:30.472 pid=5368 tid=11520] CreateSurface #2: flags=0x00000001 0 x 0 backbuffers=0 caps=0x00000200 caps2=0x00000000 pixelfmt=(none)0
+[16:35:30.475 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #2): 0A0146B8#2[1920x1080 bpp=32 caps=0x1000C200 PRIMARY]
+[16:35:30.475 pid=5368 tid=11520] CreateSurface #2: returned 0x00000000 [primary]
+[16:35:30.475 pid=5368 tid=11520] CreateSurface #2: actual surface 0A0146B8 = 1920 x 1080, caps=0x1000C200
+[16:35:30.681 pid=5368 tid=11520] DirectDrawCreateEx CALLED (#4) by the game
+[16:35:30.953 pid=5368 tid=11520] DirectDrawCreateEx returned IDirectDraw7 object=057B9818
+[16:35:30.969 pid=5368 tid=11520] SetDisplayMode CALLED by game: original=640 x 480 x 16 refresh=0 flags=0x00000000
+[16:35:30.970 pid=5368 tid=11520] SetDisplayMode: modified =1366 x 768 x 32 (refresh/flags unchanged)
+[16:35:32.897 pid=5368 tid=11520] SetDisplayMode: original function returned 0x00000000 (success)
+[16:35:32.897 pid=5368 tid=11520] GetDisplayMode after SetDisplayMode: 1366 x 768 x 32 refresh=59
+[16:35:32.897 pid=5368 tid=11520] CreateSurface #3: flags=0x00000021 0 x 0 backbuffers=1 caps=0x00002218 caps2=0x00000000 pixelfmt=(none)0
+[16:35:32.905 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #3): 057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY]
+[16:35:32.905 pid=5368 tid=11520] CreateSurface #3: returned 0x00000000 [primary]
+[16:35:32.905 pid=5368 tid=11520] CreateSurface #3: actual surface 057D33E8 = 1366 x 768, caps=0x1000E238
+[16:35:32.906 pid=5368 tid=11520] CreateSurface #4: flags=0x00001007 1366 x 768 backbuffers=0 caps=0x00024000 caps2=0x00000000 pixelfmt=16 bpp
+[16:35:32.910 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #4): 057D3508#4[1366x768 bpp=16 caps=0x10024000]
+[16:35:32.910 pid=5368 tid=11520] CreateSurface #4: returned 0x00000000
+[16:35:32.911 pid=5368 tid=11520] CreateSurface #4: actual surface 057D3508 = 1366 x 768, caps=0x10024000
+[16:35:32.913 pid=5368 tid=11520] CreateSurface #5: flags=0x00100007 128 x 128 backbuffers=0 caps=0x20005000 caps2=0x00000000 pixelfmt=(none)0
+[16:35:32.922 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #5): 05648B08#5[128x128 bpp=32 caps=0x20005000]
+[16:35:32.922 pid=5368 tid=11520] CreateSurface #5: returned 0x00000000
+[16:35:32.922 pid=5368 tid=11520] CreateSurface #5: actual surface 05648B08 = 128 x 128, caps=0x20005000
+[16:35:32.922 pid=5368 tid=11520] CreateSurface #6: flags=0x00101007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[16:35:32.923 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #6): 05648BC8#6[32x32 bpp=16 caps=0x00001800]
+[16:35:32.923 pid=5368 tid=11520] CreateSurface #6: returned 0x00000000
+[16:35:32.923 pid=5368 tid=11520] CreateSurface #6: actual surface 05648BC8 = 32 x 32, caps=0x00001800
+[16:35:32.923 pid=5368 tid=11520] [PRESENT] Blt other #1 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:32.923 pid=5368 tid=11520] [PRESENT] Blt other #2 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.511 pid=5368 tid=11520] [PRESENT] Blt other #3 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.513 pid=5368 tid=11520] [PRESENT] Blt other #4 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.541 pid=5368 tid=11520] [PRESENT] Blt other #5 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.544 pid=5368 tid=11520] [PRESENT] Blt other #6 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.548 pid=5368 tid=11520] [PRESENT] Blt other #7 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.550 pid=5368 tid=11520] [PRESENT] Blt other #8 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.554 pid=5368 tid=11520] [PRESENT] Blt other #9 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.557 pid=5368 tid=11520] [PRESENT] Blt other #10 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.561 pid=5368 tid=11520] [PRESENT] Blt other #11 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.563 pid=5368 tid=11520] [PRESENT] Blt other #12 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.567 pid=5368 tid=11520] [PRESENT] Blt other #13 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.569 pid=5368 tid=11520] [PRESENT] Blt other #14 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.573 pid=5368 tid=11520] [PRESENT] Blt other #15 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.576 pid=5368 tid=11520] [PRESENT] Blt other #16 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.580 pid=5368 tid=11520] [PRESENT] Blt other #17 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.582 pid=5368 tid=11520] [PRESENT] Blt other #18 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.586 pid=5368 tid=11520] [PRESENT] Blt other #19 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.588 pid=5368 tid=11520] [PRESENT] Blt other #20 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.593 pid=5368 tid=11520] [PRESENT] Blt other #21 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.595 pid=5368 tid=11520] [PRESENT] Blt other #22 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.598 pid=5368 tid=11520] [PRESENT] Blt other #23 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.601 pid=5368 tid=11520] [PRESENT] Blt other #24 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.605 pid=5368 tid=11520] [PRESENT] Blt other #25 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.607 pid=5368 tid=11520] [PRESENT] Blt other #26 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.611 pid=5368 tid=11520] [PRESENT] Blt other #27 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.614 pid=5368 tid=11520] [PRESENT] Blt other #28 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.617 pid=5368 tid=11520] [PRESENT] Blt other #29 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.620 pid=5368 tid=11520] [PRESENT] Blt other #30 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.625 pid=5368 tid=11520] [PRESENT] Blt other #31 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.627 pid=5368 tid=11520] [PRESENT] Blt other #32 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.631 pid=5368 tid=11520] [PRESENT] Blt other #33 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.633 pid=5368 tid=11520] [PRESENT] Blt other #34 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.637 pid=5368 tid=11520] [PRESENT] Blt other #35 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.639 pid=5368 tid=11520] [PRESENT] Blt other #36 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.643 pid=5368 tid=11520] [PRESENT] Blt other #37 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.645 pid=5368 tid=11520] [PRESENT] Blt other #38 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.650 pid=5368 tid=11520] [PRESENT] Blt other #39 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.652 pid=5368 tid=11520] [PRESENT] Blt other #40 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.656 pid=5368 tid=11520] [PRESENT] Blt other #41 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.658 pid=5368 tid=11520] [PRESENT] Blt other #42 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.663 pid=5368 tid=11520] [PRESENT] Blt other #43 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.665 pid=5368 tid=11520] [PRESENT] Blt other #44 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.669 pid=5368 tid=11520] [PRESENT] Blt other #45 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.727 pid=5368 tid=11520] [PRESENT] Blt other #46 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.731 pid=5368 tid=11520] [PRESENT] Blt other #47 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.733 pid=5368 tid=11520] [PRESENT] Blt other #48 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.736 pid=5368 tid=11520] [PRESENT] Blt other #49 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.739 pid=5368 tid=11520] [PRESENT] Blt other #50 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.743 pid=5368 tid=11520] [PRESENT] Blt other #51 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.745 pid=5368 tid=11520] [PRESENT] Blt other #52 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.750 pid=5368 tid=11520] [PRESENT] Blt other #53 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.753 pid=5368 tid=11520] [PRESENT] Blt other #54 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.757 pid=5368 tid=11520] [PRESENT] Blt other #55 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.760 pid=5368 tid=11520] [PRESENT] Blt other #56 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.764 pid=5368 tid=11520] [PRESENT] Blt other #57 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.766 pid=5368 tid=11520] [PRESENT] Blt other #58 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.770 pid=5368 tid=11520] [PRESENT] Blt other #59 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.772 pid=5368 tid=11520] [PRESENT] Blt other #60 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.776 pid=5368 tid=11520] [PRESENT] Blt other #61 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.779 pid=5368 tid=11520] [PRESENT] Blt other #62 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.782 pid=5368 tid=11520] [PRESENT] Blt other #63 caller=004F50F3 (zanthp.exe+0xF50F3) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.784 pid=5368 tid=11520] [PRESENT] Blt other #64 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.788 pid=5368 tid=11520] [PRESENT] Blt other #65 caller=004F5183 (zanthp.exe+0xF5183) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.791 pid=5368 tid=11520] [PRESENT] Blt other #66 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.794 pid=5368 tid=11520] [PRESENT] Blt other #67 caller=004F5183 (zanthp.exe+0xF5183) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.796 pid=5368 tid=11520] [PRESENT] Blt other #68 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.800 pid=5368 tid=11520] [PRESENT] Blt other #69 caller=004F5183 (zanthp.exe+0xF5183) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.802 pid=5368 tid=11520] [PRESENT] Blt other #70 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.806 pid=5368 tid=11520] [PRESENT] Blt other #71 caller=004F5183 (zanthp.exe+0xF5183) primary=057D33E8 dst=05648BC8#6[32x32 bpp=16 caps=0x00001800] src=NULL dstRect=(0,0,32,32)=32x32 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:33.809 pid=5368 tid=11520] [PRESENT] Blt other #72 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:34.167 pid=5368 tid=11520] [PRESENT] Blt other #128 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:34.346 pid=5368 tid=11520] CreateSurface #7: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:34.347 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #7): 04C64070#8[32x32 bpp=32 caps=0x00001800]
+[16:35:34.347 pid=5368 tid=11520] CreateSurface #7: returned 0x00000000
+[16:35:34.347 pid=5368 tid=11520] CreateSurface #7: actual surface 04C64070 = 32 x 32, caps=0x00001800
+[16:35:34.514 pid=5368 tid=11520] [PRESENT] Blt other #256 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:34.971 pid=5368 tid=11520] CreateSurface #8: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[16:35:34.972 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #8): 04C64060#9[32x32 bpp=16 caps=0x00001800]
+[16:35:34.972 pid=5368 tid=11520] CreateSurface #8: returned 0x00000000
+[16:35:34.973 pid=5368 tid=11520] CreateSurface #8: actual surface 04C64060 = 32 x 32, caps=0x00001800
+[16:35:35.316 pid=5368 tid=11520] [PRESENT] Blt other #512 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:35.505 pid=5368 tid=11520] CreateSurface #9: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[16:35:35.673 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #9): 04C64030#10[32x32 bpp=16 caps=0x00001800]
+[16:35:35.673 pid=5368 tid=11520] CreateSurface #9: returned 0x00000000
+[16:35:35.673 pid=5368 tid=11520] CreateSurface #9: actual surface 04C64030 = 32 x 32, caps=0x00001800
+[16:35:36.366 pid=5368 tid=11520] CreateSurface #10: flags=0x00101007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:36.366 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #10): 04C64170#11[32x32 bpp=32 caps=0x00001800]
+[16:35:36.366 pid=5368 tid=11520] CreateSurface #10: returned 0x00000000
+[16:35:36.366 pid=5368 tid=11520] CreateSurface #10: actual surface 04C64170 = 32 x 32, caps=0x00001800
+[16:35:37.009 pid=5368 tid=11520] CreateSurface #11: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:37.009 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #11): 04C64060#12[32x32 bpp=32 caps=0x00001800]
+[16:35:37.009 pid=5368 tid=11520] CreateSurface #11: returned 0x00000000
+[16:35:37.010 pid=5368 tid=11520] CreateSurface #11: actual surface 04C64060 = 32 x 32, caps=0x00001800
+[16:35:37.216 pid=5368 tid=11520] [PRESENT] Blt other #1024 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:37.644 pid=5368 tid=11520] CreateSurface #12: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[16:35:37.645 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #12): 04C64020#13[32x32 bpp=16 caps=0x00001800]
+[16:35:37.645 pid=5368 tid=11520] CreateSurface #12: returned 0x00000000
+[16:35:37.645 pid=5368 tid=11520] CreateSurface #12: actual surface 04C64020 = 32 x 32, caps=0x00001800
+[16:35:38.267 pid=5368 tid=11520] CreateSurface #13: flags=0x00101007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[16:35:38.268 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #13): 04C64010#14[32x32 bpp=16 caps=0x00001800]
+[16:35:38.268 pid=5368 tid=11520] CreateSurface #13: returned 0x00000000
+[16:35:38.268 pid=5368 tid=11520] CreateSurface #13: actual surface 04C64010 = 32 x 32, caps=0x00001800
+[16:35:39.022 pid=5368 tid=11520] [PRESENT] Blt other #1536 caller=004F44AB (zanthp.exe+0xF44AB) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=NULL dstRect=(0,0,100,100)=100x100 srcRect=NULL flags=0x01000400 hr=0x00000000
+[16:35:39.028 pid=5368 tid=11520] CreateSurface #14: flags=0x00101007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[16:35:39.030 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #14): 04C64070#15[32x32 bpp=16 caps=0x00001800]
+[16:35:39.030 pid=5368 tid=11520] CreateSurface #14: returned 0x00000000
+[16:35:39.030 pid=5368 tid=11520] CreateSurface #14: actual surface 04C64070 = 32 x 32, caps=0x00001800
+[16:35:39.780 pid=5368 tid=11520] CreateSurface #15: flags=0x00111007 32 x 32 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[16:35:39.780 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #15): 04C64170#16[32x32 bpp=16 caps=0x00001800]
+[16:35:39.780 pid=5368 tid=11520] CreateSurface #15: returned 0x00000000
+[16:35:39.780 pid=5368 tid=11520] CreateSurface #15: actual surface 04C64170 = 32 x 32, caps=0x00001800
+[16:35:40.600 pid=5368 tid=11520] CreateSurface #16: flags=0x00111007 128 x 128 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=16 bpp
+[16:35:40.601 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #16): 04C64060#17[128x128 bpp=16 caps=0x00001800]
+[16:35:40.601 pid=5368 tid=11520] CreateSurface #16: returned 0x00000000
+[16:35:40.601 pid=5368 tid=11520] CreateSurface #16: actual surface 04C64060 = 128 x 128, caps=0x00001800
+[16:35:40.662 pid=5368 tid=11520] CreateSurface #17: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:40.664 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #17): 0559D0E0#18[32x32 bpp=32 caps=0x00401808]
+[16:35:40.664 pid=5368 tid=11520] CreateSurface #17: returned 0x00000000
+[16:35:40.664 pid=5368 tid=11520] CreateSurface #17: actual surface 0559D0E0 = 32 x 32, caps=0x00401808
+[16:35:40.932 pid=5368 tid=11520] CreateSurface #18: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:40.934 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #18): 0559D0B0#19[256x256 bpp=32 caps=0x00401808]
+[16:35:40.934 pid=5368 tid=11520] CreateSurface #18: returned 0x00000000
+[16:35:40.935 pid=5368 tid=11520] CreateSurface #18: actual surface 0559D0B0 = 256 x 256, caps=0x00401808
+[16:35:40.971 pid=5368 tid=11520] CreateSurface #19: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:40.973 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #19): 0559D0C0#20[16x16 bpp=32 caps=0x00401808]
+[16:35:40.973 pid=5368 tid=11520] CreateSurface #19: returned 0x00000000
+[16:35:40.973 pid=5368 tid=11520] CreateSurface #19: actual surface 0559D0C0 = 16 x 16, caps=0x00401808
+[16:35:40.991 pid=5368 tid=11520] CreateSurface #20: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:40.993 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #20): 0A4AEFD0#21[256x256 bpp=32 caps=0x00401808]
+[16:35:40.993 pid=5368 tid=11520] CreateSurface #20: returned 0x00000000
+[16:35:40.993 pid=5368 tid=11520] CreateSurface #20: actual surface 0A4AEFD0 = 256 x 256, caps=0x00401808
+[16:35:41.065 pid=5368 tid=11520] CreateSurface #21: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.066 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #21): 0A4AF000#22[64x64 bpp=32 caps=0x00401808]
+[16:35:41.067 pid=5368 tid=11520] CreateSurface #21: returned 0x00000000
+[16:35:41.067 pid=5368 tid=11520] CreateSurface #21: actual surface 0A4AF000 = 64 x 64, caps=0x00401808
+[16:35:41.107 pid=5368 tid=11520] CreateSurface #22: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.108 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #22): 0A4AF030#23[64x64 bpp=32 caps=0x00401808]
+[16:35:41.108 pid=5368 tid=11520] CreateSurface #22: returned 0x00000000
+[16:35:41.109 pid=5368 tid=11520] CreateSurface #22: actual surface 0A4AF030 = 64 x 64, caps=0x00401808
+[16:35:41.147 pid=5368 tid=11520] CreateSurface #23: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.148 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #23): 0A4AEF90#24[256x256 bpp=32 caps=0x00401808]
+[16:35:41.148 pid=5368 tid=11520] CreateSurface #23: returned 0x00000000
+[16:35:41.149 pid=5368 tid=11520] CreateSurface #23: actual surface 0A4AEF90 = 256 x 256, caps=0x00401808
+[16:35:41.169 pid=5368 tid=11520] CreateSurface #24: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.185 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #24): 0A605450#25[64x64 bpp=32 caps=0x00401808]
+[16:35:41.186 pid=5368 tid=11520] CreateSurface #24: returned 0x00000000
+[16:35:41.186 pid=5368 tid=11520] CreateSurface #24: actual surface 0A605450 = 64 x 64, caps=0x00401808
+[16:35:41.241 pid=5368 tid=11520] CreateSurface #25: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.242 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #25): 0A6053B0#26[256x256 bpp=32 caps=0x00401808]
+[16:35:41.243 pid=5368 tid=11520] CreateSurface #25: returned 0x00000000
+[16:35:41.243 pid=5368 tid=11520] CreateSurface #25: actual surface 0A6053B0 = 256 x 256, caps=0x00401808
+[16:35:41.283 pid=5368 tid=11520] CreateSurface #26: flags=0x0002100F 64 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.284 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #26): 0A6052D0#27[64x32 bpp=32 caps=0x00401808]
+[16:35:41.285 pid=5368 tid=11520] CreateSurface #26: returned 0x00000000
+[16:35:41.285 pid=5368 tid=11520] CreateSurface #26: actual surface 0A6052D0 = 64 x 32, caps=0x00401808
+[16:35:41.290 pid=5368 tid=11520] CreateSurface #27: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.292 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #27): 04CF4EB8#28[64x64 bpp=32 caps=0x00401808]
+[16:35:41.293 pid=5368 tid=11520] CreateSurface #27: returned 0x00000000
+[16:35:41.293 pid=5368 tid=11520] CreateSurface #27: actual surface 04CF4EB8 = 64 x 64, caps=0x00401808
+[16:35:41.300 pid=5368 tid=11520] CreateSurface #28: flags=0x0002100F 256 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.316 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #28): 04CF4D58#29[256x32 bpp=32 caps=0x00401808]
+[16:35:41.317 pid=5368 tid=11520] CreateSurface #28: returned 0x00000000
+[16:35:41.317 pid=5368 tid=11520] CreateSurface #28: actual surface 04CF4D58 = 256 x 32, caps=0x00401808
+[16:35:41.369 pid=5368 tid=11520] CreateSurface #29: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.371 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #29): 04CF4E68#30[64x64 bpp=32 caps=0x00401808]
+[16:35:41.371 pid=5368 tid=11520] CreateSurface #29: returned 0x00000000
+[16:35:41.372 pid=5368 tid=11520] CreateSurface #29: actual surface 04CF4E68 = 64 x 64, caps=0x00401808
+[16:35:41.389 pid=5368 tid=11520] CreateSurface #30: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.392 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #30): 04CF4DF8#31[32x32 bpp=32 caps=0x00401808]
+[16:35:41.392 pid=5368 tid=11520] CreateSurface #30: returned 0x00000000
+[16:35:41.392 pid=5368 tid=11520] CreateSurface #30: actual surface 04CF4DF8 = 32 x 32, caps=0x00401808
+[16:35:41.396 pid=5368 tid=11520] CreateSurface #31: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.397 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #31): 04CF1818#32[64x64 bpp=32 caps=0x00401808]
+[16:35:41.398 pid=5368 tid=11520] CreateSurface #31: returned 0x00000000
+[16:35:41.398 pid=5368 tid=11520] CreateSurface #31: actual surface 04CF1818 = 64 x 64, caps=0x00401808
+[16:35:41.458 pid=5368 tid=11520] CreateSurface #32: flags=0x00011007 684 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.459 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #32): 04CF18E8#33[684x41 bpp=32 caps=0x00000800]
+[16:35:41.460 pid=5368 tid=11520] CreateSurface #32: returned 0x00000000
+[16:35:41.460 pid=5368 tid=11520] CreateSurface #32: actual surface 04CF18E8 = 684 x 41, caps=0x00000800
+[16:35:41.462 pid=5368 tid=11520] CreateSurface #33: flags=0x00011007 1024 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.463 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #33): 04CF18F8#34[1024x41 bpp=32 caps=0x00000800]
+[16:35:41.463 pid=5368 tid=11520] CreateSurface #33: returned 0x00000000
+[16:35:41.464 pid=5368 tid=11520] CreateSurface #33: actual surface 04CF18F8 = 1024 x 41, caps=0x00000800
+[16:35:41.466 pid=5368 tid=11520] CreateSurface #34: flags=0x00011007 846 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.489 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #34): 04CF1838#35[846x41 bpp=32 caps=0x00000800]
+[16:35:41.490 pid=5368 tid=11520] CreateSurface #34: returned 0x00000000
+[16:35:41.490 pid=5368 tid=11520] CreateSurface #34: actual surface 04CF1838 = 846 x 41, caps=0x00000800
+[16:35:41.521 pid=5368 tid=11520] CreateSurface #35: flags=0x00011007 1010 x 35 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.523 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #35): 04CF1898#36[1010x35 bpp=32 caps=0x00000800]
+[16:35:41.523 pid=5368 tid=11520] CreateSurface #35: returned 0x00000000
+[16:35:41.524 pid=5368 tid=11520] CreateSurface #35: actual surface 04CF1898 = 1010 x 35, caps=0x00000800
+[16:35:41.526 pid=5368 tid=11520] CreateSurface #36: flags=0x00011007 460 x 35 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.527 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #36): 04CF1878#37[460x35 bpp=32 caps=0x00000800]
+[16:35:41.527 pid=5368 tid=11520] CreateSurface #36: returned 0x00000000
+[16:35:41.527 pid=5368 tid=11520] CreateSurface #36: actual surface 04CF1878 = 460 x 35, caps=0x00000800
+[16:35:41.543 pid=5368 tid=11520] CreateSurface #37: flags=0x00011007 1022 x 35 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.544 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #37): 04CF1888#38[1022x35 bpp=32 caps=0x00000800]
+[16:35:41.545 pid=5368 tid=11520] CreateSurface #37: returned 0x00000000
+[16:35:41.545 pid=5368 tid=11520] CreateSurface #37: actual surface 04CF1888 = 1022 x 35, caps=0x00000800
+[16:35:41.547 pid=5368 tid=11520] CreateSurface #38: flags=0x00011007 376 x 35 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.568 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #38): 04CF1868#39[376x35 bpp=32 caps=0x00000800]
+[16:35:41.569 pid=5368 tid=11520] CreateSurface #38: returned 0x00000000
+[16:35:41.569 pid=5368 tid=11520] CreateSurface #38: actual surface 04CF1868 = 376 x 35, caps=0x00000800
+[16:35:41.589 pid=5368 tid=11520] CreateSurface #39: flags=0x00011007 317 x 23 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.602 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #39): 04CF18C8#40[317x23 bpp=32 caps=0x00000800]
+[16:35:41.602 pid=5368 tid=11520] CreateSurface #39: returned 0x00000000
+[16:35:41.602 pid=5368 tid=11520] CreateSurface #39: actual surface 04CF18C8 = 317 x 23, caps=0x00000800
+[16:35:41.624 pid=5368 tid=11520] CreateSurface #40: flags=0x00011007 513 x 28 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.626 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #40): 04CF1908#41[513x28 bpp=32 caps=0x00000800]
+[16:35:41.626 pid=5368 tid=11520] CreateSurface #40: returned 0x00000000
+[16:35:41.626 pid=5368 tid=11520] CreateSurface #40: actual surface 04CF1908 = 513 x 28, caps=0x00000800
+[16:35:41.630 pid=5368 tid=11520] CreateSurface #41: flags=0x00011007 25 x 25 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.644 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #41): 04CF1928#42[25x25 bpp=32 caps=0x00000800]
+[16:35:41.644 pid=5368 tid=11520] CreateSurface #41: returned 0x00000000
+[16:35:41.645 pid=5368 tid=11520] CreateSurface #41: actual surface 04CF1928 = 25 x 25, caps=0x00000800
+[16:35:41.662 pid=5368 tid=11520] CreateSurface #42: flags=0x00011007 88 x 45 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:41.663 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #42): 04CF1958#43[88x45 bpp=32 caps=0x00000800]
+[16:35:41.664 pid=5368 tid=11520] CreateSurface #42: returned 0x00000000
+[16:35:41.664 pid=5368 tid=11520] CreateSurface #42: actual surface 04CF1958 = 88 x 45, caps=0x00000800
+[16:35:41.676 pid=5368 tid=11520] CreateSurface #43: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.678 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #43): 055A3828#44[128x128 bpp=32 caps=0x00401808]
+[16:35:41.678 pid=5368 tid=11520] CreateSurface #43: returned 0x00000000
+[16:35:41.679 pid=5368 tid=11520] CreateSurface #43: actual surface 055A3828 = 128 x 128, caps=0x00401808
+[16:35:41.709 pid=5368 tid=11520] CreateSurface #44: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.710 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #44): 055A37C8#45[128x128 bpp=32 caps=0x00401808]
+[16:35:41.710 pid=5368 tid=11520] CreateSurface #44: returned 0x00000000
+[16:35:41.710 pid=5368 tid=11520] CreateSurface #44: actual surface 055A37C8 = 128 x 128, caps=0x00401808
+[16:35:41.744 pid=5368 tid=11520] CreateSurface #45: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.745 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #45): 055A3758#46[256x256 bpp=32 caps=0x00401808]
+[16:35:41.762 pid=5368 tid=11520] CreateSurface #45: returned 0x00000000
+[16:35:41.762 pid=5368 tid=11520] CreateSurface #45: actual surface 055A3758 = 256 x 256, caps=0x00401808
+[16:35:41.792 pid=5368 tid=11520] CreateSurface #46: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.793 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #46): 0A658770#47[128x128 bpp=32 caps=0x00401808]
+[16:35:41.793 pid=5368 tid=11520] CreateSurface #46: returned 0x00000000
+[16:35:41.793 pid=5368 tid=11520] CreateSurface #46: actual surface 0A658770 = 128 x 128, caps=0x00401808
+[16:35:41.826 pid=5368 tid=11520] CreateSurface #47: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.841 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #47): 0A6588C0#48[16x16 bpp=32 caps=0x00401808]
+[16:35:41.841 pid=5368 tid=11520] CreateSurface #47: returned 0x00000000
+[16:35:41.841 pid=5368 tid=11520] CreateSurface #47: actual surface 0A6588C0 = 16 x 16, caps=0x00401808
+[16:35:41.859 pid=5368 tid=11520] CreateSurface #48: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.860 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #48): 0A658780#49[16x16 bpp=32 caps=0x00401808]
+[16:35:41.861 pid=5368 tid=11520] CreateSurface #48: returned 0x00000000
+[16:35:41.861 pid=5368 tid=11520] CreateSurface #48: actual surface 0A658780 = 16 x 16, caps=0x00401808
+[16:35:41.863 pid=5368 tid=11520] CreateSurface #49: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.863 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #49): 0A658840#50[32x32 bpp=32 caps=0x00401808]
+[16:35:41.863 pid=5368 tid=11520] CreateSurface #49: returned 0x00000000
+[16:35:41.864 pid=5368 tid=11520] CreateSurface #49: actual surface 0A658840 = 32 x 32, caps=0x00401808
+[16:35:41.871 pid=5368 tid=11520] CreateSurface #50: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.871 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #50): 0A658750#51[64x64 bpp=32 caps=0x00401808]
+[16:35:41.872 pid=5368 tid=11520] CreateSurface #50: returned 0x00000000
+[16:35:41.872 pid=5368 tid=11520] CreateSurface #50: actual surface 0A658750 = 64 x 64, caps=0x00401808
+[16:35:41.874 pid=5368 tid=11520] CreateSurface #51: flags=0x00101007 256 x 256 backbuffers=0 caps=0x00007000 caps2=0x00000000 pixelfmt=16 bpp
+[16:35:41.874 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #51): 0A625490#52[256x256 bpp=16 caps=0x10007000]
+[16:35:41.874 pid=5368 tid=11520] CreateSurface #51: returned 0x00000000
+[16:35:41.874 pid=5368 tid=11520] CreateSurface #51: actual surface 0A625490 = 256 x 256, caps=0x10007000
+[16:35:41.875 pid=5368 tid=11520] CreateSurface #52: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.904 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #52): 0A6254C0#53[32x32 bpp=32 caps=0x00401808]
+[16:35:41.904 pid=5368 tid=11520] CreateSurface #52: returned 0x00000000
+[16:35:41.905 pid=5368 tid=11520] CreateSurface #52: actual surface 0A6254C0 = 32 x 32, caps=0x00401808
+[16:35:41.912 pid=5368 tid=11520] CreateSurface #53: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.923 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #53): 0A625530#54[32x32 bpp=32 caps=0x00401808]
+[16:35:41.923 pid=5368 tid=11520] CreateSurface #53: returned 0x00000000
+[16:35:41.923 pid=5368 tid=11520] CreateSurface #53: actual surface 0A625530 = 32 x 32, caps=0x00401808
+[16:35:41.925 pid=5368 tid=11520] CreateSurface #54: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.926 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #54): 0A625660#55[32x32 bpp=32 caps=0x00401808]
+[16:35:41.926 pid=5368 tid=11520] CreateSurface #54: returned 0x00000000
+[16:35:41.926 pid=5368 tid=11520] CreateSurface #54: actual surface 0A625660 = 32 x 32, caps=0x00401808
+[16:35:41.929 pid=5368 tid=11520] CreateSurface #55: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.934 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #55): 0A6255B0#56[32x32 bpp=32 caps=0x00401808]
+[16:35:41.934 pid=5368 tid=11520] CreateSurface #55: returned 0x00000000
+[16:35:41.934 pid=5368 tid=11520] CreateSurface #55: actual surface 0A6255B0 = 32 x 32, caps=0x00401808
+[16:35:41.936 pid=5368 tid=11520] CreateSurface #56: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.937 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #56): 0A6256C0#57[32x32 bpp=32 caps=0x00401808]
+[16:35:41.937 pid=5368 tid=11520] CreateSurface #56: returned 0x00000000
+[16:35:41.937 pid=5368 tid=11520] CreateSurface #56: actual surface 0A6256C0 = 32 x 32, caps=0x00401808
+[16:35:41.955 pid=5368 tid=11520] CreateSurface #57: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.969 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #57): 0A625840#58[16x16 bpp=32 caps=0x00401808]
+[16:35:41.969 pid=5368 tid=11520] CreateSurface #57: returned 0x00000000
+[16:35:41.969 pid=5368 tid=11520] CreateSurface #57: actual surface 0A625840 = 16 x 16, caps=0x00401808
+[16:35:41.980 pid=5368 tid=11520] CreateSurface #58: flags=0x0002100F 16 x 16 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.980 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #58): 0A625790#59[16x16 bpp=32 caps=0x00401808]
+[16:35:41.981 pid=5368 tid=11520] CreateSurface #58: returned 0x00000000
+[16:35:41.981 pid=5368 tid=11520] CreateSurface #58: actual surface 0A625790 = 16 x 16, caps=0x00401808
+[16:35:41.993 pid=5368 tid=11520] CreateSurface #59: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:41.994 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #59): 0A6256B0#60[256x256 bpp=32 caps=0x00401808]
+[16:35:41.995 pid=5368 tid=11520] CreateSurface #59: returned 0x00000000
+[16:35:41.995 pid=5368 tid=11520] CreateSurface #59: actual surface 0A6256B0 = 256 x 256, caps=0x00401808
+[16:35:42.003 pid=5368 tid=11520] CreateSurface #60: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:42.033 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #60): 0E116EC0#61[256x256 bpp=32 caps=0x00401808]
+[16:35:42.033 pid=5368 tid=11520] CreateSurface #60: returned 0x00000000
+[16:35:42.033 pid=5368 tid=11520] CreateSurface #60: actual surface 0E116EC0 = 256 x 256, caps=0x00401808
+[16:35:42.081 pid=5368 tid=11520] CreateSurface #61: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.082 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #61): 0E116ED0#62[1000x41 bpp=32 caps=0x00000800]
+[16:35:42.082 pid=5368 tid=11520] CreateSurface #61: returned 0x00000000
+[16:35:42.082 pid=5368 tid=11520] CreateSurface #61: actual surface 0E116ED0 = 1000 x 41, caps=0x00000800
+[16:35:42.084 pid=5368 tid=11520] CreateSurface #62: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.084 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #62): 0E117000#63[1000x41 bpp=32 caps=0x00000800]
+[16:35:42.084 pid=5368 tid=11520] CreateSurface #62: returned 0x00000000
+[16:35:42.085 pid=5368 tid=11520] CreateSurface #62: actual surface 0E117000 = 1000 x 41, caps=0x00000800
+[16:35:42.086 pid=5368 tid=11520] CreateSurface #63: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.086 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #63): 0E116FF0#64[1000x41 bpp=32 caps=0x00000800]
+[16:35:42.087 pid=5368 tid=11520] CreateSurface #63: returned 0x00000000
+[16:35:42.087 pid=5368 tid=11520] CreateSurface #63: actual surface 0E116FF0 = 1000 x 41, caps=0x00000800
+[16:35:42.088 pid=5368 tid=11520] CreateSurface #64: flags=0x00011007 440 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.088 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #64): 0E117010#65[440x41 bpp=32 caps=0x00000800]
+[16:35:42.088 pid=5368 tid=11520] CreateSurface #64: returned 0x00000000
+[16:35:42.089 pid=5368 tid=11520] CreateSurface #64: actual surface 0E117010 = 440 x 41, caps=0x00000800
+[16:35:42.137 pid=5368 tid=11520] CreateSurface #65: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.138 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #65): 0E117040#66[1000x41 bpp=32 caps=0x00000800]
+[16:35:42.138 pid=5368 tid=11520] CreateSurface #65: returned 0x00000000
+[16:35:42.138 pid=5368 tid=11520] CreateSurface #65: actual surface 0E117040 = 1000 x 41, caps=0x00000800
+[16:35:42.138 pid=5368 tid=11520] CreateSurface #66: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.139 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #66): 0E116F70#67[1000x41 bpp=32 caps=0x00000800]
+[16:35:42.139 pid=5368 tid=11520] CreateSurface #66: returned 0x00000000
+[16:35:42.140 pid=5368 tid=11520] CreateSurface #66: actual surface 0E116F70 = 1000 x 41, caps=0x00000800
+[16:35:42.141 pid=5368 tid=11520] CreateSurface #67: flags=0x00011007 1000 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.141 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #67): 0E116EA0#68[1000x41 bpp=32 caps=0x00000800]
+[16:35:42.141 pid=5368 tid=11520] CreateSurface #67: returned 0x00000000
+[16:35:42.142 pid=5368 tid=11520] CreateSurface #67: actual surface 0E116EA0 = 1000 x 41, caps=0x00000800
+[16:35:42.142 pid=5368 tid=11520] CreateSurface #68: flags=0x00011007 320 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.160 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #68): 0E116F30#69[320x41 bpp=32 caps=0x00000800]
+[16:35:42.160 pid=5368 tid=11520] CreateSurface #68: returned 0x00000000
+[16:35:42.160 pid=5368 tid=11520] CreateSurface #68: actual surface 0E116F30 = 320 x 41, caps=0x00000800
+[16:35:42.179 pid=5368 tid=11520] CreateSurface #69: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.180 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #69): 0E116F90#70[988x39 bpp=32 caps=0x00000800]
+[16:35:42.180 pid=5368 tid=11520] CreateSurface #69: returned 0x00000000
+[16:35:42.180 pid=5368 tid=11520] CreateSurface #69: actual surface 0E116F90 = 988 x 39, caps=0x00000800
+[16:35:42.181 pid=5368 tid=11520] CreateSurface #70: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.182 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #70): 0E116FA0#71[988x39 bpp=32 caps=0x00000800]
+[16:35:42.182 pid=5368 tid=11520] CreateSurface #70: returned 0x00000000
+[16:35:42.182 pid=5368 tid=11520] CreateSurface #70: actual surface 0E116FA0 = 988 x 39, caps=0x00000800
+[16:35:42.192 pid=5368 tid=11520] CreateSurface #71: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.203 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #71): 0E116E40#72[988x39 bpp=32 caps=0x00000800]
+[16:35:42.203 pid=5368 tid=11520] CreateSurface #71: returned 0x00000000
+[16:35:42.203 pid=5368 tid=11520] CreateSurface #71: actual surface 0E116E40 = 988 x 39, caps=0x00000800
+[16:35:42.204 pid=5368 tid=11520] CreateSurface #72: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.205 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #72): 0E116D70#73[988x39 bpp=32 caps=0x00000800]
+[16:35:42.206 pid=5368 tid=11520] CreateSurface #72: returned 0x00000000
+[16:35:42.206 pid=5368 tid=11520] CreateSurface #72: actual surface 0E116D70 = 988 x 39, caps=0x00000800
+[16:35:42.207 pid=5368 tid=11520] CreateSurface #73: flags=0x00011007 988 x 39 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.207 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #73): 0E116CF0#74[988x39 bpp=32 caps=0x00000800]
+[16:35:42.208 pid=5368 tid=11520] CreateSurface #73: returned 0x00000000
+[16:35:42.208 pid=5368 tid=11520] CreateSurface #73: actual surface 0E116CF0 = 988 x 39, caps=0x00000800
+[16:35:42.211 pid=5368 tid=11520] CreateSurface #74: flags=0x00011007 560 x 9 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.211 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #74): 0E116D10#75[560x9 bpp=32 caps=0x00000800]
+[16:35:42.212 pid=5368 tid=11520] CreateSurface #74: returned 0x00000000
+[16:35:42.212 pid=5368 tid=11520] CreateSurface #74: actual surface 0E116D10 = 560 x 9, caps=0x00000800
+[16:35:42.237 pid=5368 tid=11520] CreateSurface #75: flags=0x00011007 1023 x 19 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.238 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #75): 0E116E60#76[1023x19 bpp=32 caps=0x00000800]
+[16:35:42.238 pid=5368 tid=11520] CreateSurface #75: returned 0x00000000
+[16:35:42.239 pid=5368 tid=11520] CreateSurface #75: actual surface 0E116E60 = 1023 x 19, caps=0x00000800
+[16:35:42.239 pid=5368 tid=11520] CreateSurface #76: flags=0x00011007 899 x 19 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.262 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #76): 0E116D20#77[899x19 bpp=32 caps=0x00000800]
+[16:35:42.262 pid=5368 tid=11520] CreateSurface #76: returned 0x00000000
+[16:35:42.262 pid=5368 tid=11520] CreateSurface #76: actual surface 0E116D20 = 899 x 19, caps=0x00000800
+[16:35:42.298 pid=5368 tid=11520] CreateSurface #77: flags=0x00011007 1023 x 20 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.299 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #77): 0E116CA0#78[1023x20 bpp=32 caps=0x00000800]
+[16:35:42.299 pid=5368 tid=11520] CreateSurface #77: returned 0x00000000
+[16:35:42.299 pid=5368 tid=11520] CreateSurface #77: actual surface 0E116CA0 = 1023 x 20, caps=0x00000800
+[16:35:42.300 pid=5368 tid=11520] CreateSurface #78: flags=0x00011007 1016 x 20 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.315 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #78): 0E116CD0#79[1016x20 bpp=32 caps=0x00000800]
+[16:35:42.315 pid=5368 tid=11520] CreateSurface #78: returned 0x00000000
+[16:35:42.315 pid=5368 tid=11520] CreateSurface #78: actual surface 0E116CD0 = 1016 x 20, caps=0x00000800
+[16:35:42.316 pid=5368 tid=11520] CreateSurface #79: flags=0x00011007 54 x 20 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.317 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #79): 0E116CB0#80[54x20 bpp=32 caps=0x00000800]
+[16:35:42.317 pid=5368 tid=11520] CreateSurface #79: returned 0x00000000
+[16:35:42.317 pid=5368 tid=11520] CreateSurface #79: actual surface 0E116CB0 = 54 x 20, caps=0x00000800
+[16:35:42.360 pid=5368 tid=11520] CreateSurface #80: flags=0x00011007 1018 x 16 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.362 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #80): 0E116E70#81[1018x16 bpp=32 caps=0x00000800]
+[16:35:42.362 pid=5368 tid=11520] CreateSurface #80: returned 0x00000000
+[16:35:42.362 pid=5368 tid=11520] CreateSurface #80: actual surface 0E116E70 = 1018 x 16, caps=0x00000800
+[16:35:42.364 pid=5368 tid=11520] CreateSurface #81: flags=0x00011007 576 x 16 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.389 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #81): 0E116CE0#82[576x16 bpp=32 caps=0x00000800]
+[16:35:42.390 pid=5368 tid=11520] CreateSurface #81: returned 0x00000000
+[16:35:42.390 pid=5368 tid=11520] CreateSurface #81: actual surface 0E116CE0 = 576 x 16, caps=0x00000800
+[16:35:42.423 pid=5368 tid=11520] CreateSurface #82: flags=0x00011007 1023 x 19 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.436 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #82): 0E116D30#83[1023x19 bpp=32 caps=0x00000800]
+[16:35:42.437 pid=5368 tid=11520] CreateSurface #82: returned 0x00000000
+[16:35:42.437 pid=5368 tid=11520] CreateSurface #82: actual surface 0E116D30 = 1023 x 19, caps=0x00000800
+[16:35:42.439 pid=5368 tid=11520] CreateSurface #83: flags=0x00011007 899 x 19 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.440 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #83): 0E116DB0#84[899x19 bpp=32 caps=0x00000800]
+[16:35:42.441 pid=5368 tid=11520] CreateSurface #83: returned 0x00000000
+[16:35:42.441 pid=5368 tid=11520] CreateSurface #83: actual surface 0E116DB0 = 899 x 19, caps=0x00000800
+[16:35:42.462 pid=5368 tid=11520] CreateSurface #84: flags=0x00011007 1020 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.464 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #84): 0E116C90#85[1020x32 bpp=32 caps=0x00000800]
+[16:35:42.464 pid=5368 tid=11520] CreateSurface #84: returned 0x00000000
+[16:35:42.464 pid=5368 tid=11520] CreateSurface #84: actual surface 0E116C90 = 1020 x 32, caps=0x00000800
+[16:35:42.465 pid=5368 tid=11520] CreateSurface #85: flags=0x00011007 1014 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.481 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #85): 0E116DF0#86[1014x32 bpp=32 caps=0x00000800]
+[16:35:42.481 pid=5368 tid=11520] CreateSurface #85: returned 0x00000000
+[16:35:42.481 pid=5368 tid=11520] CreateSurface #85: actual surface 0E116DF0 = 1014 x 32, caps=0x00000800
+[16:35:42.482 pid=5368 tid=11520] CreateSurface #86: flags=0x00011007 1014 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.483 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #86): 0E116E00#87[1014x32 bpp=32 caps=0x00000800]
+[16:35:42.483 pid=5368 tid=11520] CreateSurface #86: returned 0x00000000
+[16:35:42.483 pid=5368 tid=11520] CreateSurface #86: actual surface 0E116E00 = 1014 x 32, caps=0x00000800
+[16:35:42.483 pid=5368 tid=11520] CreateSurface #87: flags=0x00011007 364 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.484 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #87): 0E1D6780#88[364x32 bpp=32 caps=0x00000800]
+[16:35:42.484 pid=5368 tid=11520] CreateSurface #87: returned 0x00000000
+[16:35:42.484 pid=5368 tid=11520] CreateSurface #87: actual surface 0E1D6780 = 364 x 32, caps=0x00000800
+[16:35:42.499 pid=5368 tid=11520] CreateSurface #88: flags=0x00011007 391 x 16 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.499 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #88): 0E1D6810#89[391x16 bpp=32 caps=0x00000800]
+[16:35:42.499 pid=5368 tid=11520] CreateSurface #88: returned 0x00000000
+[16:35:42.500 pid=5368 tid=11520] CreateSurface #88: actual surface 0E1D6810 = 391 x 16, caps=0x00000800
+[16:35:42.503 pid=5368 tid=11520] CreateSurface #89: flags=0x00011007 266 x 16 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.518 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #89): 0E1D6730#90[266x16 bpp=32 caps=0x00000800]
+[16:35:42.518 pid=5368 tid=11520] CreateSurface #89: returned 0x00000000
+[16:35:42.518 pid=5368 tid=11520] CreateSurface #89: actual surface 0E1D6730 = 266 x 16, caps=0x00000800
+[16:35:42.520 pid=5368 tid=11520] CreateSurface #90: flags=0x00011007 138 x 41 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.520 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #90): 0E1D6740#91[138x41 bpp=32 caps=0x00000800]
+[16:35:42.520 pid=5368 tid=11520] CreateSurface #90: returned 0x00000000
+[16:35:42.520 pid=5368 tid=11520] CreateSurface #90: actual surface 0E1D6740 = 138 x 41, caps=0x00000800
+[16:35:42.522 pid=5368 tid=11520] CreateSurface #91: flags=0x00011007 168 x 13 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.522 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #91): 0E1D66F0#92[168x13 bpp=32 caps=0x00000800]
+[16:35:42.522 pid=5368 tid=11520] CreateSurface #91: returned 0x00000000
+[16:35:42.522 pid=5368 tid=11520] CreateSurface #91: actual surface 0E1D66F0 = 168 x 13, caps=0x00000800
+[16:35:42.523 pid=5368 tid=11520] CreateSurface #92: flags=0x00011007 168 x 13 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.524 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #92): 0E1D67B0#93[168x13 bpp=32 caps=0x00000800]
+[16:35:42.524 pid=5368 tid=11520] CreateSurface #92: returned 0x00000000
+[16:35:42.524 pid=5368 tid=11520] CreateSurface #92: actual surface 0E1D67B0 = 168 x 13, caps=0x00000800
+[16:35:42.550 pid=5368 tid=11520] CreateSurface #93: flags=0x00011007 500 x 420 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.569 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #93): 0E1D6700#94[500x420 bpp=32 caps=0x00000800]
+[16:35:42.570 pid=5368 tid=11520] CreateSurface #93: returned 0x00000000
+[16:35:42.570 pid=5368 tid=11520] CreateSurface #93: actual surface 0E1D6700 = 500 x 420, caps=0x00000800
+[16:35:42.590 pid=5368 tid=11520] CreateSurface #94: flags=0x00011007 100 x 32 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:42.591 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #94): 0E1D67C0#95[100x32 bpp=32 caps=0x00000800]
+[16:35:42.592 pid=5368 tid=11520] CreateSurface #94: returned 0x00000000
+[16:35:42.592 pid=5368 tid=11520] CreateSurface #94: actual surface 0E1D67C0 = 100 x 32, caps=0x00000800
+[16:35:43.591 pid=5368 tid=11520] CreateSurface #95: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.592 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #95): 0E1D6820#96[640x480 bpp=32 caps=0x00000800]
+[16:35:43.592 pid=5368 tid=11520] CreateSurface #95: returned 0x00000000
+[16:35:43.592 pid=5368 tid=11520] CreateSurface #95: actual surface 0E1D6820 = 640 x 480, caps=0x00000800
+[16:35:43.606 pid=5368 tid=11520] CreateSurface #96: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.607 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #96): 0E1D66A0#97[640x480 bpp=32 caps=0x00000800]
+[16:35:43.607 pid=5368 tid=11520] CreateSurface #96: returned 0x00000000
+[16:35:43.607 pid=5368 tid=11520] CreateSurface #96: actual surface 0E1D66A0 = 640 x 480, caps=0x00000800
+[16:35:43.624 pid=5368 tid=11520] CreateSurface #97: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.625 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #97): 0E1D66C0#98[640x480 bpp=32 caps=0x00000800]
+[16:35:43.625 pid=5368 tid=11520] CreateSurface #97: returned 0x00000000
+[16:35:43.625 pid=5368 tid=11520] CreateSurface #97: actual surface 0E1D66C0 = 640 x 480, caps=0x00000800
+[16:35:43.640 pid=5368 tid=11520] CreateSurface #98: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.642 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #98): 0E1D6830#99[640x480 bpp=32 caps=0x00000800]
+[16:35:43.642 pid=5368 tid=11520] CreateSurface #98: returned 0x00000000
+[16:35:43.642 pid=5368 tid=11520] CreateSurface #98: actual surface 0E1D6830 = 640 x 480, caps=0x00000800
+[16:35:43.665 pid=5368 tid=11520] CreateSurface #99: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.667 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #99): 0E1D6710#100[640x480 bpp=32 caps=0x00000800]
+[16:35:43.667 pid=5368 tid=11520] CreateSurface #99: returned 0x00000000
+[16:35:43.667 pid=5368 tid=11520] CreateSurface #99: actual surface 0E1D6710 = 640 x 480, caps=0x00000800
+[16:35:43.817 pid=5368 tid=11520] CreateSurface #100: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.819 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #100): 0E1D6800#101[640x480 bpp=32 caps=0x00000800]
+[16:35:43.819 pid=5368 tid=11520] CreateSurface #100: returned 0x00000000
+[16:35:43.819 pid=5368 tid=11520] CreateSurface #100: actual surface 0E1D6800 = 640 x 480, caps=0x00000800
+[16:35:43.838 pid=5368 tid=11520] CreateSurface #101: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.839 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #101): 0E1D6750#102[640x480 bpp=32 caps=0x00000800]
+[16:35:43.839 pid=5368 tid=11520] CreateSurface #101: returned 0x00000000
+[16:35:43.839 pid=5368 tid=11520] CreateSurface #101: actual surface 0E1D6750 = 640 x 480, caps=0x00000800
+[16:35:43.844 pid=5368 tid=11520] CreateSurface #102: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.845 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #102): 0E1D64E0#103[640x480 bpp=32 caps=0x00000800]
+[16:35:43.845 pid=5368 tid=11520] CreateSurface #102: returned 0x00000000
+[16:35:43.846 pid=5368 tid=11520] CreateSurface #102: actual surface 0E1D64E0 = 640 x 480, caps=0x00000800
+[16:35:43.851 pid=5368 tid=11520] CreateSurface #103: flags=0x00011007 640 x 480 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:43.852 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #103): 0E1D64C0#104[640x480 bpp=32 caps=0x00000800]
+[16:35:43.852 pid=5368 tid=11520] CreateSurface #103: returned 0x00000000
+[16:35:43.852 pid=5368 tid=11520] CreateSurface #103: actual surface 0E1D64C0 = 640 x 480, caps=0x00000800
+[16:35:44.418 pid=5368 tid=11520] [PRESENT] Blt other #1922 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=0A625490#52[256x256 bpp=16 caps=0x10007000] src=0E117040#66[1000x41 bpp=32 caps=0x00000800] dstRect=(40,160,80,200)=40x40 srcRect=(160,1,200,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:44.418 pid=5368 tid=11520] [PRESENT] Blt other #1923 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=0A625490#52[256x256 bpp=16 caps=0x10007000] src=0E117040#66[1000x41 bpp=32 caps=0x00000800] dstRect=(80,160,120,200)=40x40 srcRect=(240,1,280,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:44.418 pid=5368 tid=11520] [PRESENT] Blt other #1924 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=0A625490#52[256x256 bpp=16 caps=0x10007000] src=0E117040#66[1000x41 bpp=32 caps=0x00000800] dstRect=(120,160,160,200)=40x40 srcRect=(800,1,840,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:44.418 pid=5368 tid=11520] [PRESENT] Blt other #1925 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=0A625490#52[256x256 bpp=16 caps=0x10007000] src=0E117040#66[1000x41 bpp=32 caps=0x00000800] dstRect=(0,200,40,240)=40x40 srcRect=(680,1,720,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:44.418 pid=5368 tid=11520] [PRESENT] Blt other #1926 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=0A625490#52[256x256 bpp=16 caps=0x10007000] src=0E117040#66[1000x41 bpp=32 caps=0x00000800] dstRect=(40,200,80,240)=40x40 srcRect=(720,1,760,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:44.425 pid=5368 tid=11520] [PRESENT] Blt other #1927 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=0A625490#52[256x256 bpp=16 caps=0x10007000] src=0E117040#66[1000x41 bpp=32 caps=0x00000800] dstRect=(80,200,120,240)=40x40 srcRect=(760,1,800,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:44.612 pid=5368 tid=11520] CreateSurface #104: flags=0x0000100F 256 x 256 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:44.662 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #104): 0E1D6690#105[256x256 bpp=32 caps=0x00001800]
+[16:35:44.663 pid=5368 tid=11520] CreateSurface #104: returned 0x00000000
+[16:35:44.663 pid=5368 tid=11520] CreateSurface #104: actual surface 0E1D6690 = 256 x 256, caps=0x00001800
+[16:35:44.718 pid=5368 tid=11520] CreateSurface #105: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:44.736 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #105): 0E1D6520#106[128x128 bpp=32 caps=0x00401808]
+[16:35:44.736 pid=5368 tid=11520] CreateSurface #105: returned 0x00000000
+[16:35:44.736 pid=5368 tid=11520] CreateSurface #105: actual surface 0E1D6520 = 128 x 128, caps=0x00401808
+[16:35:44.767 pid=5368 tid=11520] CreateSurface #106: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:44.789 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #106): 0E1D6660#107[128x128 bpp=32 caps=0x00401808]
+[16:35:44.790 pid=5368 tid=11520] CreateSurface #106: returned 0x00000000
+[16:35:44.790 pid=5368 tid=11520] CreateSurface #106: actual surface 0E1D6660 = 128 x 128, caps=0x00401808
+[16:35:44.851 pid=5368 tid=11520] CreateSurface #107: flags=0x0000100F 128 x 128 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:44.851 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #107): 0E1D6650#108[128x128 bpp=32 caps=0x00001800]
+[16:35:44.851 pid=5368 tid=11520] CreateSurface #107: returned 0x00000000
+[16:35:44.851 pid=5368 tid=11520] CreateSurface #107: actual surface 0E1D6650 = 128 x 128, caps=0x00001800
+[16:35:44.886 pid=5368 tid=11520] CreateSurface #108: flags=0x0000100F 128 x 128 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:44.886 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #108): 0E1D6570#109[128x128 bpp=32 caps=0x00001800]
+[16:35:44.886 pid=5368 tid=11520] CreateSurface #108: returned 0x00000000
+[16:35:44.887 pid=5368 tid=11520] CreateSurface #108: actual surface 0E1D6570 = 128 x 128, caps=0x00001800
+[16:35:44.925 pid=5368 tid=11520] CreateSurface #109: flags=0x0002100F 128 x 128 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:44.925 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #109): 0E4AB8F8#110[128x128 bpp=32 caps=0x00401808]
+[16:35:44.925 pid=5368 tid=11520] CreateSurface #109: returned 0x00000000
+[16:35:44.925 pid=5368 tid=11520] CreateSurface #109: actual surface 0E4AB8F8 = 128 x 128, caps=0x00401808
+[16:35:44.929 pid=5368 tid=11520] CreateSurface #110: flags=0x0000100F 128 x 128 backbuffers=0 caps=0x00001000 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:44.957 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #110): 0E4AB878#111[128x128 bpp=32 caps=0x00001800]
+[16:35:44.957 pid=5368 tid=11520] CreateSurface #110: returned 0x00000000
+[16:35:44.957 pid=5368 tid=11520] CreateSurface #110: actual surface 0E4AB878 = 128 x 128, caps=0x00001800
+[16:35:45.013 pid=5368 tid=11520] CreateSurface #111: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:45.037 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #111): 0E4AB8E8#112[64x64 bpp=32 caps=0x00401808]
+[16:35:45.037 pid=5368 tid=11520] CreateSurface #111: returned 0x00000000
+[16:35:45.037 pid=5368 tid=11520] CreateSurface #111: actual surface 0E4AB8E8 = 64 x 64, caps=0x00401808
+[16:35:45.166 pid=5368 tid=11520] CreateSurface #112: flags=0x00101007 128 x 128 backbuffers=0 caps=0x00007000 caps2=0x00000000 pixelfmt=16 bpp
+[16:35:45.168 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #112): 0E4AB868#113[128x128 bpp=16 caps=0x10007000]
+[16:35:45.168 pid=5368 tid=11520] CreateSurface #112: returned 0x00000000
+[16:35:45.168 pid=5368 tid=11520] CreateSurface #112: actual surface 0E4AB868 = 128 x 128, caps=0x10007000
+[16:35:45.193 pid=5368 tid=11520] CreateSurface #113: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:45.195 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #113): 0E4AB948#114[64x64 bpp=32 caps=0x00401808]
+[16:35:45.195 pid=5368 tid=11520] CreateSurface #113: returned 0x00000000
+[16:35:45.195 pid=5368 tid=11520] CreateSurface #113: actual surface 0E4AB948 = 64 x 64, caps=0x00401808
+[16:35:46.610 pid=5368 tid=11520] CreateSurface #114: flags=0x00011007 1920 x 1440 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:46.613 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #114): 0E4AB818#115[1920x1440 bpp=32 caps=0x00000800]
+[16:35:46.614 pid=5368 tid=11520] CreateSurface #114: returned 0x00000000
+[16:35:46.614 pid=5368 tid=11520] CreateSurface #114: actual surface 0E4AB818 = 1920 x 1440, caps=0x00000800
+[16:35:46.752 pid=5368 tid=11520] CreateSurface #115: flags=0x00000007 640 x 480 backbuffers=0 caps=0x00000040 caps2=0x00000000 pixelfmt=(none)0
+[16:35:46.753 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #115): 0E4AB898#116[640x480 bpp=32 caps=0x10004040]
+[16:35:46.753 pid=5368 tid=11520] CreateSurface #115: returned 0x00000000
+[16:35:46.753 pid=5368 tid=11520] CreateSurface #115: actual surface 0E4AB898 = 640 x 480, caps=0x10004040
+[16:35:46.861 pid=5368 tid=11520] [PRESENT] Blt other #1928 caller=00564E0A (zanthp.exe+0x164E0A) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB898#116[640x480 bpp=32 caps=0x10004040] dstRect=NULL srcRect=NULL flags=0x01000000 hr=0x00000000
+[16:35:46.899 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #1 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:46.902 pid=5368 tid=11520] [PRESENT] Blt other #1929 caller=00564E0A (zanthp.exe+0x164E0A) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB898#116[640x480 bpp=32 caps=0x10004040] dstRect=NULL srcRect=NULL flags=0x01000000 hr=0x00000000
+[16:35:46.913 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #2 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:46.915 pid=5368 tid=11520] [PRESENT] Blt other #1930 caller=00564E0A (zanthp.exe+0x164E0A) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB898#116[640x480 bpp=32 caps=0x10004040] dstRect=NULL srcRect=NULL flags=0x01000000 hr=0x00000000
+[16:35:46.917 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #3 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:46.920 pid=5368 tid=11520] [PRESENT] Blt other #1931 caller=00564E0A (zanthp.exe+0x164E0A) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB898#116[640x480 bpp=32 caps=0x10004040] dstRect=NULL srcRect=NULL flags=0x01000000 hr=0x00000000
+[16:35:46.920 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #4 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:46.950 pid=5368 tid=11520] [PRESENT] Blt other #1932 caller=00564E0A (zanthp.exe+0x164E0A) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB898#116[640x480 bpp=32 caps=0x10004040] dstRect=NULL srcRect=NULL flags=0x01000000 hr=0x00000000
+[16:35:46.950 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #5 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.017 pid=5368 tid=11520] [PRESENT] Blt other #1933 caller=00564E0A (zanthp.exe+0x164E0A) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB898#116[640x480 bpp=32 caps=0x10004040] dstRect=NULL srcRect=NULL flags=0x01000000 hr=0x00000000
+[16:35:47.017 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #6 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.035 pid=5368 tid=11520] [PRESENT] Blt other #1934 caller=00564E0A (zanthp.exe+0x164E0A) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB898#116[640x480 bpp=32 caps=0x10004040] dstRect=NULL srcRect=NULL flags=0x01000000 hr=0x00000000
+[16:35:47.035 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #7 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.063 pid=5368 tid=11520] [PRESENT] Blt other #1935 caller=00564E0A (zanthp.exe+0x164E0A) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB898#116[640x480 bpp=32 caps=0x10004040] dstRect=NULL srcRect=NULL flags=0x01000000 hr=0x00000000
+[16:35:47.063 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #8 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.102 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #9 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.142 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #10 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.183 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #11 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.223 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #12 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.262 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #13 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.302 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #14 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.342 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #15 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.383 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #16 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.423 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #17 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.463 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #18 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.502 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #19 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.542 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #20 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.582 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #21 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.623 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #22 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.662 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #23 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.702 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #24 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.742 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #25 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.783 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #26 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.822 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #27 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.862 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #28 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.902 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #29 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.943 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #30 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:47.982 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #31 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.022 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #32 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.062 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #33 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.102 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #34 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.142 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #35 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.182 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #36 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.222 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #37 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.262 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #38 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.302 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #39 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.343 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #40 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.383 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #41 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.422 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #42 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.463 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #43 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.502 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #44 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.542 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #45 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.582 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #46 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.622 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #47 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.662 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #48 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.702 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #49 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.789 pid=5368 tid=11520] CreateSurface #116: flags=0x00000007 640 x 480 backbuffers=0 caps=0x00000040 caps2=0x00000000 pixelfmt=(none)0
+[16:35:48.791 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #116): 0E4AB688#117[640x480 bpp=32 caps=0x10004040]
+[16:35:48.791 pid=5368 tid=11520] CreateSurface #116: returned 0x00000000
+[16:35:48.791 pid=5368 tid=11520] CreateSurface #116: actual surface 0E4AB688 = 640 x 480, caps=0x10004040
+[16:35:48.795 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #50 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.832 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #51 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.872 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #52 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.912 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #53 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.952 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #54 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:48.992 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #55 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.032 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #56 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.073 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #57 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.113 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #58 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.153 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #59 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.192 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #60 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.233 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #61 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.272 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #62 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.312 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #63 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.352 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #64 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.392 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #65 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.433 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #66 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.472 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #67 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.512 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #68 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.552 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #69 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.592 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #70 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.632 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #71 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:49.672 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #72 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:50.278 pid=5368 tid=11520] [PRESENT] Blt other #2010 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#115[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:50.283 pid=5368 tid=11520] [PRESENT] Blt other #2011 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF18E8#33[684x41 bpp=32 caps=0x00000800] dstRect=(240,380,400,420)=160x40 srcRect=(0,1,160,41)=160x40 flags=0x01008000 hr=0x00000000
+[16:35:50.284 pid=5368 tid=11520] [PRESENT] Blt other #2012 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(298,391,309,409)=11x18 srcRect=(305,1,316,19)=11x18 flags=0x01008000 hr=0x00000000
+[16:35:50.285 pid=5368 tid=11520] [PRESENT] Blt other #2013 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(310,391,317,409)=7x18 srcRect=(617,1,624,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:50.285 pid=5368 tid=11520] [PRESENT] Blt other #2014 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(318,391,326,409)=8x18 srcRect=(706,1,714,19)=8x18 flags=0x01008000 hr=0x00000000
+[16:35:50.285 pid=5368 tid=11520] [PRESENT] Blt other #2015 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(327,391,334,409)=7x18 srcRect=(657,1,664,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:50.285 pid=5368 tid=11520] [PRESENT] Blt other #2016 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(335,391,342,409)=7x18 srcRect=(657,1,664,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:50.286 pid=5368 tid=11520] [PRESENT] Blt other #2017 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(185,432,196,447)=11x15 srcRect=(930,1,941,16)=11x15 flags=0x01008000 hr=0x00000000
+[16:35:50.286 pid=5368 tid=11520] [PRESENT] Blt other #2018 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(197,432,203,447)=6x15 srcRect=(101,1,107,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:50.286 pid=5368 tid=11520] [PRESENT] Blt other #2019 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(204,432,210,447)=6x15 srcRect=(88,1,94,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:50.286 pid=5368 tid=11520] [PRESENT] Blt other #2020 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(211,432,217,447)=6x15 srcRect=(101,1,107,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:50.286 pid=5368 tid=11520] [PRESENT] Blt other #2021 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(218,432,224,447)=6x15 srcRect=(129,1,135,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:50.287 pid=5368 tid=11520] [PRESENT] Blt other #2022 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(225,432,231,447)=6x15 srcRect=(0,1,6,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:50.287 pid=5368 tid=11520] [PRESENT] Blt other #2023 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(232,432,238,447)=6x15 srcRect=(241,1,247,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:50.287 pid=5368 tid=11520] [PRESENT] Blt other #2024 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(239,432,245,447)=6x15 srcRect=(556,1,562,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:50.287 pid=5368 tid=11520] [PRESENT] Blt other #2048 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(374,432,380,447)=6x15 srcRect=(462,1,468,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:50.289 pid=5368 tid=11520] [PRESENT] Blt other #2062 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF1928#42[25x25 bpp=32 caps=0x00000800] dstRect=(320,240,345,264)=25x24 srcRect=(0,1,25,25)=25x24 flags=0x01008000 hr=0x00000000
+[16:35:50.290 pid=5368 tid=11520] [PRESENT] Blt other #2063 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#115[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:50.291 pid=5368 tid=11520] [PRESENT] Blt other #2064 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF18E8#33[684x41 bpp=32 caps=0x00000800] dstRect=(240,380,400,420)=160x40 srcRect=(160,1,320,41)=160x40 flags=0x01008000 hr=0x00000000
+[16:35:50.291 pid=5368 tid=11520] [PRESENT] Blt other #2065 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(298,391,309,409)=11x18 srcRect=(305,1,316,19)=11x18 flags=0x01008000 hr=0x00000000
+[16:35:50.291 pid=5368 tid=11520] [PRESENT] Blt other #2066 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(310,391,317,409)=7x18 srcRect=(617,1,624,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:50.291 pid=5368 tid=11520] [PRESENT] Blt other #2067 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(318,391,326,409)=8x18 srcRect=(706,1,714,19)=8x18 flags=0x01008000 hr=0x00000000
+[16:35:50.292 pid=5368 tid=11520] [PRESENT] Blt other #2115 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF1928#42[25x25 bpp=32 caps=0x00000800] dstRect=(320,400,345,424)=25x24 srcRect=(0,1,25,25)=25x24 flags=0x01008000 hr=0x00000000
+[16:35:50.293 pid=5368 tid=11520] [PRESENT] Blt other #2116 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#115[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:50.293 pid=5368 tid=11520] [PRESENT] Blt other #2117 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF18E8#33[684x41 bpp=32 caps=0x00000800] dstRect=(240,380,400,420)=160x40 srcRect=(160,1,320,41)=160x40 flags=0x01008000 hr=0x00000000
+[16:35:50.294 pid=5368 tid=11520] [PRESENT] Blt other #2168 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF1928#42[25x25 bpp=32 caps=0x00000800] dstRect=(320,400,345,424)=25x24 srcRect=(0,1,25,25)=25x24 flags=0x01008000 hr=0x00000000
+[16:35:50.294 pid=5368 tid=11520] [PRESENT] Blt other #2169 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#115[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:50.294 pid=5368 tid=11520] [PRESENT] Blt other #2170 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF18E8#33[684x41 bpp=32 caps=0x00000800] dstRect=(240,380,400,420)=160x40 srcRect=(160,1,320,41)=160x40 flags=0x01008000 hr=0x00000000
+[16:35:50.295 pid=5368 tid=11520] [PRESENT] Blt other #2221 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF1928#42[25x25 bpp=32 caps=0x00000800] dstRect=(320,400,345,424)=25x24 srcRect=(0,1,25,25)=25x24 flags=0x01008000 hr=0x00000000
+[16:35:50.373 pid=5368 tid=11520] [PRESENT] Blt other #2222 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#115[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:50.373 pid=5368 tid=11520] [PRESENT] Blt other #2223 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF18E8#33[684x41 bpp=32 caps=0x00000800] dstRect=(240,380,400,420)=160x40 srcRect=(160,1,320,41)=160x40 flags=0x01008000 hr=0x00000000
+[16:35:50.375 pid=5368 tid=11520] [PRESENT] Blt other #2274 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF1928#42[25x25 bpp=32 caps=0x00000800] dstRect=(320,400,345,424)=25x24 srcRect=(0,1,25,25)=25x24 flags=0x01008000 hr=0x00000000
+[16:35:50.377 pid=5368 tid=11520] [PRESENT] Blt other #2275 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#115[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:50.378 pid=5368 tid=11520] [PRESENT] Blt other #2276 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF18E8#33[684x41 bpp=32 caps=0x00000800] dstRect=(240,380,400,420)=160x40 srcRect=(160,1,320,41)=160x40 flags=0x01008000 hr=0x00000000
+[16:35:50.380 pid=5368 tid=11520] [PRESENT] Blt other #2327 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF1928#42[25x25 bpp=32 caps=0x00000800] dstRect=(320,400,345,424)=25x24 srcRect=(0,1,25,25)=25x24 flags=0x01008000 hr=0x00000000
+[16:35:50.382 pid=5368 tid=11520] [PRESENT] Blt other #2328 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#115[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:50.382 pid=5368 tid=11520] [PRESENT] Blt other #2329 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF18E8#33[684x41 bpp=32 caps=0x00000800] dstRect=(240,380,400,420)=160x40 srcRect=(160,1,320,41)=160x40 flags=0x01008000 hr=0x00000000
+[16:35:50.385 pid=5368 tid=11520] [PRESENT] Blt other #2380 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF1928#42[25x25 bpp=32 caps=0x00000800] dstRect=(320,400,345,424)=25x24 srcRect=(0,1,25,25)=25x24 flags=0x01008000 hr=0x00000000
+[16:35:50.389 pid=5368 tid=11520] [PRESENT] Blt other #2381 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#115[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:50.390 pid=5368 tid=11520] [PRESENT] Blt other #2382 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF18E8#33[684x41 bpp=32 caps=0x00000800] dstRect=(240,380,400,420)=160x40 srcRect=(160,1,320,41)=160x40 flags=0x01008000 hr=0x00000000
+[16:35:50.391 pid=5368 tid=11520] [PRESENT] Blt other #2433 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=04CF1928#42[25x25 bpp=32 caps=0x00000800] dstRect=(320,400,345,424)=25x24 srcRect=(0,1,25,25)=25x24 flags=0x01008000 hr=0x00000000
+[16:35:50.439 pid=5368 tid=11520] [PRESENT] Blt other #2560 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(273,432,278,447)=5x15 srcRect=(545,1,550,16)=5x15 flags=0x01008000 hr=0x00000000
+[16:35:50.607 pid=5368 tid=11520] [PRESENT] Blt other #3072 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(298,391,309,409)=11x18 srcRect=(305,1,316,19)=11x18 flags=0x01008000 hr=0x00000000
+[16:35:50.757 pid=5368 tid=11520] [PRESENT] Blt other #3584 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(366,432,373,447)=7x15 srcRect=(329,1,336,16)=7x15 flags=0x01008000 hr=0x00000000
+[16:35:50.924 pid=5368 tid=11520] [PRESENT] Blt other #4096 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(267,432,272,447)=5x15 srcRect=(449,1,454,16)=5x15 flags=0x01008000 hr=0x00000000
+[16:35:51.039 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #128 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:51.090 pid=5368 tid=11520] [PRESENT] Blt other #4608 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(440,432,445,447)=5x15 srcRect=(545,1,550,16)=5x15 flags=0x01008000 hr=0x00000000
+[16:35:51.291 pid=5368 tid=11520] [PRESENT] Blt other #5120 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(204,432,210,447)=6x15 srcRect=(88,1,94,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:51.475 pid=5368 tid=11520] [PRESENT] Blt other #5632 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(246,432,252,447)=6x15 srcRect=(512,1,518,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:51.571 pid=5368 tid=11520] CreateSurface #117: flags=0x00011007 1920 x 1440 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:51.578 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #117): 0E4AB818#118[1920x1440 bpp=32 caps=0x00000800]
+[16:35:51.579 pid=5368 tid=11520] CreateSurface #117: returned 0x00000000
+[16:35:51.579 pid=5368 tid=11520] CreateSurface #117: actual surface 0E4AB818 = 1920 x 1440, caps=0x00000800
+[16:35:51.665 pid=5368 tid=11520] CreateSurface #118: flags=0x0002100F 256 x 256 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:51.665 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #118): 0E4AB718#119[256x256 bpp=32 caps=0x00401808]
+[16:35:51.666 pid=5368 tid=11520] CreateSurface #118: returned 0x00000000
+[16:35:51.666 pid=5368 tid=11520] CreateSurface #118: actual surface 0E4AB718 = 256 x 256, caps=0x00401808
+[16:35:51.705 pid=5368 tid=11520] CreateSurface #119: flags=0x0002100F 64 x 64 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:51.705 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #119): 0E7C9510#120[64x64 bpp=32 caps=0x00401808]
+[16:35:51.706 pid=5368 tid=11520] CreateSurface #119: returned 0x00000000
+[16:35:51.706 pid=5368 tid=11520] CreateSurface #119: actual surface 0E7C9510 = 64 x 64, caps=0x00401808
+[16:35:51.714 pid=5368 tid=11520] CreateSurface #120: flags=0x0002100F 32 x 32 backbuffers=0 caps=0x00401008 caps2=0x00000010 pixelfmt=32 bpp
+[16:35:51.714 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #120): 0E7C9530#121[32x32 bpp=32 caps=0x00401808]
+[16:35:51.714 pid=5368 tid=11520] CreateSurface #120: returned 0x00000000
+[16:35:51.714 pid=5368 tid=11520] CreateSurface #120: actual surface 0E7C9530 = 32 x 32, caps=0x00401808
+[16:35:51.726 pid=5368 tid=11520] [PRESENT] Blt other #5675 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(316,161,322,179)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:51.727 pid=5368 tid=11520] [PRESENT] Blt other #5689 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(331,211,337,229)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:51.729 pid=5368 tid=11520] [PRESENT] Blt other #5762 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(316,161,322,179)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:51.730 pid=5368 tid=11520] [PRESENT] Blt other #5776 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(331,211,337,229)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:51.732 pid=5368 tid=11520] [PRESENT] Blt other #5849 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(316,161,322,179)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:51.732 pid=5368 tid=11520] [PRESENT] Blt other #5863 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(331,211,337,229)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:51.733 pid=5368 tid=11520] [PRESENT] Blt other #5936 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(316,161,322,179)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:51.733 pid=5368 tid=11520] [PRESENT] Blt other #5950 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(331,211,337,229)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:51.758 pid=5368 tid=11520] [PRESENT] Blt other #6144 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(332,326,340,344)=8x18 srcRect=(801,1,809,19)=8x18 flags=0x01008000 hr=0x00000000
+[16:35:51.857 pid=5368 tid=11520] [PRESENT] Blt other #6656 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(315,261,324,279)=9x18 srcRect=(715,1,724,19)=9x18 flags=0x01008000 hr=0x00000000
+[16:35:51.960 pid=5368 tid=11520] [PRESENT] Blt other #7168 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(331,211,337,229)=6x18 srcRect=(0,1,6,19)=6x18 flags=0x01008000 hr=0x00000000
+[16:35:52.060 pid=5368 tid=11520] [PRESENT] Blt other #7680 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(345,161,352,179)=7x18 srcRect=(733,1,740,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:52.159 pid=5368 tid=11520] [PRESENT] Blt other #8192 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E4AB818#118[1920x1440 bpp=32 caps=0x00000800] dstRect=(0,0,640,480)=640x480 srcRect=(640,480,1280,960)=640x480 flags=0x01008000 hr=0x00000000
+[16:35:52.245 pid=5368 tid=11520] [PRESENT] Blt other #8704 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(403,432,409,447)=6x15 srcRect=(462,1,468,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:52.344 pid=5368 tid=11520] [PRESENT] Blt other #9216 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(344,432,349,447)=5x15 srcRect=(95,1,100,16)=5x15 flags=0x01008000 hr=0x00000000
+[16:35:52.443 pid=5368 tid=11520] [PRESENT] Blt other #9728 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(291,432,297,447)=6x15 srcRect=(0,1,6,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:52.544 pid=5368 tid=11520] [PRESENT] Blt other #10240 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(232,432,238,447)=6x15 srcRect=(241,1,247,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:52.644 pid=5368 tid=11520] [PRESENT] Blt other #10752 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(308,326,315,344)=7x18 srcRect=(733,1,740,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:52.744 pid=5368 tid=11520] [PRESENT] Blt other #11264 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(291,261,298,279)=7x18 srcRect=(617,1,624,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:52.844 pid=5368 tid=11520] [PRESENT] Blt other #11776 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(306,211,313,229)=7x18 srcRect=(633,1,640,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:52.944 pid=5368 tid=11520] [PRESENT] Blt other #12288 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(323,161,330,179)=7x18 srcRect=(682,1,689,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:53.030 pid=5368 tid=11520] [PRESENT] Blt other #12800 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(446,432,447,447)=1x15 srcRect=(489,1,490,16)=1x15 flags=0x01008000 hr=0x00000000
+[16:35:53.129 pid=5368 tid=11520] [PRESENT] Blt other #13312 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(383,432,389,447)=6x15 srcRect=(462,1,468,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:53.229 pid=5368 tid=11520] [PRESENT] Blt other #13824 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(329,432,334,447)=5x15 srcRect=(95,1,100,16)=5x15 flags=0x01008000 hr=0x00000000
+[16:35:53.331 pid=5368 tid=11520] [PRESENT] Blt other #14336 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(273,432,278,447)=5x15 srcRect=(545,1,550,16)=5x15 flags=0x01008000 hr=0x00000000
+[16:35:53.359 pid=5368 tid=11520] [PRESENT] Flip ON-PRIMARY #256 caller=004DF3B5 (zanthp.exe+0xDF3B5) primary=057D33E8 surface=057D33E8#3[1366x768 bpp=32 caps=0x1000E238 PRIMARY] overrideSurf=NULL flags=0x00000001 hr=0x00000000
+[16:35:53.430 pid=5368 tid=11520] [PRESENT] Blt other #14848 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(211,432,217,447)=6x15 srcRect=(101,1,107,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:53.530 pid=5368 tid=11520] [PRESENT] Blt other #15360 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(348,261,359,279)=11x18 srcRect=(851,1,862,19)=11x18 flags=0x01008000 hr=0x00000000
+[16:35:53.629 pid=5368 tid=11520] [PRESENT] Blt other #15872 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(360,211,367,229)=7x18 srcRect=(617,1,624,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:53.730 pid=5368 tid=11520] [PRESENT] Blt other #16384 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(283,211,290,229)=7x18 srcRect=(657,1,664,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:53.829 pid=5368 tid=11520] [PRESENT] Blt other #16896 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116D20#77[899x19 bpp=32 caps=0x00000800] dstRect=(300,161,307,179)=7x18 srcRect=(682,1,689,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:53.915 pid=5368 tid=11520] [PRESENT] Blt other #17408 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E70#81[1018x16 bpp=32 caps=0x00000800] dstRect=(427,432,433,447)=6x15 srcRect=(556,1,562,16)=6x15 flags=0x01008000 hr=0x00000000
+[16:35:54.081 pid=5368 tid=11520] CreateSurface #121: flags=0x00011007 1920 x 1440 backbuffers=0 caps=0x00000800 caps2=0x00000000 pixelfmt=32 bpp
+[16:35:54.085 pid=5368 tid=11520] [PRESENT] surface registered (CreateSurface #121): 0E7C9500#122[1920x1440 bpp=32 caps=0x00000800]
+[16:35:54.086 pid=5368 tid=11520] CreateSurface #121: returned 0x00000000
+[16:35:54.086 pid=5368 tid=11520] CreateSurface #121: actual surface 0E7C9500 = 1920 x 1440, caps=0x00000800
+[16:35:54.136 pid=5368 tid=11520] [PRESENT] Blt other #17850 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(45,0,55,19)=10x19 srcRect=(546,1,556,20)=10x19 flags=0x01008000 hr=0x00000000
+[16:35:54.137 pid=5368 tid=11520] [PRESENT] Blt other #17851 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(56,0,66,19)=10x19 srcRect=(886,1,896,20)=10x19 flags=0x01008000 hr=0x00000000
+[16:35:54.137 pid=5368 tid=11520] [PRESENT] Blt other #17852 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(67,0,77,19)=10x19 srcRect=(813,1,823,20)=10x19 flags=0x01008000 hr=0x00000000
+[16:35:54.137 pid=5368 tid=11520] [PRESENT] Blt other #17853 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(78,0,85,19)=7x19 srcRect=(907,1,914,20)=7x19 flags=0x01008000 hr=0x00000000
+[16:35:54.137 pid=5368 tid=11520] [PRESENT] Blt other #17854 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(86,0,95,19)=9x19 srcRect=(876,1,885,20)=9x19 flags=0x01008000 hr=0x00000000
+[16:35:54.137 pid=5368 tid=11520] [PRESENT] Blt other #17855 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(96,0,104,19)=8x19 srcRect=(835,1,843,20)=8x19 flags=0x01008000 hr=0x00000000
+[16:35:54.138 pid=5368 tid=11520] [PRESENT] Blt other #17856 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CA0#78[1023x20 bpp=32 caps=0x00000800] dstRect=(105,0,111,19)=6x19 srcRect=(0,1,6,20)=6x19 flags=0x01008000 hr=0x00000000
+[16:35:54.138 pid=5368 tid=11520] [PRESENT] Blt other #17857 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(112,0,121,19)=9x19 srcRect=(897,1,906,20)=9x19 flags=0x01008000 hr=0x00000000
+[16:35:54.138 pid=5368 tid=11520] [PRESENT] Blt other #17858 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(122,0,129,19)=7x19 srcRect=(742,1,749,20)=7x19 flags=0x01008000 hr=0x00000000
+[16:35:54.149 pid=5368 tid=11520] [PRESENT] Blt other #17884 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.149 pid=5368 tid=11520] [PRESENT] Blt other #17892 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CA0#78[1023x20 bpp=32 caps=0x00000800] dstRect=(105,0,111,19)=6x19 srcRect=(0,1,6,20)=6x19 flags=0x01008000 hr=0x00000000
+[16:35:54.150 pid=5368 tid=11520] [PRESENT] Blt other #17920 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.150 pid=5368 tid=11520] [PRESENT] Blt other #17928 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CA0#78[1023x20 bpp=32 caps=0x00000800] dstRect=(105,0,111,19)=6x19 srcRect=(0,1,6,20)=6x19 flags=0x01008000 hr=0x00000000
+[16:35:54.151 pid=5368 tid=11520] [PRESENT] Blt other #17956 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.151 pid=5368 tid=11520] [PRESENT] Blt other #17964 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CA0#78[1023x20 bpp=32 caps=0x00000800] dstRect=(105,0,111,19)=6x19 srcRect=(0,1,6,20)=6x19 flags=0x01008000 hr=0x00000000
+[16:35:54.152 pid=5368 tid=11520] [PRESENT] Blt other #17992 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.152 pid=5368 tid=11520] [PRESENT] Blt other #18000 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CA0#78[1023x20 bpp=32 caps=0x00000800] dstRect=(105,0,111,19)=6x19 srcRect=(0,1,6,20)=6x19 flags=0x01008000 hr=0x00000000
+[16:35:54.161 pid=5368 tid=11520] [PRESENT] Blt other #18028 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.161 pid=5368 tid=11520] [PRESENT] Blt other #18036 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CA0#78[1023x20 bpp=32 caps=0x00000800] dstRect=(105,0,111,19)=6x19 srcRect=(0,1,6,20)=6x19 flags=0x01008000 hr=0x00000000
+[16:35:54.178 pid=5368 tid=11520] [PRESENT] Blt other #18064 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.178 pid=5368 tid=11520] [PRESENT] Blt other #18073 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CA0#78[1023x20 bpp=32 caps=0x00000800] dstRect=(105,0,111,19)=6x19 srcRect=(0,1,6,20)=6x19 flags=0x01008000 hr=0x00000000
+[16:35:54.196 pid=5368 tid=11520] [PRESENT] Blt other #18101 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.196 pid=5368 tid=11520] [PRESENT] Blt other #18110 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CA0#78[1023x20 bpp=32 caps=0x00000800] dstRect=(105,0,111,19)=6x19 srcRect=(0,1,6,20)=6x19 flags=0x01008000 hr=0x00000000
+[16:35:54.212 pid=5368 tid=11520] [PRESENT] Blt other #18138 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.228 pid=5368 tid=11520] [PRESENT] Blt other #18176 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E1D6740#91[138x41 bpp=32 caps=0x00000800] dstRect=(80,64,120,104)=40x40 srcRect=(0,1,40,41)=40x40 flags=0x01008000 hr=0x00000000
+[16:35:54.331 pid=5368 tid=11520] [PRESENT] Blt other #18432 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(155,0,164,19)=9x19 srcRect=(750,1,759,20)=9x19 flags=0x01008000 hr=0x00000000
+[16:35:54.532 pid=5368 tid=11520] [PRESENT] Blt other #18944 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(67,0,77,19)=10x19 srcRect=(813,1,823,20)=10x19 flags=0x01008000 hr=0x00000000
+[16:35:54.716 pid=5368 tid=11520] [PRESENT] Blt other #19456 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116DB0#84[899x19 bpp=32 caps=0x00000800] dstRect=(97,123,104,141)=7x18 srcRect=(698,1,705,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:54.880 pid=5368 tid=11520] [PRESENT] Blt other #19968 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116E60#76[1023x19 bpp=32 caps=0x00000800] dstRect=(179,75,188,93)=9x18 srcRect=(256,1,265,19)=9x18 flags=0x01008000 hr=0x00000000
+[16:35:55.030 pid=5368 tid=11520] [PRESENT] Blt other #20480 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116DB0#84[899x19 bpp=32 caps=0x00000800] dstRect=(105,123,112,141)=7x18 srcRect=(733,1,740,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:55.166 pid=5368 tid=11520] [PRESENT] Blt other #20992 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(155,0,164,19)=9x19 srcRect=(750,1,759,20)=9x19 flags=0x01008000 hr=0x00000000
+[16:35:55.299 pid=5368 tid=11520] [PRESENT] Blt other #21504 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(155,0,164,19)=9x19 srcRect=(750,1,759,20)=9x19 flags=0x01008000 hr=0x00000000
+[16:35:55.432 pid=5368 tid=11520] [PRESENT] Blt other #22016 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116DB0#84[899x19 bpp=32 caps=0x00000800] dstRect=(186,123,193,141)=7x18 srcRect=(741,1,748,19)=7x18 flags=0x01008000 hr=0x00000000
+[16:35:55.547 pid=5368 tid=11520] [PRESENT] Blt other #22528 caller=00507B42 (zanthp.exe+0x107B42) primary=057D33E8 dst=057D33B8#7[1366x768 bpp=32 caps=0x1000601C late] src=0E116CD0#79[1016x20 bpp=32 caps=0x00000800] dstRect=(96,0,104,19)=8x19 srcRect=(835,1,843,20)=8x19 flags=0x01008000 hr=0x00000000
+[16:35:56.958 pid=5368 tid=11520] Detach (process exit): DirectDrawCreateEx calls=4, SetDisplayMode calls=1, CreateSurface calls=121
+[16:35:56.961 pid=5368 tid=11520] PresentTrace totals: Blt toPrimary=0 other=22999 bypassed=0; Flip onPrimary=390 other=0 bypassed=0; registered surfaces=117 (registry overflow=0), hooked vtables=1
