@@ -5875,3 +5875,13 @@ Tracing the helper calls shows that the direct Book-registry producer performs a
 - The method then resolves the destination database record and branches on the selector. Selector 2 creates/obtains a Fairy entry through `0x437EC1`; selectors 1 and 0 use `0x437F43` and `0x437FC2` respectively.
 
 **Interpretation:** `0x4665AD` is a consume/decrement-and-create operation over the Book-visible registry, not merely a passive list refresh. This is consistent with a transaction/reward/conversion workflow, but the exact gameplay label cannot yet be assigned from the static branch alone.
+## `0x4665AD` caller condition traced through `0x42CEED` (2026-12-31)
+
+The local value used by the direct caller branch is not a generic state selector; it is the return value of `0x42CEED`.
+
+- In the parent component handler, after `0x4070F1` returns true, the code calls `0x42CEED(component, 0)` and stores EAX at `[EBP-0x08]` (`0x464F5B–0x464F69`).
+- The later branch at `0x4652B1–0x4652F1` reaches `0x4665AD` only when this returned value equals 3, and when component+0x160 is positive.
+- `0x42CEED` reads component+0x18, checks/updates the referenced object's byte +0x58, clears/sets a global pointer at `0x005F956C`, and returns component+0x14 (`0x42CF2D–0x42CF31`).
+- The meaning of component+0x14, result 3, and the global state pointer remains unknown. The earlier wording “local state selector == 3” is replaced with this precise helper-return condition.
+
+**Conclusion:** the producer path is statically reachable under a specific component state condition, but that condition still lacks a gameplay label.
