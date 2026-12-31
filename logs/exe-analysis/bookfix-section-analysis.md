@@ -5109,3 +5109,20 @@ The earlier suggestion that `0x48F84B` is the runtime caller for Book method `0x
 
 **Conclusion:** `0x48F84B` is not evidence that Book+0xB4 method `0x46D282` is reached at runtime. The derived override and its parent-registry write path are statically confirmed, but the runtime trigger/caller for this specific Book subobject remains open. Do not mark the reconciliation path dynamically exercised or count it as guaranteed active without a call-chain proof or runtime trace.
 
+
+## Root-screen random five-Fairy initialization from singleton map (2026-12-31)
+
+Follow-up trace of the existing random-selection path `0x423621`, now tied to its root-screen caller and registry writes. Sample: `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+
+- `0x422048` is called directly from `0x4B138C`. The caller passes `ECX = [EBX+0x3D0]` and stack args from `[EBX+0x284]` and `[EBX+0x288]`.
+- `0x422048` first clears `[root+0xC0]` through `0x42F9F3` and `[root+0x7C]` through `0x4382F4`.
+- It iterates the fixed DWORD values `1, 3, 7, 9, 11`. Each is passed as arg3 to `0x423621`, together with the two caller-supplied DWORDs and the same root pointer in ECX.
+- `0x423621` enumerates singleton `0x5FA218` through `0x48CF06`/`0x48CF3B`. For each map value it obtains property index 3 via `0x492980`, extracts the CardId EntityId, and constructs a temporary Fairy UI entry through `0x438B66`.
+- Candidate filtering checks EntityId `< 0x4A`. If arg3 is nonzero, it calls `0x49294D` and compares the result with arg3; `0x49294D` reads property index 2 (Class0). Candidate storage stops at 500 entries. A random candidate is selected using `0x521610`.
+- For the selected candidate, `0x423621` calls `0x437EC1` with `ECX = root+0x7C`, args `(-1, EntityId)`. It then resolves a value through `0x492C13` and updates the Fairy UI entry through `0x439124`.
+- Back in `0x422048`, four related wrappers are obtained through `0x4233C3`/`0x4234F2` and attached through `0x439960` at component slots 0–3. It allocates a `0x324`-byte active-slot object, constructs it through `0x42CF4A`, and inserts it at `root+0xC0` through `0x42FB9D`. This loop runs five times.
+
+**Interpretation:** this is a confirmed root-screen path that clears the typed registry and active-slot collection, then repopulates them with five randomly selected Fairy UI entries, one for each fixed Class0 value. It proves that the global singleton map contains records usable as Fairy-selection candidates. It does not prove that the map equals the complete owned roster or that this root pointer is the exact instance stored in every Book object's `+0x0C`. The `<0x4A` filter is local to this selection path, not a universal EntityId limit.
+
+**Open:** identify the semantic meaning of the two caller-supplied arguments, and establish whether the root pointer from `[EBX+0x3D0]` is the same runtime root instance referenced by Book `[Book+0x0C]`. The static caller chain is `0x4B138C → 0x422048 → 0x423621 → 0x437EC1`.
+
