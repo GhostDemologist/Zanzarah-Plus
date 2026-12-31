@@ -4366,3 +4366,72 @@ The five Book parameters are identified by the project owner as health, speed, j
 - Find the collection/record used to test active-deck membership; distinguish it from the global Book UI registry and from general fairy ownership.
 - Inspect FBS01 schema and identify the five displayed fields and evolution-level field; follow any FBS02 key/reference into name and description resolution.
 - Locate the original strings for the five stat labels and trace their formatting/rendering callers.
+
+
+## General Book-mechanics completeness audit (2026-12-31)
+
+This is a scope audit of the accumulated static-analysis journal, not a claim that the remaining behaviors have been experimentally verified. It separates the general Book interaction model from deeper data-schema and renderer implementation details.
+
+### Overall assessment
+
+The main structural model of the Book is now substantially reconstructed:
+- the parent screen creates and owns the Book child;
+- parent dispatch selects the active child and forwards update, draw and input callbacks;
+- Book activation rebuilds a non-owning local list from Fairy UI entries already owned by the screen registry;
+- the list is keyed by Fairy CardId, and the Book's global grid index is the CardId EntityId;
+- the grid is 9×9 (81 slots per page), with BookFix page filtering and page-aware hit-test;
+- selection resolves the Fairy record and builds the selected-fairy detail/model presentation;
+- the page image is per-Book, while arrow wrappers are global cached objects;
+- BookFix page navigation, configuration and sprite-wrapper creation paths are statically traced.
+
+This is enough to explain the broad architecture and ordinary page/grid/selection flow. It is not yet a complete behavioral specification of everything the player can do in the Book, nor a fully closed account of every UI/data dependency.
+
+### General mechanics: status matrix
+
+| Mechanic | Current understanding | Remaining gap |
+|---|---|---|
+| Open/activate Book | Parent constructor creates Book; parent state selection activates it through vtable callback | Exact user/gameplay trigger that changes parent into Book state, and any preconditions |
+| Close/deactivate Book | Parent and Book destruction paths and major owned children are traced | Exact close input/event route and whether close means deactivation, state switch, or destruction in every caller |
+| Page navigation | BookFix arrow hitboxes, page counter, bounds and image refresh are traced | Runtime validation of visual boundaries and interaction at first/last page; whether other input paths navigate pages |
+| Grid population | Existing Fairy UI entries are filtered into Book local list by CardId match | Full population timing relative to inventory/deck changes and screen-registry rebuilds |
+| Grid ordering/placement | Placement is EntityId-driven, not local-list-order-driven | Runtime confirmation for sparse IDs, gaps and records beyond the base FBS01 sample |
+| Active-deck corner | Owner confirms INF000T/M corner means the fairy is in the current active deck; draw path checks [entry+0x10] and calls 0x55D5B1 | Exact writer of the flag, active-deck source collection, update timing, and exact texture/frame selection |
+| Fairy selection | Hit-test resolves by EntityId; selection path 0x487EDC and detail child update are traced | Full input semantics for selecting the already-selected fairy, clicking empty cells, and selection persistence across page/state changes |
+| Detail panel | Model/ActorEx resource pipeline and selected-record lookup are substantially traced | Exact mapping and formatting of all five visible stats, evolution text/condition, and descriptive text |
+| Keyboard/controller input | Parent input state machine and some DirectInput code lookups are traced | Complete mapping of Book-specific keys/actions and distinction between close, selection, page navigation, and state-child trigger |
+| Mouse input | Book consumes [Book+0x5C/+0x60]; arrow and grid hit-tests are separated | Upstream producer of these coordinates, event type/button filtering, capture/focus behavior and coordinate scaling |
+| Re-open/rebuild | Book activation clears/rebuilds local list; some global page and arrow state persists | Exact invalidation/update behavior when fairy roster or active deck changes while the screen persists |
+| Rendering/lifetime | Main object, detail child, manager children, screen registry ownership and sprite wrapper contracts are traced | Remaining resource backend callback semantics, global arrow shutdown owner, and runtime verification of cleanup order |
+| Configuration | ZanzarahBook.ini, FairyBook/Pages, default 5 and clamp 1..999 are traced | Whether page count is intended to be user-configurable beyond available Fairy EntityId range; user-facing behavior for empty pages |
+| Multiple instances/re-entrancy | .zbook navigation and arrow state are process-global; page image is per instance | Parent invariant that prevents simultaneous/re-entrant Book instances is not proven |
+
+### The most important missing pieces for understanding the Book as a player-facing feature
+
+1. **Entry/exit state machine.** We understand parent-to-Book dispatch after the Book is selected, but not the complete gameplay/UI action that opens it, how the player closes it, and which state transition follows.
+2. **Live roster/deck synchronization.** We understand how the Book builds its grid from registered Fairy UI entries and know the meaning of the corner overlay. We do not yet know when the registry and active-deck flag are refreshed after the player changes their deck or fairy roster.
+3. **Input semantics.** The Book's mouse geometry is known, but the upstream pointer-coordinate producer and complete keyboard/controller mapping are not. This prevents a fully accurate description of all player interactions.
+4. **Detail-panel content.** The selected-fairy model path is much better understood than the visible text/stat path. The five FBS01 values, fifth stat label, evolution condition and FBS02 name/description link remain to be mapped.
+5. **Behavioral edge cases.** Empty grid cells, sparse EntityIds, page boundaries, re-opening after roster changes, and selecting across page transitions need explicit static-path review and ideally runtime checks.
+
+### Recommended order for the next general-mechanics pass
+
+1. Trace the parent screen state machine backwards from 0x4272DB / Book activation to the caller that opens the Book, and forwards through the close/deactivation path. Keep Book state transitions separate from the independent Fairy-slot sibling component at parent+0x60.
+2. Trace the producer of Book mouse coordinates [Book+0x5C] and [Book+0x60] through the parent/base UI input objects; identify event/button filtering and coordinate transforms.
+3. Trace writes to Fairy UI entry byte [entry+0x10] and the active-slot collection, then determine when those writes occur relative to Book activation and redraw. This is the general-mechanics route to confirming the active-deck corner.
+4. Audit all Book-specific keyboard/input branches in 0x427B1B, 0x470460, 0x4708CF and related parent handlers. Build an action map only where the actual branch conditions and effects are proven.
+5. Trace the text/stat panel independently from the already studied ActorEx model branch. Use FBS01 and FBS02 records only after their actual field relationship and text lookup path are established.
+
+### What is already sufficiently understood and should not be re-investigated without a contradiction
+
+- Basic 9×9 grid arithmetic and BookFix page-index conversion.
+- The identity relationship Book globalIndex = Fairy CardId.EntityId.
+- The ownership distinction between the Book local pointer list and the parent screen's owning Fairy UI registry.
+- The principal Book object/manager/detail-child lifecycle and the ActorEx model resource pipeline.
+- The BookFix arrow hitbox arithmetic and page counter bounds.
+- The fact that FBS01 is the fairy database and FBS03 is the spell database (owner-confirmed); FBS02 name/description linkage remains a hypothesis.
+
+### Evidence boundary
+
+Most lifecycle, dispatch, indexing and resource-path conclusions above come from static analysis of the identified EXE variants and are not runtime observations. User-confirmed asset roles and visible Book contents are marked as such in the preceding sections. The active-deck meaning of the corner is owner-confirmed; the internal flag writer and membership lookup are not yet proven. No conclusion in this audit establishes the cause of the previously discussed crash/memory-corruption symptoms.
+
+The next pass should prioritize the parent open/close state machine and the mouse-coordinate producer. Those are the largest remaining gaps in the general interaction model; the stat/text and active-deck paths are the largest remaining gaps in the visible content/data model.
