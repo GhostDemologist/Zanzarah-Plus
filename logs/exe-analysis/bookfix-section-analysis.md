@@ -4780,3 +4780,43 @@ The hook-site bytes remain identical in spite of these unrelated differences. Th
 ### Compatibility conclusion
 
 For the supplied set, ZBook's patch-site byte signatures are stable across the available executable variants. This reduces one compatibility uncertainty for a future transfer, but the extension section's absolute references, original function continuations, resource-manager contracts and runtime behavior still require explicit validation. No patch installer or DLL was implemented.
+
+
+## ZBook PE-section and configuration API dependency verification (2026-12-31)
+
+The BookFix PE headers and the configuration routine were rechecked directly to close the remaining loader/OS dependency questions.
+
+### Section and relocation properties
+
+For `zanthp.1366x768_book_fix.exe`:
+
+- ImageBase: `0x400000`.
+- SizeOfImage: `0x283000`.
+- `.zbook` RVA: `0x282000`, therefore VA `0x682000`.
+- `.zbook` virtual/raw size: `0x1000` / `0x1000`.
+- Section characteristics: `0xE0000020` — code, readable, writable and executable.
+- Base-relocation directory: RVA `0`, size `0` (no relocation directory).
+
+This confirms that the current implementation is linked to a fixed preferred image layout and that its custom section is RWX. It is not position-independent in the usual PE-relocation sense. This is a property of the supplied executable, not a recommendation for the future DLL's memory permissions.
+
+### Exact configuration API chain
+
+The active routine `0x682AB0` uses existing KERNEL32 imports for:
+
+- `GetModuleFileNameA` at IAT slot `0x5A5208`;
+- `GetModuleHandleA` at IAT slot `0x5A51F0`;
+- `GetProcAddress` at IAT slot `0x5A5204`.
+
+It obtains the current executable path into a 260-byte stack buffer, finds the final slash/backslash, appends the 17-byte string `ZanzarahBook.ini`, obtains the KERNEL32 module handle, and calls `GetProcAddress` for `GetPrivateProfileIntA`. If that symbol is resolved, it calls the returned function pointer with section `FairyBook`, key `Pages`, default 5 and the constructed INI path. The result is clamped to 1..999. If the path/API resolution branch fails, the preinitialized default of 5 remains in effect.
+
+This means the INI file is executable-directory-relative, not current-working-directory-relative. The file lookup is not a custom parser; it delegates to the Windows profile API.
+
+### Dependency boundary
+
+ZBook's direct platform dependencies identified in this path are the three KERNEL32 APIs above. Resource loading, allocation, release and rendering continue to go through the original engine's resource manager and wrapper functions. No independent file decoder or renderer exists in the analyzed `.zbook` code.
+
+### Remaining loader/portability questions
+
+- Whether the original executable is always mapped at `0x400000` in the supported launch environment, and how the launcher handles an image that cannot be mapped there.
+- Whether any security/compatibility environment blocks or changes legacy profile-API behavior.
+- Whether the future DLL should preserve executable-relative INI semantics or intentionally define a different configuration contract. This is a design decision, not settled by reverse engineering.
