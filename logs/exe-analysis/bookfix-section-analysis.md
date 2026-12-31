@@ -5600,3 +5600,16 @@ The constructor callers establish more than matching field offsets: the root-scr
 - This proves the reconciliation routine is wired to the Book-visible registry, but **does not prove runtime invocation**. The only observed indirect-call site is the generic dispatcher with callers using a different base-vtable object; no direct call/jump xref to `0x46D282` exists.
 
 **Updated conclusion:** `0x46D282` is a statically confirmed potential bulk producer for the exact Fairy Book parent registry. Whether it executes in the normal UI lifecycle, when it executes relative to Book list construction, and whether the singleton collection covers the complete owned roster remain open.
+
+
+## Parent component layout and constructor argument confirmation (2026-12-31)
+
+The constructor caller at `0x426835` clarifies the object layout that had been partially conflated in the previous analysis:
+
+- It constructs the root-screen host at `parent+0x1C` through `0x462F61), the Fairy-slot/preview component at `parent+0x60) through `0x47093C), and the Fairy Book at `parent+0x64) through `0x46FC48).
+- The host and Book are separate allocations/subobjects with different constructors and vtables. The host constructor installs its own vtable `0x005A6E3C) and installs `0x005A6CF0) on host+0xB4; the Book constructor installs `0x005A6ED0) and calls `0x477BD9) for its own Book+0xB4 member.
+- Both call sites pass the same first constructor argument `EDI): host at `0x42697F), Book at `0x4268D7). Both then call `0x4430FF), whose instruction `0x443126) stores that first argument at object+0x0C. Therefore both objects' +0x0C fields contain the same parent-context pointer.
+- Consequently, the host embedded-subobject method `0x46D282), which computes `[this-0xA8]` and then accesses +0x7C, is statically tied to the same parent registry that the Fairy Book reads through `[Book+0x0C]+0x7C). The previous uncertainty about exact context-pointer identity is resolved.
+- The separate question of runtime invocation is not resolved. The host's method remains reachable only through its vtable slot +0x148 in the current static call graph; the one observed indirect dispatch site `0x48F84B` has four direct callers whose temporary objects carry the base vtable `0x005A75E4), not the host subobject vtable `0x005A6CF0).
+
+**Impact:** this is a confirmed *potential* bulk producer for the exact Book-visible registry, not yet a confirmed runtime-executed roster producer. Continue by tracing host event/lifecycle dispatch and any indirect caller paths before treating it as active.
