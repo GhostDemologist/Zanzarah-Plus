@@ -5478,3 +5478,35 @@ A follow-up through the base UI pre-update resolved the writer that the previous
 
 **Conclusion:** the upstream writer is now established: enabled base input context `Book+0x44` → `0x4223A9` → `Book+0x5C/+0x60`. The input-provider APIs and base-constructor initialization are identified; remaining work is to precisely characterize the `0x4078F1` transform and check for post-construction enable/disable transitions, not to continue searching generic `+0x5C/+0x60` writes.
 
+## DAT save serializer cross-check: root registry and Fairy payload (2026-12-31)
+
+**Question:** does the root registry used by Fairy Book represent only a transient UI collection, or does it serialize as the game's typed card/inventory array? This pass rechecked the writer and reader in the original executable and compared the resulting record layout with the external zzdocs DAT schema.
+
+**Sample:** `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`. Comparison sample: vanilla `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+### Writer path and DAT section order
+
+- `0x420D1A` reads the save index from `[root+0x290]`, builds `..\\Save\\_NNNN.dat` through `0x420E38`, opens the file through `0x418A9B` and invokes `0x420AC1` followed by `0x420C0C`. The open path uses `CREATE_ALWAYS`; this is a write/replace path.
+- `0x420C0C` writes a DWORD value 8, then 8 bytes from `root+0x46C`; calls `0x425C04` for the scene-state collection at `root+0x264`; calls `0x438306` for the typed collection at `root+0x7C`; calls `0x42A70F` for two DWORDs at `root+0x47C`; calls `0x48D084` on global object `0x5FAD30`; and calls `0x443984` for the final global SwitchGame value.
+- `0x48D084` writes literal count `0x31` (49), then loops over 49 records, writing two DWORDs from each 8-byte record. `0x443984` writes global DWORD `0x005C8B8C`; `0x4439A3` initializes that value to `0x270F` (9999). These are direct EXE confirmations of the 49 GlobalVar pairs and SwitchGameMinTries tail documented by zzdocs.
+- `0x420AC1` is an additional serializer invoked before `0x420C0C`; it writes context data including parent+0x7244, root+0x474 and the root+0x264 object. The complete prefix written by this helper was not fully mapped in this pass.
+
+### Typed collection record layout
+
+- `0x438306` writes the collection count and iterates entries via `0x42386B`.
+- For each entry, `0x498FB0` writes DWORD `[entry+0x04]` (packed CardId).
+- It then writes one DWORD from the collection's parallel array `[container+0x14 + index*4]`. Its position in the record matches zzdocs' `atIdx`; the original field name has not been independently recovered.
+- `0x48156F` writes DWORD `[entry+0x08]`, DWORD `[entry+0x0C]`, BYTE `[entry+0x10]`, then dispatches the type-specific payload through vtable slot `+0x18`. Their order/widths structurally correspond to external `dbUID`, `amount`, `isUsed`; treat those labels as schema-derived interpretation, not original symbols.
+- Fairy UI entry vtable `0x5A63E4` has slot `+0x18 = 0x439AB2`. This serializer writes six DWORDs from `+0x38..+0x4C); four 3-byte records from `+0x80` (each serialized by `0x44B67B`, which writes exactly three BYTEs); 16 bytes at `+0x18`; DWORD `+0x7C`; DWORD `+0x68`; 20 bytes at `+0xB4`; DWORDs `+0x58` and `+0x5C`; and a string at `+0x8C` through `0x4190B1`.
+- This exact order and widths strongly correspond to zzdocs/zzio `InventoryFairy`: six level/XP-related fields, four SpellReq triplets, four spell indices, slot index, status, 20 unknown bytes, two HP fields, and name. The names of individual original fields are not independently proven by the offsets alone.
+- The Fairy-specific read/update virtual slot `+0x1C` resolves to `0x439B98`. It reads the corresponding groups and calls `0x439A3D` to rebuild derived/runtime state.
+- Load/rebuild path `0x438360` clears the old collection and active slots, reads the entry count, constructs typed entries through `0x437E7C`, and loads common plus virtual payload through `0x4815A5`. For CardType 2 with state byte set, it rebuilds a separate 0x324-byte active-slot object and inserts it into root+0xC0.
+
+### Cross-sample check and interpretation
+
+The code ranges `0x420AC1–0x420B3A`, `0x420C0C–0x420C63`, `0x420D1A–0x420E37`, `0x438306–0x43835D`, `0x438360–0x438489`, `0x48156F–0x4815A4`, `0x439AB2–0x439B94`, and Fairy vtable bytes `0x5A63E4–0x5A6403` are byte-identical between vanilla and 1366x768 baseline. This serializer is not a BookFix-only change.
+
+**Confirmed:** `root+0x7C` is a typed card/inventory collection in this save path, not merely a transient UI-only list. The Fairy entry payload has a strong structural correspondence to external `InventoryFairy`. The file written by this path is `..\\Save\\_NNNN.dat` and its section order matches the principal DAT savegame schema.
+
+**Not confirmed:** the three user-provided hex dumps have no original filenames/paths, so they cannot yet be attributed specifically to `_NNNN.dat`; the writer serializes the current collection contents and does not prove that the collection always contains every owned Fairy. The producer/synchronization paths that populate the Book-visible registry before `0x43870E`, the completeness of the roster, and runtime behavior remain open. No dynamic file-open trace was performed.
+
