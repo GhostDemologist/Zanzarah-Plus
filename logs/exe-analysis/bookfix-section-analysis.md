@@ -2373,3 +2373,15 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 0x0055D656 проходит символы строки, различает обычные символы и специальные markup-like sequences (включая фигурные скобки и цифровые параметры), получает glyph/resource records и передаёт их в 0x004EA800 с координатами. 0x0055D5B1 также выбирает glyph entry по индексу из таблицы и вызывает 0x004EA800. Следовательно, slot +0x00 действительно связан с text/glyph rendering, а не с общим collection management. Точный текстовый формат и значение специальных управляющих последовательностей пока не установлены.
 
 Это уточняет функциональную роль 0x6C records: их vtable содержит метод, который обновляет/рендерит текстовое представление с использованием resource context, строки и координат. Однако из этого нельзя автоматически заключать, что все четыре IDs 0x3001–0x3004 являются названиями фей или страницами: их конкретное UI-содержание остаётся неустановленным.
+
+
+### Embedded collection API: lookup by ID, removal by pointer, and callback traversal
+
+Сопоставлены 0x00478669, 0x00478634, 0x004786D5 и поля record, создаваемого через 0x0047888F:
+- 0x0047888F сохраняет ID из второго аргумента в record+0x08, а parent context pointer — в record+0x10; после инициализации добавляет record в collection через 0x00478625.
+- 0x00478669 проходит entries embedded collection (base = context+4) через 0x0042386B, сравнивает query DWORD с `[entry+0x08]` и возвращает entry pointer или null. Следовательно, ID 0x3001–0x3004 — реальные keys этого collection, а не только параметры внешней регистрации.
+- 0x00478634 проходит ту же collection, сравнивает pointer `[context+0x20]` с переданным record pointer и при совпадении вызывает 0x00478785 для удаления соответствующего active index. Это unlink-by-pointer path.
+- 0x004786D5 проходит entries и для записей, у которых `[entry+0x08] > -1`, вызывает 0x00478C16; последний при BYTE `[entry+0x0C] != 0` dispatch-ит virtual slot +0x00 record с переданным параметром. Это callback/update traversal, не deleting path.
+- 0x0047869B — отдельный coordinate hit-test traversal через 0x00478C39; 0x004785F1 — destructor traversal, который уничтожает non-null child pointers `[entry+0x20]` через virtual slot +0x08 и затем очищает backing arrays.
+
+Итого, для embedded collection подтверждены четыре независимые операции: lookup by ID, hit-test, callback/update traversal и unlink/destruction. Это позволяет описать её машинный контракт без присвоения C++-типа. Не установлены полные semantics ID values 0x3001–0x3004, причина условия `entry+8 > -1` в update traversal, и точный смысл byte gate entry+0x0C.
