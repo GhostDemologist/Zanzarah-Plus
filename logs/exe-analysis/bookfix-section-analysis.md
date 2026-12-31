@@ -3134,3 +3134,21 @@ AttachWingsToBone, HeadBoneID и EffectBoneID хранятся в ActorEx manage
 BookFix binary основан на 1366x768 variant и наследует capacity 0x100000. При переносе BookFix в DLL для vanilla нельзя автоматически предполагать такой размер registry. Причина изменения capacity в 1366x768 build пока не установлена; это отдельный вопрос совместимости, не часть BookFix grid algorithm.
 
 Ownership semantics registry одинаковы: collection flag=1 и destructor вызывает deleting-destructor каждого зарегистрированного UI object.
+
+
+### Расширенная сверка остальных загруженных EXE variants
+
+Проверены также:
+- `zanthp.1366x768_clear.exe`, SHA-256 `35a2131ed68f968bba3e2d48b987eead0e099780180ed1ff5e2d9ac9c12134f5`;
+- `zanthp.1366x768_itemfx_enemyxp_prototype.exe`, SHA-256 `2134b754a2470da6b4d698966f5bbbbbfdd6b31d9c060ff968dcfc64b8601147`.
+
+В диапазонах registry sync, Book list source, Book detail panel, ActorEx descriptor manager и ActorEx renderer эти variants byte-identical с vanilla. Book object также идентичен vanilla в clear/itemfx variants; BookFix содержит ожидаемые patch differences в Book object range.
+
+Capacity parent screen registry:
+- vanilla: 0x5DC;
+- 1366x768: 0x100000;
+- 1366x768_clear: 0x100000;
+- 1366x768_book_fix: 0x100000;
+- itemfx_enemyxp_prototype: 0x5DC.
+
+Следовательно, изменение capacity не связано непосредственно с BookFix или itemfx prototype и не является обязательной частью FairyBook logic. Оно принадлежит отдельной 1366x768/clear build lineage. Причина изменения остаётся неизвестной.
