@@ -5835,3 +5835,15 @@ A contradiction audit of the controller vtables and method bodies corrected the 
 - Direct `.text` scan of DWORD stores to object+0x74 found the base constructor write `0x4CEBE5` and server writes `0x4C7F53`/`0x4C7F70`; no client-controller write was identified. Indirect helper/external-module paths are not excluded, but none is proven.
 
 **Correction:** the old journal statements that client `0x4CCCE0` can rebind controller+0x74 are withdrawn. Both controllers initially target rootScreen parent+0x7320; only server +0x74 rebind is currently demonstrated.
+## Additional host-subobject Book-registry producer (`0x46C560`) (2026-12-31)
+
+Direct-call enumeration of `0x437EC1` exposed another mutation path into the Book-visible context registry.
+
+- `0x46C560` is a host embedded-subobject vtable method at `0x005A6CF0` slot +0xEC (entry VA `0x005A6DDC`). It takes one argument used as Fairy EntityId; `this-0xA8` resolves to the shared context wrapper.
+- It reads active-slot state from contextWrapper+0xC0, checks/updates contextWrapper+0x7C, and calls `0x437EC1(contextWrapper+0x7C, -1, EntityId)` to create or obtain a Fairy entry.
+- It allocates a 0x324 active-slot object through `0x42CF4A`, inserts it into contextWrapper+0xC0 via `0x42FB9D`, invokes `0x42E0EA`, creates a secondary wrapper through `0x437F43`, and attaches it to the Fairy entry through `0x439960`.
+- `0x46C663` is host-vtable slot +0x68 and builds a typed descriptor through `0x498F81`, inserting it into contextWrapper+0x7C through `0x4380B4`. Exact descriptor argument semantics remain unresolved.
+- `0x46C690` is host-vtable slot +0x60 and provides registry/active-slot queries via `0x4387E9`, `0x438B37`, and `0x42FA54`.
+- No direct call to `0x46C560` exists in `.text`; it is a virtual entry. Generic slot+0xEC call sites exist at `0x4076FB`, `0x4091BA`, and `0x490013`, but receiver vtable identity at those sites is not proven. Do not claim a runtime trigger yet.
+
+**Impact:** at least two host-side Book registry population paths are now visible: global-map reconciliation (`0x46D282`/`0x46C16C`) and explicit Fairy insertion (`0x46C560`). Both update contextWrapper+0x7C, unlike controller synchronizer `0x4CED10`, which targets rootScreen+0x7C.
