@@ -2306,3 +2306,50 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 - Draw/hit-test работают с этим local list.
 
 Точный тип source collection, итерируемой через 0x48CF06/0x42392B, и семантический тип record pointer остаются открытыми. Но ownership registry и способ сопоставления записей с UI objects подтверждены.
+
+
+## Глобальный источник records для grid: singleton 0x5FA218
+
+Продолжен разбор итератора, который использует 0x43870E для перечисления исходных records.
+
+### Singleton initialization
+
+0x48CF06 вызывает 0x489FFF:
+- проверяет глобальный указатель [0x5FA218];
+- если он null, выделяет 0x2C байт;
+- конструирует объект через 0x489F22;
+- сохраняет указатель в [0x5FA218].
+
+Конструктор 0x489F22:
+- устанавливает vtable 0x5A75E0;
+- инициализирует внутреннюю tree/map-like структуру через 0x48B4B7;
+- инициализирует дополнительный объект/строковое поле через 0x401321/0x401267;
+- использует строку `<undefined>` по VA 0x5CAED4.
+
+0x48A042 — cleanup singleton:
+- вызывает vtable[0] с аргументом 1;
+- обнуляет [0x5FA218].
+
+### Iterator behavior
+
+0x48CF06 создаёт iterator wrapper:
+- получает singleton 0x5FA218;
+- извлекает внутренний tree/map state;
+- сохраняет текущую позицию в +0x08;
+- вызывает 0x48CF42 для поиска начального элемента.
+
+0x48CF42/0x48CF8E используют 0x423942 и обходят tree nodes, сравнивая ключи в node fields. 0x48CF3B возвращает value pointer из текущего node.
+
+0x43870E использует этот iterator для перечисления записей глобального singleton. Для каждой записи:
+- получает record через 0x492980;
+- ищет соответствующий зарегистрированный UI object в parent screen registry [screen+0x7C] через 0x4381D1;
+- добавляет найденный UI object в локальный Book grid list.
+
+### Вывод и ограничения
+
+Подтверждено, что исходный набор records поступает из process-global singleton map/tree по [0x5FA218], а затем фильтруется по наличию UI object в registry внешнего screen object.
+
+Это позволяет точнее описать pipeline:
+`global record map (0x5FA218) → record pointer → parent screen UI registry (+0x7C) → Book local list (+0x170) → page-aware draw/hit-test`
+
+Пока не установлено, что именно представляет глобальная map (все game objects, fairy records или более общий registry). Строка `<undefined>` и generic tree iterator не дают права называть её Fairy database. Также не установлено, кто и когда наполняет singleton 0x5FA218; это следующий отдельный вопрос.
