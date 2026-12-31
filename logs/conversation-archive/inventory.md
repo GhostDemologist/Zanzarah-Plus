@@ -6,6 +6,7 @@
 - Сообщений в mapping: **4918** (user: 878; assistant: 4040; прочие роли/системные записи отдельно не суммировались).
 - Число attachment-ссылок в исходных сообщениях: **72**; у supplemental-беседы дополнительно установлено 11 metadata records вложений.
 - Исходные данные: `research-temp/Logs_dump/conversations-zanzarah-01.json` … `conversations-zanzarah-07.json`.
+- Supplemental source: вложенный ZIP `file_00000000cb9081f4b4ffe5eb019cbe91.dat`, из которого восстановлена беседа `6ae24a3b-7d2c-83ea-9a91-950ffda826ed`.
 - Даты: 2026-10-28 — 2026-12-29 (UTC).
 
 ## Начальное исследование EXE и ресурсов
