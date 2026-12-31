@@ -3197,3 +3197,62 @@ Constructor 0x00426835 имеет paired cleanup function 0x00426E04 (vtable nes
 **Не установлено:** точный порядок вызова Book +0x10 относительно Book +8 во всех state transitions; гарантируется ли вызов +0x10 перед каждым финальным destructor; полный контракт 0x004785AF и 0x0047E7D5; освобождает ли 0x004785AF весь ресурсный граф Book+0x1C.
 
 **Следующий приоритет:** разобрать 0x004785AF и 0x0047E7D5, затем проверить state switch/cleanup callers, чтобы восстановить, когда вызывается Book +0x10 и в каких сценариях nested source destructor напрямую вызывает только +8.
+
+
+## Завершение Book destructor path: collection subobject +0x1C (2026-12-31)
+
+### 1. Контракт 0x004785AF
+
+Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 на Book object, сдвигает ECX на Book+0x1C и передаёт управление в 0x004785AF.
+
+0x004785AF:
+- вызывает 0x004785F1 для очистки entries;
+- вызывает 0x004222F4 с ECX=Book+0x44 (Book subobject +0x1C+0x28);
+- вызывает 0x0040D482 с ECX=Book+0x20 (Book subobject +0x1C+0x04), освобождая два backing arrays.
+
+0x004785F1:
+- сбрасывает iterator/current fields +0x1C/+0x20;
+- итерирует active entries embedded collection at subobject+0x04;
+- для entries, где [subobject+0x20] non-null, вызывает virtual slot +8 с аргументом 1;
+- затем вызывает 0x004787A7, который проходит capacity slots и вызывает 0x004787CE для каждого ненулевого payload.
+
+0x004787CE обновляет free/active counters, компактизирует index array, помечает последний index 0xFFFFFFFF, и если collection byte flag +0x20 установлен, вызывает virtual slot +8 payload с аргументом 1, после чего очищает payload pointer. Таким образом, Book+0x1C collection использует virtual +8 cleanup contract, отличный от root collection +0x7C (virtual +0) и secondary component +0xC0 (virtual +0xC).
+
+### 2. Что это связывает
+
+Это позволяет связать Book destructor chain с ранее найденной embedded UI/text collection:
+- entries создаются/подключаются через 0x0047888F и 0x00478625;
+- collection layout начинается в Book+0x20;
+- Book+0x1C cleanup проходит entries, вызывает их virtual +8 и освобождает backing arrays;
+- Book destructor 0x00470323 → 0x0047033F → 0x00443163 → 0x004785AF.
+
+Это подтверждает, что nested UI/text records являются частью Book-owned object graph, а не только отдельной внешней source object collection. Точная доменная роль каждого entry и формат markup text остаются не полностью установлены.
+
+### 3. Book +0x198 reset helper 0x0047E7D5
+
+Вызов из Book +0x10 method 0x0047087B передаёт ECX=[Book+0x198] в 0x0047E7D5. Helper:
+- копирует DWORD [object+0x68] в [object+0x24];
+- очищает BYTE [object+0x60];
+- записывает float -1.0 в [object+0x64].
+
+Это state reset, а не самостоятельное освобождение памяти. Поэтому Book +0x10:
+- освобождает page image wrapper [Book+0x180];
+- освобождает auxiliary object [Book+0x164];
+- затем сбрасывает state object [Book+0x198] через 0x0047E7D5.
+
+### 4. Обновлённая Book destruction sequence
+
+Подтверждённая статическая цепочка:
+1. Nested source object destructor 0x00426E04 вызывает Book vtable +8 (0x00470323) по [source+0x64].
+2. 0x00470323 вызывает 0x0047033F.
+3. 0x0047033F очищает Book vector +0x170 и вызывает 0x00443163.
+4. 0x00443163 → 0x004785AF очищает Book-owned collection +0x1C (включая nested UI/text entries и arrays).
+5. После возврата nested source destructor продолжает очистку своих остальных members.
+
+Отдельный Book virtual +0x10 (0x0047087B) освобождает image/auxiliary wrappers и сбрасывает +0x198 state object. Точная гарантия вызова +0x10 перед шагом 1 остаётся открытой; не добавлять его в обязательную destructor chain без caller proof.
+
+**Подтверждено статически:** Book-owned +0x1C collection cleanup; callbacks virtual +8; backing array release; Book+0x198 state reset contract.
+
+**Не установлено:** полная семантика 0x004222F4; точные vtable types всех Book+0x1C payloads; вызывается ли Book +0x10 при каждом выходе из Book state; lifetime Book+0x164/+0x180/+0x198 при abrupt teardown.
+
+**Следующий приоритет:** caller/state-switch graph для Book +0x10 (0x0047087B) и Book destructor +8 (0x00470323); проверить, есть ли сценарии финального cleanup без предварительного +0x10, и как parent state manager удерживает/освобождает Book pointer.
