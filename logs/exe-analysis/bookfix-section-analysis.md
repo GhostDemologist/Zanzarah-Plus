@@ -4055,7 +4055,7 @@ Do not conflate: (a) wrapper registry tag from arg2 low nibble, (b) Book mode ar
 
 ## Book CardId default sentinel and low-byte usage (2026-12-31)
 
-Book constructor path 0x00462699 initializes DWORD [Book+0x1A8] through 0x005840AC → 0x00498FAC; the latter writes 0xFFFFFFFF. Therefore the initial CardId-like field is the all-ones sentinel, not zero. In renderer 0x00462E3C, byte +0x1A9 (type) is passed to 0x0044794D; type 0xFF falls through to NULL, so no type-specific icon collection is selected for the default sentinel. The word +0x1AA is not consumed after a null selector result in the valid path.
+Book constructor path 0x00462699 initializes DWORD [Book+0x1A8] through 0x005840AC → 0x00498FAC; the latter writes 0xFFFFFFFF. Therefore the initial CardId-like field is the all-ones sentinel, not zero. In renderer 0x00462E3C, byte +0x1A9 (type) is passed to 0x0044794D; type 0xFF falls through to NULL. The renderer does not check this return: it immediately dereferences [EAX+0x04] and then indexes by WORD +0x1AA. Therefore the all-ones sentinel is not safe to pass through this renderer; a valid CardId must be populated before this draw path executes. The exact runtime ordering has not yet been observed.
 
 The Book render path reads only type byte +0x1A9 and entity word +0x1AA; it does not read the low byte +0x1A8. Getter 0x00462EF0 returns the full DWORD unchanged. Thus the low byte is preserved as part of the raw ID but its valid-value semantics are not used by the Book icon renderer.
 
