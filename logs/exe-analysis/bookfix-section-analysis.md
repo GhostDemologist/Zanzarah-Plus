@@ -5679,3 +5679,15 @@ A constructor-level distinction requires downgrading an earlier registry-identit
 - This does not affect the constructor-proven identity between the Book and root-screen host context pointers: `[Book+0x0C] == [host+0x0C]). Consequently `0x46D282) still targets the exact Book-visible registry; only the separate root-screen UI collection identity is open.
 
 **Next checks:** trace the context-wrapper +0x7C field initialization/assignment and the root-screen instance's +0x7C address through `0x443F90), `0x41E99D), and `0x4242E3); establish whether the wrapper +0x7C is a pointer to the root-screen collection or an independent collection.
+
+
+## Root-screen/context-wrapper link refined (2026-12-31)
+
+The root-screen UI instance and Book context wrapper are linked, but the registry collections still cannot be equated.
+
+- Root-screen constructor `0x4226D6) calls `0x4242E3) with the shared context-wrapper pointer. `0x4242E3) calls `0x44B71B), which stores that wrapper pointer at `rootScreen+0x08) and installs a temporary/base vtable before `0x4226D6) installs the root-screen vtable `0x005A5E40).
+- The same constructor then constructs the root-screen's own collection inline at `rootScreen+0x7C) via `0x437E32). Root method `0x421F02) passes this inline collection to `0x437EC1).
+- The Book stores the same context-wrapper pointer at `Book+0x0C), and its registry access is `[Book+0x0C]+0x7C). Thus root screen+0x08 and Book+0x0C are proven to reference the same wrapper.
+- However, this does not prove that the wrapper's +0x7C field points to the root-screen's inline collection at rootScreen+0x7C. No write assigning that address to wrapper+0x7C has been identified. The two collection paths must remain separate in the knowledge model until that assignment/alias is demonstrated.
+
+**Next check:** identify the wrapper+0x7C field's writer and compare it with rootScreen+0x7C. Search constructors and post-construction setters that receive the shared wrapper pointer, especially the parent constructor's child initialization path and root/Book host setup.
