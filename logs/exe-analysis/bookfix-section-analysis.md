@@ -3755,3 +3755,17 @@ The original Book draw loop reserves a `0xDC`-byte local stack buffer and clears
 BookFix's 81-cell page-local remainder prevents high global EntityIds from being used directly as page-local marker indices. This is a confirmed correctness/safety property of the patch, but it does not establish that the original game crashes from this buffer for the unmodified FBS01 dataset.
 
 Remaining memory-corruption hypothesis must be tested against other arrays/tables or modded data: any structure sized by row count (79), UI capacity, or 81-cell page size could still be indexed by sparse EntityId 140/141. No such specific out-of-bounds site has yet been confirmed.
+
+## Duplicate Fairy UI entry behavior in the root registry (2026-12-31)
+
+Проверены `0x437EC1` (create/register), `0x4381D1` (lookup) and Book consumer `0x43870E`.
+
+- `0x437EC1` allocates and constructs a new 0xD4 Fairy UI entry on every invocation, then appends/inserts it into the owning root registry. No CardId-based deduplication check is performed in this helper.
+- `0x4381D1` scans registry entries in collection order and returns immediately on the first `[entry+0x04] == requested raw CardId` match.
+- `0x43870E` calls `0x4381D1` once for each global Fairy record and adds the returned pointer to Book local list. It does not enumerate all duplicate matches.
+
+Therefore duplicate UI entries with the same raw CardId are structurally possible if a producer invokes `0x437EC1` repeatedly without first removing/rebuilding the old entry. Book would use the first matching wrapper only.
+
+Potential consequence (not runtime-confirmed): if one duplicate wrapper is linked to an active slot while an earlier duplicate is not, Book may display the active-state overlay from the first wrapper rather than the wrapper actually used by the active-slot collection. This is a possible state-consistency issue, not a demonstrated cause of the reported crashes or memory corruption.
+
+Mitigating lifecycle path: `0x438360` clears the owning registry via `0x4382F4` before rebuilding from the screen descriptor, so duplicates created during a full rebuild do not accumulate across that rebuild. Direct add paths such as `0x421F02` still need caller-side uniqueness/cleanup analysis.
