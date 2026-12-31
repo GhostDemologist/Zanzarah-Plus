@@ -1,0 +1,223 @@
+# Оригинальная Fairy Book: модель данных, UI и взаимодействия
+
+**Состояние сводки:** 2026-12-31  
+**Тип материала:** профильная сводка результатов статического анализа оригинального EXE.  
+**Не является:** описанием реализации BookFix/ZBook, полной спецификацией всех пользовательских действий или отчётом о runtime-тестировании.
+
+## 1. Назначение и границы
+
+Документ описывает оригинальную игровую Fairy Book: как родительский экран регистрирует Fairy UI entries, как Book строит собственный список, как идентифицирует фею в сетке и передаёт выбор панели подробностей, а также как связана отметка активной феи с отдельной системой пяти слотов.
+
+Постраничное расширение, INI, восемь JMP-хуков, секция .zbook, изображения colNNNt.bmp и глобальное состояние BookFix описаны отдельно в [инвентаризации EXE, §5.3](../exe-analysis/current-executable-inventory.md#53-book-fix--zbook). Хронология трассировки, исправления прежних интерпретаций и дизассемблированные контексты сохранены в [журнале BookFix/ZBook](../../../logs/exe-analysis/bookfix-section-analysis.md).
+
+## 2. Образцы и происхождение результатов
+
+Основной проход по root screen registry и generic UI entries явно выполнен по zanthp.1366x768.exe, SHA-256 b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456. Отдельные результаты по BookFix и его активным hooks относятся к zanthp.1366x768_book_fix.exe, SHA-256 f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c. В журнале для каждого прохода сохранены образец и контекст; не переносить адреса конкретного кандидата на произвольные сборки без сравнения.
+
+Источники утверждений разделяются так:
+
+- **Оригинальный EXE:** дизассемблирование функций, поля объектов, call paths, ветвления и lifecycle.
+- **Raw FBS01:** фактические записи Fairy и значения CardId; структура ресурса и идентификаторные связи сверяются с [аудитом исходных FBS](../../../references/fbs-original-resource-audit.md) и [описанием Fairy/XP](level-xp-and-fairy-roster.md).
+- **Пользовательские подтверждения:** визуальные роли отдельных ресурсов и смысл Book overlay, отмеченные ниже отдельно.
+- **Внешний референс:** конкретные определения из zzio используются только для сопоставления. Они не доказывают идентичность реализации оригинала; см. [реестр внешних источников](../../../references/zzio.md).
+
+Runtime-проверка полного набора сценариев не проводилась. Статически прослеженный путь не следует автоматически считать доказательством всех игровых условий, при которых этот путь вызывается.
+
+## 3. Родительский экран и владение объектами
+
+### 3.1. Два разных дочерних компонента
+
+Родительский экран содержит отдельные дочерние объекты:
+
+- Fairy Book — компонент по parent+0x64, основной constructor 0x46FC48, vtable 0x5A6ED0.
+- Fairy-slot/preview component — соседний компонент по parent+0x60, constructor 0x47093C, vtable 0x5A6EFC.
+
+Они используют общий root screen context, но имеют отдельные поля, функции и lifecycle. Компонент parent+0x60 управляет взаимодействием с активными слотами и коллекцией root+0xC0; Book по parent+0x64 отображает состояние Fairy entries, но не владеет этой системой слотов.
+
+### 3.2. Две коллекции root screen
+
+У root screen различаются две коллекции:
+
+- root+0x7C — owning registry UI entries разных типов. Это не Fairy-only массив.
+- root+0xC0 — отдельная owning collection ёмкостью пять связанных объектов активных Fairy slots.
+
+Book сохраняет root screen pointer в [Book+0x0C] и при активации читает registry [Book+0x0C]+0x7C.
+
+### 3.3. Объект Book и его локальный список
+
+Основные поля Book:
+
+| Поле | Установленная роль |
+|---|---|
+| Book+0x0C | root screen context |
+| Book+0x164 | details child |
+| Book+0x170 | локальный список указателей на Fairy UI entries |
+| Book+0x180 | per-Book page-image/resource state в BookFix |
+| Book+0x194 | выбранный globalIndex |
+| Book+0x198 | convenience pointer на отдельный state child |
+
+Book manager по Book+0x1C владеет шестью дочерними объектами: пять tagged children с IDs 0x6100, 0x6101, 0x6102, 0x6103, 0x6204 и отдельным state child с tag 0. Объект Book+0x198 — отдельная heap allocation, принадлежащая manager, а не embedded substructure.
+
+Список по Book+0x170 — **не владеющий** список указателей на уже зарегистрированные Fairy UI entries. Book находит entries в root registry, но не создаёт и не удаляет их в процессе обычного построения списка.
+
+## 4. Fairy UI entry и идентификаторы
+
+### 4.1. Не смешивать типы registry objects
+
+Root registry содержит несколько классов entries. В частности:
+
+- 0x437EC1 создаёт Fairy UI entry размером 0xD4 через constructor 0x438B66; vtable 0x5A63E4.
+- 0x437FC2 создаёт другой generic wrapper размером 0x18 через 0x481375; vtable 0x5A7444.
+- 0x437F43 создаёт ещё один вариант размером 0x20.
+
+Book Fairy grid использует 0xD4-byte Fairy UI entries, а не 0x18-byte generic wrapper. Поэтому поля и lifecycle этих типов нельзя объединять в одну структуру.
+
+### 4.2. Поля Fairy UI entry
+
+Для 0xD4-byte Fairy UI entry установлено:
+
+| Поле | Роль | Уверенность / ограничение |
+|---|---|---|
+| +0x04 | полный packed CardId raw | подтверждено оригинальным EXE |
+| +0x08 | UID-style key для global-map lookup | роль ключа подтверждена; отождествление с конкретным raw FairyRow UID — высокая уверенность, но runtime equality descriptor value не наблюдалось |
+| +0x0C | registry reference/count field | подтверждено helper-ами add/remove |
+| +0x10 | отдельный runtime state flag | для Fairy entries state 1 связан с активным слотом |
+| +0x14 | non-owning pointer на разрешённый Fairy record | подтверждено constructor/getter/destructor path |
+| +0x7C | active-slot index либо -1 | подтверждено setter/clear path |
+
+Constructor 0x438B66 строит packed CardId из CardType 2 и переданного 16-bit EntityId, затем разрешает Fairy record по property index 3. Полный CardId сохраняется в +0x04, а указатель на record — в +0x14. Destructor не освобождает этот record pointer: он не владеет глобальными данными FairyRow.
+
+### 4.3. CardId и Book globalIndex
+
+Book использует **Fairy CardId.EntityId** как globalIndex сетки. Это не UID строки FairyRow и не порядковый номер элемента в локальном списке.
+
+Установленная цепочка:
+
+1. Book initializer 0x43870E перечисляет глобальные Fairy records.
+2. Helper 0x492980 читает property index 3 и записывает полный DWORD CardId в переданный out DWORD.
+3. 0x4381D1 сравнивает содержимое этого DWORD с [entry+0x04] у объектов root registry и возвращает первый совпавший entry.
+4. Book добавляет найденный entry pointer в локальный список.
+5. В draw path Book снова извлекает CardId и использует его старший WORD как globalIndex.
+6. Hit-test сравнивает EntityId с WORD [entry+0x06], то есть со старшим WORD сохранённого CardId.
+
+Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 141. Структура CardId из pinned zzio/primitives/CardId.cs согласуется с извлечением старшего WORD как EntityId, но внешняя реализация служит только cross-check: вывод о том, какую часть CardId использует Book, подтверждается оригинальным EXE и raw FBS01. Полный разбор диапазона и ограничений данных находится в [документе по Fairy roster](level-xp-and-fairy-roster.md).
+
+### 4.4. Кто создаёт Fairy UI entries
+
+Подтверждены два механизма пополнения root registry:
+
+- Root screen vtable method 0x421F02 вызывает 0x437EC1(root+0x7C, EntityId, -1), создавая Fairy UI entry и связанный объект в отдельной коллекции root+0xC0.
+- Descriptor rebuild 0x438360 очищает старую registry/slot state, проходит screen descriptor entries, создаёт типизированные объекты через 0x437E7C и обновляет их через 0x4815A5. Для CardType 2 создаётся Fairy UI entry; state/slot data могут восстановить связанные active-slot objects.
+
+Не установлено, какой именно caller/event вызывает 0x421F02 для каждой принадлежащей игроку Fairy, как часто выполняется rebuild при изменении roster и гарантируется ли ровно одна запись на каждый EntityId.
+
+### 4.5. Дублирование записей
+
+0x437EC1 при каждом вызове создаёт и добавляет новый 0xD4-byte Fairy UI entry; сам helper не выполняет CardId deduplication. 0x4381D1 возвращает первый совпавший CardId, и Book добавляет только его. Полный rebuild 0x438360 сначала очищает registry, что предотвращает накопление дублей в рамках одного такого rebuild. Для прямых add paths uniqueness/cleanup зависит от caller и не доказана во всех сценариях.
+
+Возможное расхождение overlay при двух entries с одинаковым CardId остаётся структурной гипотезой, а не воспроизведённой runtime-ошибкой.
+
+## 5. Сетка, выбор и панель подробностей
+
+### 5.1. Сетка и страницы
+
+Оригинальная Book использует геометрию сетки 9×9 с шагом ячейки 45 пикселей. BookFix добавляет фильтрацию по страницам и отображает 81 EntityId на страницу:
+
+- page = EntityId / 81;
+- localCell = EntityId % 81.
+
+Для raw FBS01 EntityId 0–76 попадают на страницу 0, а EntityId 140 и 141 — на страницу 1, в локальные ячейки 59 и 60. Подробный алгоритм и активные hooks BookFix описаны отдельно в §5.3 инвентаризации EXE.
+
+### 5.2. Выбор Fairy
+
+Book hit-test определяет globalIndex по координатам ячейки и сравнивает его с EntityId у entries локального списка. При совпадении Book вызывает 0x487EDC(globalIndex) на details child [Book+0x164]; выбранное значение сохраняется в [Book+0x194].
+
+Details child не полагается на pointer из Book local list как на собственный источник данных. 0x487E1C повторно перечисляет Fairy records, извлекает CardId.EntityId и разрешает соответствующую запись; pointer на выбранный Fairy record сохраняется в [details+0xD8].
+
+### 5.3. Данные и модель выбранной Fairy
+
+По оригинальному EXE прослежены обращения details path к следующим Fairy properties:
+
+| Property index | Установленное поле / роль |
+|---:|---|
+| 0 | Mesh; источник имени ActorEx description file (.aed) |
+| 1 | используется в Name text lookup path; полная цепочка FBS02 name/description ещё не закрыта |
+| 2 | Class0 |
+| 3 | CardId |
+| 5–14 | Level0–Level9, packed LevelData |
+| 15 | Info |
+| 16 | MHP |
+| 17 | EvolCId |
+| 18 | EvolVar |
+| 19 | MovSpeed |
+| 20 | JumpPower |
+| 21 | CriticalHit |
+| 22 | Sphere |
+| 23 | Glow |
+
+Индексы выше относятся к позиционным property accessors, а не к произвольному raw ColumnIndex. Сопоставление с реальным FBS01 и ограничения schema описаны в [аудите исходных FBS](../../../references/fbs-original-resource-audit.md) и [FBS schema reference](../../../references/fbs-schema.md).
+
+При выборе Fairy details child обновляет текстовые/статистические данные и готовит ActorEx model preview. Для модели используется FairyRow.Mesh (property 0) как источник .aed filename. ActorEx description содержит Body/Wings model fields; details child хранит Body wrapper по +0x140, optional Wings wrapper по +0x144 и resource manager/collection по +0x148. Прежняя гипотеза, что .aed filename непосредственно строится из EvolCId/EvolVar, superseded: эти поля участвуют в соседних detail/evolution lookups, но прямой источник имени .aed — Mesh.
+
+Точная семантика всех видимых текстовых/статистических полей и форматирования ещё не восстановлена. В частности, нельзя автоматически приписывать каждый прочитанный property index конкретной подписи панели без прослеженного consumer path.
+
+## 6. Активная Fairy и corner overlay
+
+У Fairy UI entry packed CardId занимает +0x04, поэтому BYTE [entry+0x05] — CardType, WORD [entry+0x06] — EntityId, а BYTE [entry+0x10] — отдельный state flag.
+
+Связь state flag с пятью активными слотами прослежена:
+
+- Root screen +0xC0 — owning collection ёмкостью пять active-slot objects.
+- При вставке связанного slot object helper path через 0x42FB9D/0x439A1A записывает slot index в [FairyEntry+0x7C] и устанавливает [FairyEntry+0x10]=1.
+- При удалении/destruction path через 0x42D73D/0x439A0E сбрасывает slot index в -1 и очищает state flag.
+- Book draw path проверяет этот state flag и рисует дополнительный corner overlay для state-1 Fairy entries.
+- Соседний компонент parent+0x60 управляет active-slot collection; Book parent+0x64 только отображает состояние общего Fairy UI entry.
+
+**Пользовательское подтверждение:** corner overlay означает, что Fairy находится в текущем активном deck игрока; ресурс overlay — INF000T/M. Роли ресурса и визуальная семантика являются пользовательским подтверждением. Внутренний EXE path подтверждает, что draw condition зависит от state flag, а setter/clear связаны с пятью active slots.
+
+Открытым остаётся caller/event path, который инициирует изменения активных слотов при игровых действиях, а также точная синхронизация этих изменений с Book при уже открытом экране.
+
+## 7. Пользовательские уточнения по внешнему виду и данным
+
+Следующие сведения принадлежат владельцу проекта и не должны выдаваться за результаты дизассемблирования:
+
+- COL000T — оригинальный фон Fairy Book.
+- DND001T и DND002T — изображения стрелок.
+- INF000T/M — corner/bookmark overlay активной Fairy.
+- FBS01 — источник Fairy records, параметров и сведений об уровне эволюции.
+- FBS03 — spell database, не источник Fairy records.
+- Панель выбранной Fairy визуально включает 3D model, пять параметров, evolution-level label при наличии и descriptive text.
+- Из пяти подписей параметров владелец помнит Health, Speed, Jump ability и Accuracy; пятая подпись пока не установлена.
+
+Гипотеза, что имя и описание Fairy разрешаются через FBS02 по ссылке из FBS01, остаётся непроверенной. EXE показывает property-1 Name lookup path, но точное поле-ссылка и полный путь к descriptive text требуют отдельной трассировки.
+
+## 8. Ограничения, исправленные гипотезы и открытые вопросы
+
+### Исправленные интерпретации
+
+- Book globalIndex — CardId.EntityId, не FairyRow UID и не индекс списка.
+- Fairy UI entry — 0xD4-byte object от 0x437EC1; generic 0x18-byte wrapper от 0x437FC2 — другой тип.
+- 0x46D282 и guard <0x4D не доказывают лимит в 77 Fairy EntityIds; downstream handler игнорирует CardType 2.
+- .aed filename строится из FairyRow.Mesh (property 0), не непосредственно из EvolCId/EvolVar.
+- Fairy index memory-corruption/crash cause не установлен. Для base FBS01 EntityIds 0–76, 140 и 141 остаются в пределах 200-byte cleared marker buffer; в прослеженных Book/registry paths другой прямой EntityId-indexed fixed array не найден. Это не исключает проблемы в не исследованных подсистемах, malformed descriptors или object lifetime.
+
+### Что ещё не установлено
+
+1. Полный caller/event path для заполнения root registry всеми принадлежащими игроку Fairy и его обновления при изменениях roster.
+2. Полная семантика открытия/закрытия Book и все связанные keyboard/controller actions; F1 активирует отдельный state child, но его user-facing роль не установлена.
+3. Upstream producer координат [Book+0x5C] / [Book+0x60]; Book consumes stored coordinates, но их источник и преобразования выше по UI input path не прослежены.
+4. Полное соответствие пяти видимых параметров property indices, точное имя пятого параметра, evolution label condition и descriptive-text/FBS02 lookup.
+5. Runtime-проверка sparse EntityIds, пустых ячеек, page boundaries, re-open/rebuild, duplicate registration и обновления active deck при открытом Book.
+6. Точная внешняя семантика некоторых resource-manager callbacks и полная renderer-side интерпретация ActorEx resources.
+
+### Граница доказательств
+
+Отрицательные результаты ограничены реально прослеженными функциями и диапазонами. Отсутствие найденного producer или out-of-bounds write в рассмотренном Book path не доказывает, что такого поведения нет в других игровых подсистемах. Пользовательские наблюдения и zzio references остаются отдельно маркированными и не повышают автоматически уверенность EXE-выводов.
+
+## 9. Основные первичные материалы
+
+- [Хронологический журнал BookFix/ZBook и реконструкции оригинальной Fairy Book](../../../logs/exe-analysis/bookfix-section-analysis.md) — первичный источник последовательности анализа, дизассемблированных контекстов, отрицательных результатов и superseding corrections.
+- [Инвентаризация EXE, §5.3](../exe-analysis/current-executable-inventory.md#53-book-fix--zbook) — профильная сводка именно модификации BookFix/ZBook.
+- [Fairy roster, уровни и EXP](level-xp-and-fairy-roster.md) — фактические диапазоны FBS01 EntityId и сопутствующие исследования.
+- [Аудит исходных FBS](../../../references/fbs-original-resource-audit.md) и [FBS schema](../../../references/fbs-schema.md) — raw data и ограничения позиционной схемы.
+- [zzio reference](../../../references/zzio.md) — внешний cross-check, не доказательство идентичной реализации оригинала.
