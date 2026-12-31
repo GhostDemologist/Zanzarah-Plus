@@ -289,9 +289,9 @@ Position 24 содержит значения 17 (46 строк), 18 (18), 19 (8
 
 ### 6.1c. Строки и UI consumer path оригинального EXE — перенесено
 
-Подробный анализ встроенных имён Fairy properties и метода построения UI-строк `0x0042701F` относится к реконструкции Fairy Book, а не к инвентаризации raw FBS-ресурсов. Он перенесён в [профиль оригинальной Fairy Book, §5.4](../docs/reverse-engineering/game-mechanics/fairy-book.md#54-построитель-ui-строк-свойств-в-оригинальном-exe).
+Подробный анализ встроенных имён Fairy properties и метода построения UI-строк `0x0042701F` относится к реконструкции Fairy Book, а не к инвентаризации raw FBS-ресурсов; он находится в [профиле оригинальной Fairy Book, §5.4](../docs/reverse-engineering/game-mechanics/fairy-book.md#54-parent-screen-action-dispatcher-and-fairy-book-ui-string-builder). Дополнительная трассировка потребителя FBS01 Name ForeignKey в Book details находится в [§5.5](../docs/reverse-engineering/game-mechanics/fairy-book.md#55-fbs01-name-foreignkey-book-details-consumer-static-trace).
 
-В рамках FBS-аудита остаётся открытым вопрос о соответствии runtime-полей этого UI-объекта конкретным позициям FBS01. Наличие строк и UI consumer path само по себе такого соответствия не доказывает.
+В рамках FBS-аудита остаётся открытым вопрос о соответствии runtime-полей UI-объекта конкретным позициям FBS01. Для Name теперь известен частичный EXE consumer path: первый DWORD FBS01 position 1 сохраняется в Book details `+0x110` и участвует в formatted-string/resource path `0x468528`; прямое разрешение ForeignKey в FBS02 row и видимая подпись Fairy не доказаны. Не трактовать это как завершённую реконструкцию FBS02 lookup.
 
 ### 6.2. Значение, соответствующее «Уровневой группе»
 
