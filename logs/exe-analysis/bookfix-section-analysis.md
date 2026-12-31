@@ -2362,3 +2362,33 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 Поэтому singleton 0x5FA218 следует классифицировать как generic process-wide registry/map, а не Fairy-specific database. Book использует его как общий источник записей, после чего фильтрует их по наличию соответствующего UI object в registry внешнего screen object.
 
 Это сужает корректное описание зависимости: Book зависит от общего object registry и screen-local UI registry; принадлежность всех элементов глобального registry к Fairy data не подтверждена.
+
+
+## PE loading assumptions of BookFix section and implications for DLL transfer
+
+Проверены PE headers `zanthp.1366x768_book_fix.exe`:
+
+- ImageBase: 0x00400000.
+- SectionAlignment/FileAlignment: 0x1000.
+- SizeOfImage: 0x00283000.
+- Base Relocation Directory: отсутствует (RVA=0, size=0).
+- .zbook: VA 0x00682000, VirtualSize/RawSize 0x1000.
+- .zbook section characteristics: 0xE0000020 — READ + WRITE + EXECUTE + CODE.
+
+Следовательно, текущий BookFix EXE предполагает фиксированную адресную раскладку:
+- hooks в оригинальном .text используют rel32 JMP на код внутри .zbook;
+- один из patch sites заменяет абсолютный указатель на строку внутри .zbook;
+- функции .zbook обращаются к своим globals/strings по фиксированным VA;
+- отдельной таблицы base relocations для перемещения образа нет;
+- код и изменяемые globals находятся в одной RWX-секции.
+
+### Ограничения для возможного переноса в DLL
+
+Это не предложение реализации, а подтверждённые ограничения текущей EXE-схемы:
+1. Нельзя переносить абсолютные VA 0x682000–0x682FFF в DLL как константы: адрес загрузки DLL будет другим.
+2. Нельзя копировать rel32 JMP bytes из .text без пересчёта displacement относительно фактического адреса trampoline.
+3. Нужно отдельно решить размещение кода и writable state; текущая схема объединяет их в RWX section.
+4. Нужно разрешать адреса оригинальных функций/полей относительно реально загруженного EXE и проверять ожидаемые байты до установки hooks.
+5. Нужна явная модель жизненного цикла глобальных arrow objects и Book manager children; текущий EXE полагается на process-global slots и manager-driven destruction.
+
+Статический анализ не устанавливает, как будущая DLL будет загружаться (обычный loader, injector или другой механизм). Поэтому конкретный hook backend пока не выбирается.
