@@ -5565,3 +5565,11 @@ For the first two samples, byte `0x3A` is the low byte of the secondsPlayed DWOR
 
 **Updated interpretation:** the three samples provide direct evidence for interpreting `[root+0x474]` as secondsPlayed in the DAT save context, and the next DWORD as progress. The separate `0x42104A` → `0x443B8C` callsite that passes the address of `[root+0x474]` as a `%s` argument remains an unexplained context-specific use; it does not outweigh the consistent three-sample save layout. Exact original filenames/paths are still unavailable, so attribution to `_NNNN.dat` remains unconfirmed.
 
+### Server/client controller constructor argument chain
+
+A follow-up checked the direct constructor callsites rather than treating `[controller+0x74]` as an opaque pointer:
+
+- Server game constructor `0x4BB990` allocates its `+0x54` controller and calls `0x4C75D0` at `0x4BBB1C`, passing `[serverManager+0x04]` and `serverManager+0x08`.
+- Client game constructor `0x4BDAD0` allocates its `+0x54` controller and calls `0x4CC4B0` at `0x4BDC0D`, passing `[clientManager+0x04]` and `clientManager+0x08`.
+- Both derived constructors call `0x4CEBC0`, which stores the first argument at `controller+0x74` and the second at `controller+0x78`. Shared synchronizer `0x4CED10` follows the first argument `+0x08` field and then uses that target `+0x7C` registry. It does not use the second argument at `controller+0x78` for this lookup.
+- This narrows the pointer chain to a context object supplied by the owning server/client manager, followed by its `+0x08` member. The exact runtime identity of that member with the large Book UI root (`[Book+0x0C]`) or the compact `0x58ED7E` model remains unproven. No pointer-identity claim is added.
