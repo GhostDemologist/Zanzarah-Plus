@@ -4249,3 +4249,22 @@ This makes `[manager+0x58]` a creation/registration callback for a resource obje
 | `+0x144` | engine deallocation/provider callback |
 
 These are behavioral labels based on call arguments and side effects, not original symbol names. The manager object layout and initialization of `+0x58/+0x5C/+0x64/+0x8C` remain incomplete.
+
+## Correction: global list 0x607110 is the resource-type registration list (2026-12-31)
+
+Сопоставление `0x4F81B0` call arguments from `0x4EF420` with `0x4F8170` teardown proves the previously unresolved purpose of global list `[0x607110]`.
+
+- `0x4EF420` registers resource type descriptors by calling `0x4F81B0` with `(context=0x5D06F0, recordSize, typeId, createHandler, destroyHandler, optional=0)`.
+- `0x4F81B0` allocates and links a registration node into the list rooted at `[0x607110]`. The node stores the record size, type ID, handler pointers and associated list/context fields; duplicate type IDs are checked by traversing the existing node chain before insertion.
+- `0x4F8170` walks this same list through `0x4F7FE0` with cleanup callback `0x4F8130`, then releases the list object through `0x4F7CB0` and sets `[0x607110]=0`.
+- `0x4F8130` clears node-associated auxiliary state and releases registration-node memory through manager callback `[manager+0x144]`.
+
+Therefore `[0x607110]` is not an unrelated/unknown list: it is the engine's resource-type registration list, including the registrations made by `0x4EF420` (types `0x0401..0x040B`). Its cleanup at manager teardown removes registration metadata and associated auxiliary state.
+
+### Scope of this correction
+
+This does **not** prove that `[0x607110]` contains live resource instances or BookFix arrow wrappers. It contains registration nodes/metadata for resource types. The earlier conclusion that no arrow-specific wrapper release is visible remains unchanged; the global teardown list now has a known, separate purpose.
+
+### Type 0x0407 lifecycle clarified
+
+The `0x0407` registration created by `0x4EF420` uses `0x4EA1A0` as its setup handler and `0x4EA280` as its teardown handler. The registration list retains these callbacks and invokes the cleanup handler during registry teardown. The setup handler establishes a manager-indexed auxiliary block; the teardown handler releases it. This is a type-registration lifecycle, not per-BMP-object allocation.
