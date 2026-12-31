@@ -1,6 +1,10 @@
 {
   "export_files": [
     {
+      "path": "conversation_asset_file_names.json",
+      "size_bytes": 4631
+    },
+    {
       "path": "conversations-zanzarah-01.json",
       "size_bytes": 1643369
     },
@@ -27,6 +31,10 @@
     {
       "path": "conversations-zanzarah-07.json",
       "size_bytes": 340301
+    },
+    {
+      "path": "file_000000000154820a9491d108620f4f12.dat",
+      "size_bytes": 14270
     },
     {
       "path": "file_00000000072c8243a19922b63088b338.dat",
@@ -67,6 +75,10 @@
     {
       "path": "file_000000002188822f983d68cf53471f01.dat",
       "size_bytes": 185096
+    },
+    {
+      "path": "file_00000000276491f4b41168ad2a4f3885.dat",
+      "size_bytes": 101213
     },
     {
       "path": "file_000000002960822fa450a7832bf2093e.dat",
@@ -201,12 +213,28 @@
       "size_bytes": 119013
     },
     {
+      "path": "file_000000009ba8822fa487d60b13d9a5a4.dat",
+      "size_bytes": 921666
+    },
+    {
       "path": "file_000000009dc0820a953b9684d1608d11.dat",
       "size_bytes": 15334
     },
     {
       "path": "file_00000000a0a8822fbfbf3c2a947fcc71.dat",
       "size_bytes": 41444
+    },
+    {
+      "path": "file_00000000ad3481f59592676e487e54a3.dat",
+      "size_bytes": 2773
+    },
+    {
+      "path": "file_00000000adb4820abad69587fed63b78.dat",
+      "size_bytes": 14450
+    },
+    {
+      "path": "file_00000000b1d0820a84a9b0d937cec34d.dat",
+      "size_bytes": 38368
     },
     {
       "path": "file_00000000b23881f88096caba64ca29b5.dat",
@@ -233,12 +261,20 @@
       "size_bytes": 2437120
     },
     {
+      "path": "file_00000000c53c822fb1ea4ba4d84e217a.dat",
+      "size_bytes": 2437120
+    },
+    {
       "path": "file_00000000c584822fa28a060792e17988.dat",
       "size_bytes": 2437120
     },
     {
       "path": "file_00000000cb1881f4b4a324da6227a90b.dat",
       "size_bytes": 128851
+    },
+    {
+      "path": "file_00000000cb9081f4b4ffe5eb019cbe91.dat",
+      "size_bytes": 13989962
     },
     {
       "path": "file_00000000cd94820aac29ed1ebdab7bf1.dat",
@@ -249,6 +285,14 @@
       "size_bytes": 12481
     },
     {
+      "path": "file_00000000d148822fb2c6f832649027c7.dat",
+      "size_bytes": 31232
+    },
+    {
+      "path": "file_00000000d1f481f4bab66a8df5d4733e.dat",
+      "size_bytes": 126591
+    },
+    {
       "path": "file_00000000d6b4820a9539edb0a7167f2a.dat",
       "size_bytes": 23812
     },
@@ -257,8 +301,20 @@
       "size_bytes": 2166784
     },
     {
+      "path": "file_00000000d928822fab91113a8402f58f.dat",
+      "size_bytes": 26738
+    },
+    {
       "path": "file_00000000dfec91f4aa5b6b7179895cfa.dat",
       "size_bytes": 119013
+    },
+    {
+      "path": "file_00000000e63c822f868b7f34c8dccabd.dat",
+      "size_bytes": 3142722
+    },
+    {
+      "path": "file_00000000e7d4820a941e11d9b7b892c0.dat",
+      "size_bytes": 13703
     },
     {
       "path": "file_00000000e84c81f49bd08a50a1deeb1c.dat",
@@ -271,6 +327,10 @@
     {
       "path": "file_00000000ea24822f95e3b47ecff3a9e2.dat",
       "size_bytes": 12932
+    },
+    {
+      "path": "file_00000000f08c822fa55f59ffcb9a23d0.dat",
+      "size_bytes": 34023
     },
     {
       "path": "file_00000000f2d081f4a4ef594c36209962.dat",
@@ -293,8 +353,8 @@
       "size_bytes": 192009
     },
     {
-      "path": "conversation_asset_file_names.json",
-      "size_bytes": 4631
+      "path": "library_files.json",
+      "size_bytes": 209092
     }
   ],
   "logical_files": {
@@ -725,6 +785,12 @@
       ],
       "shard_count": 7,
       "sharded": true
+    },
+    "library_files.json": {
+      "files": [
+        "library_files.json"
+      ],
+      "sharded": false
     }
   },
   "manifest_file": "export_manifest.json",

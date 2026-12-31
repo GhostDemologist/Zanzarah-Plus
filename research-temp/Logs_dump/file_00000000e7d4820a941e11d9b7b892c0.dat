@@ -1,0 +1,249 @@
+diff -ruN zzv3_pristine/ZanzarahRecompile_v3/TESTING.md zzv3/ZanzarahRecompile_v3/TESTING.md
+--- zzv3_pristine/ZanzarahRecompile_v3/TESTING.md	2026-12-10 21:16:12.000000000 +0000
++++ zzv3/ZanzarahRecompile_v3/TESTING.md	2026-12-12 10:08:40.670293208 +0000
+@@ -46,3 +46,21 @@
+ 
+ ## Что присылать
+ `Launcher.log`, `Zanzarah.log`, версию Windows, скриншот, SHA-256 вашего `zanthp.exe`.
++
++
++## Primary-surface presentation trace (diagnostic build)
++
++To trace both DirectDraw presentation paths without changing their arguments, set:
++
++```ini
++[Debug]
++Logging=1
++LogSurfaces=1
++PresentTrace=1
++```
++
++Keep `[Graphics] Enabled=1` so the existing DirectDrawCreateEx/CreateSurface hooks are installed. The trace identifies the returned surface whose actual caps include `DDSCAPS_PRIMARYSURFACE`, then hooks `IDirectDrawSurface7::Blt` (slot 5) and `Flip` (slot 11). It records calls only when the method's `self` is that primary surface; Blt records destination/source rectangles, source surface dimensions/format/caps, flags, caller return address and HRESULT. Flip records target override, flags, caller and HRESULT. All original arguments and HRESULTs are passed through unchanged.
++
++The DirectDraw surface vtable is shared by objects using the same implementation. The hooks are therefore installed once on the primary surface's vtable and filter on the primary object pointer. The diagnostic does not establish that a Blt source is the main scene by itself: correlate its dimensions and frequency with the scene and render-target trace before selecting a scaling point.
++
++This trace currently does **not** hook Direct3D7 BeginScene/EndScene/SetRenderTarget/SetViewport; those remain a subsequent diagnostic layer if Blt/Flip records are insufficient.
+diff -ruN zzv3_pristine/ZanzarahRecompile_v3/source/Hook.cpp zzv3/ZanzarahRecompile_v3/source/Hook.cpp
+--- zzv3_pristine/ZanzarahRecompile_v3/source/Hook.cpp	2026-12-10 21:15:24.000000000 +0000
++++ zzv3/ZanzarahRecompile_v3/source/Hook.cpp	2026-12-12 10:08:56.672125271 +0000
+@@ -34,6 +34,7 @@
+     bool gameplayEnabled  = false;   // [Gameplay] Enabled   (reserved, nothing implemented)
+     bool logging          = true;    // [Debug]    Logging   (default: on while testing)
+     bool logSurfaces      = true;    // [Debug]    LogSurfaces (diagnostic CreateSurface log; never alters args)
++    bool presentTrace     = false;   // [Debug]    PresentTrace (diagnostic primary-surface Blt/Flip trace)
+     bool minimal          = false;   // launcher flag: load + log only, no hooks
+ };
+ 
+@@ -46,9 +47,13 @@
+ static bool g_createExHookInstalled = false;
+ static bool g_setModeHookInstalled  = false;
+ static bool g_createSurfaceHookInstalled = false;
++static bool g_surfaceTraceHooksInstalled = false;
+ static volatile LONG g_createExCalls = 0;
+ static volatile LONG g_setModeCalls  = 0;
+ static volatile LONG g_createSurfaceCalls = 0;
++static volatile LONG g_primaryBltCalls = 0;
++static volatile LONG g_primaryFlipCalls = 0;
++static void* g_primarySurface = nullptr;
+ 
+ // IDirectDraw7 instances returned to the GAME by our DirectDrawCreateEx hook.
+ // The vtable is shared by every IDirectDraw7 in the process, so the hooks only
+@@ -62,6 +67,8 @@
+ static constexpr size_t kSlotCreateSurface   = 6;
+ static constexpr size_t kSlotGetDisplayMode  = 12;
+ static constexpr size_t kSlotSetDisplayMode  = 21;
++static constexpr size_t kSlotSurfBlt = 5;
++static constexpr size_t kSlotSurfFlip = 11;
+ static constexpr size_t kSlotSurfGetSurfaceDesc = 22;
+ 
+ // ---------------------------------------------------------------- types --
+@@ -76,11 +83,16 @@
+     void* self, DDSURFACEDESC2* desc, void** surface, IUnknown* outer);
+ using GetDisplayModeFn = HRESULT (STDMETHODCALLTYPE*)(void* self, DDSURFACEDESC2* desc);
+ using GetSurfaceDescFn = HRESULT (STDMETHODCALLTYPE*)(void* self, DDSURFACEDESC2* desc);
++using SurfaceBltFn = HRESULT (STDMETHODCALLTYPE*)(void* self, RECT* dstRect,
++    void* srcSurface, RECT* srcRect, DWORD flags, DDBLTFX* fx);
++using SurfaceFlipFn = HRESULT (STDMETHODCALLTYPE*)(void* self, void* targetOverride, DWORD flags);
+ 
+ static DirectDrawCreateExFn g_originalCreateEx = nullptr;
+ static SetDisplayModeFn     g_originalSetDisplayMode = nullptr;
+ static CreateSurfaceFn      g_originalCreateSurface = nullptr;
+ static GetDisplayModeFn     g_originalGetDisplayMode = nullptr;
++static SurfaceBltFn         g_originalSurfaceBlt = nullptr;
++static SurfaceFlipFn        g_originalSurfaceFlip = nullptr;
+ 
+ static bool IsTracked(void* dd)
+ {
+@@ -180,6 +192,7 @@
+ 
+     cfg.logging = GetPrivateProfileIntW(L"Debug", L"Logging", 1, iniPath) != 0;
+     cfg.logSurfaces = GetPrivateProfileIntW(L"Debug", L"LogSurfaces", 1, iniPath) != 0;
++    cfg.presentTrace = GetPrivateProfileIntW(L"Debug", L"PresentTrace", 0, iniPath) != 0;
+ 
+     // [Graphics] with fallback to legacy [Display].
+     int width  = static_cast<int>(GetPrivateProfileIntW(L"Graphics", L"Width", -1, iniPath));
+@@ -226,6 +239,7 @@
+         L"Logging=%d LogSurfaces=%d minimal=%d",
+         cfg.graphicsEnabled, cfg.width, cfg.height, cfg.bpp, cfg.windowed, cfg.gameplayEnabled,
+         cfg.logging, cfg.logSurfaces, cfg.minimal);
++    Log(L"Config: Debug.PresentTrace=%d", cfg.presentTrace);
+ }
+ 
+ // ------------------------------------------------------------ patch util --
+@@ -298,6 +312,87 @@
+     return hr;
+ }
+ 
++static bool PatchVtableSlot(void** vtable, size_t index, void* hook, void** originalOut, const wchar_t* name);
++
++// Diagnostic-only hooks on the IDirectDrawSurface7 vtable. We install them
++// when the primary surface is returned by CreateSurface. DirectDraw surface
++// implementations normally share a vtable, so this observes Blt/Flip calls
++// across surfaces but emits detailed records only when the destination/self
++// is the game's primary surface. Arguments and HRESULT are passed through.
++static void LogRect(const wchar_t* label, const RECT* r)
++{
++    if (!r) { Log(L"%ls=NULL", label); return; }
++    Log(L"%ls=(%ld,%ld)-(%ld,%ld) [%ldx%ld]", label,
++        r->left, r->top, r->right, r->bottom,
++        r->right - r->left, r->bottom - r->top);
++}
++
++static HRESULT STDMETHODCALLTYPE HookSurfaceBlt(
++    void* self, RECT* dstRect, void* srcSurface, RECT* srcRect,
++    DWORD flags, DDBLTFX* fx)
++{
++    if (!g_originalSurfaceBlt) return E_FAIL;
++    if (self == g_primarySurface)
++    {
++        LONG n = InterlockedIncrement(&g_primaryBltCalls);
++        Log(L"[PRESENT][Blt #%ld] primary=%p src=%p flags=0x%08lX fx=%p caller=%p",
++            n, self, srcSurface, flags, fx, __builtin_return_address(0));
++        LogRect(L"[PRESENT][Blt] dst", dstRect);
++        LogRect(L"[PRESENT][Blt] src", srcRect);
++        if (srcSurface)
++        {
++            void** vt = *reinterpret_cast<void***>(srcSurface);
++            auto getDesc = vt ? reinterpret_cast<GetSurfaceDescFn>(vt[kSlotSurfGetSurfaceDesc]) : nullptr;
++            DDSURFACEDESC2 d = {}; d.dwSize = sizeof(d);
++            if (getDesc && SUCCEEDED(getDesc(srcSurface, &d)))
++                Log(L"[PRESENT][Blt] srcDesc=%lux%lu bpp=%lu caps=0x%08lX",
++                    d.dwWidth, d.dwHeight, d.ddpfPixelFormat.dwRGBBitCount, d.ddsCaps.dwCaps);
++            else
++                Log(L"[PRESENT][Blt] srcDesc unavailable");
++        }
++        HRESULT hr = g_originalSurfaceBlt(self, dstRect, srcSurface, srcRect, flags, fx);
++        Log(L"[PRESENT][Blt #%ld] hr=0x%08lX", n, static_cast<unsigned long>(hr));
++        return hr;
++    }
++    return g_originalSurfaceBlt(self, dstRect, srcSurface, srcRect, flags, fx);
++}
++
++static HRESULT STDMETHODCALLTYPE HookSurfaceFlip(void* self, void* targetOverride, DWORD flags)
++{
++    if (!g_originalSurfaceFlip) return E_FAIL;
++    if (self == g_primarySurface)
++    {
++        LONG n = InterlockedIncrement(&g_primaryFlipCalls);
++        Log(L"[PRESENT][Flip #%ld] primary=%p target=%p flags=0x%08lX caller=%p",
++            n, self, targetOverride, flags, __builtin_return_address(0));
++        HRESULT hr = g_originalSurfaceFlip(self, targetOverride, flags);
++        Log(L"[PRESENT][Flip #%ld] hr=0x%08lX", n, static_cast<unsigned long>(hr));
++        return hr;
++    }
++    return g_originalSurfaceFlip(self, targetOverride, flags);
++}
++
++static void InstallSurfaceTraceHooks(void* primary)
++{
++    if (!g_config.presentTrace || !primary || (g_originalSurfaceBlt && g_originalSurfaceFlip)) return;
++    g_primarySurface = primary;
++    void** vt = *reinterpret_cast<void***>(primary);
++    if (!vt) { Log(L"[PRESENT] primary surface has no vtable; trace hooks unavailable"); return; }
++    void* originalBlt = nullptr;
++    void* originalFlip = nullptr;
++    bool blt = PatchVtableSlot(vt, kSlotSurfBlt, reinterpret_cast<void*>(&HookSurfaceBlt),
++                               &originalBlt, L"IDirectDrawSurface7::Blt (primary trace)");
++    bool flip = PatchVtableSlot(vt, kSlotSurfFlip, reinterpret_cast<void*>(&HookSurfaceFlip),
++                                &originalFlip, L"IDirectDrawSurface7::Flip (primary trace)");
++    // Publish each original immediately: a partially installed hook must still
++    // forward calls safely instead of returning E_FAIL from the diagnostic shim.
++    if (blt && originalBlt) g_originalSurfaceBlt = reinterpret_cast<SurfaceBltFn>(originalBlt);
++    if (flip && originalFlip) g_originalSurfaceFlip = reinterpret_cast<SurfaceFlipFn>(originalFlip);
++    g_surfaceTraceHooksInstalled = (g_originalSurfaceBlt != nullptr && g_originalSurfaceFlip != nullptr);
++    Log(L"[PRESENT] primary surface=%p; Blt=%d Flip=%d (partial install is pass-through safe)",
++        primary, g_originalSurfaceBlt != nullptr, g_originalSurfaceFlip != nullptr);
++}
++
+ // Diagnostic only: logs the descriptor, calls the original with the game's
+ // UNMODIFIED arguments, logs the result. Never changes parameters.
+ static HRESULT STDMETHODCALLTYPE HookCreateSurface(
+@@ -307,7 +402,7 @@
+     if (!g_originalCreateSurface)
+         return E_FAIL;
+ 
+-    const bool log = g_config.logSurfaces && IsTracked(self);
++    const bool log = (g_config.logSurfaces || g_config.presentTrace) && IsTracked(self);
+     bool primary = false;
+     if (log && desc && desc->dwSize >= sizeof(DDSURFACEDESC2))
+     {
+@@ -338,8 +433,17 @@
+                 DDSURFACEDESC2 actual = {};
+                 actual.dwSize = sizeof(actual);
+                 if (getDesc && SUCCEEDED(getDesc(*surface, &actual)))
++                {
+                     Log(L"CreateSurface #%ld: actual surface %p = %lu x %lu, caps=0x%08lX",
+                         n, *surface, actual.dwWidth, actual.dwHeight, actual.ddsCaps.dwCaps);
++                    if (actual.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)
++                    {
++                        g_primarySurface = *surface;
++                        Log(L"[PRESENT] primary surface identified: %p (%lux%lu)",
++                            *surface, actual.dwWidth, actual.dwHeight);
++                        InstallSurfaceTraceHooks(*surface);
++                    }
++                }
+             }
+         }
+     }
+@@ -412,7 +516,7 @@
+     }
+ 
+     // Diagnostic only; failure here is not fatal for the resolution experiment.
+-    if (g_config.logSurfaces && !g_createSurfaceHookInstalled)
++    if ((g_config.logSurfaces || g_config.presentTrace) && !g_createSurfaceHookInstalled)
+     {
+         void* original = nullptr;
+         if (PatchVtableSlot(vtable, kSlotCreateSurface,
+@@ -654,6 +758,9 @@
+             reserved ? L"process exit" : L"FreeLibrary",
+             static_cast<long>(g_createExCalls), static_cast<long>(g_setModeCalls),
+             static_cast<long>(g_createSurfaceCalls));
++        Log(L"Present trace totals: primary Blt=%ld Flip=%ld hooksInstalled=%d primary=%p",
++            static_cast<long>(g_primaryBltCalls), static_cast<long>(g_primaryFlipCalls),
++            g_surfaceTraceHooksInstalled, g_primarySurface);
+     }
+     return TRUE;
+ }
+diff -ruN zzv3_pristine/ZanzarahRecompile_v3/source/Zanzarah.ini.example zzv3/ZanzarahRecompile_v3/source/Zanzarah.ini.example
+--- zzv3_pristine/ZanzarahRecompile_v3/source/Zanzarah.ini.example	2026-12-10 21:15:24.000000000 +0000
++++ zzv3/ZanzarahRecompile_v3/source/Zanzarah.ini.example	2026-12-12 10:08:22.192169638 +0000
+@@ -28,3 +28,5 @@
+ Logging=1
+ ; 1 = log IDirectDraw7::CreateSurface descriptors/results (diagnostic only, never changes anything).
+ LogSurfaces=1
++; 1 = trace Blt/Flip calls whose destination is the primary surface (diagnostic only).
++PresentTrace=0
+diff -ruN zzv3_pristine/ZanzarahRecompile_v3/source/test_tools/slot_check.c zzv3/ZanzarahRecompile_v3/source/test_tools/slot_check.c
+--- zzv3_pristine/ZanzarahRecompile_v3/source/test_tools/slot_check.c	2026-12-10 21:15:24.000000000 +0000
++++ zzv3/ZanzarahRecompile_v3/source/test_tools/slot_check.c	2026-12-12 10:08:40.669691535 +0000
+@@ -11,7 +11,8 @@
+ _Static_assert(SLOT(IDirectDraw7Vtbl, SetDisplayMode) == 21, "SetDisplayMode slot");
+ _Static_assert(SLOT(IDirectDrawSurface7Vtbl, GetSurfaceDesc) == 22, "GetSurfaceDesc slot");
+ int main(void){
+-  printf("CreateSurface=%u GetDisplayMode=%u SetDisplayMode=%u Surface7.GetSurfaceDesc=%u\n",
++  printf("CreateSurface=%u GetDisplayMode=%u SetDisplayMode=%u Surface7.Blt=%u Surface7.Flip=%u Surface7.GetSurfaceDesc=%u\n",
+    (unsigned)SLOT(IDirectDraw7Vtbl,CreateSurface),(unsigned)SLOT(IDirectDraw7Vtbl,GetDisplayMode),
+-   (unsigned)SLOT(IDirectDraw7Vtbl,SetDisplayMode),(unsigned)SLOT(IDirectDrawSurface7Vtbl,GetSurfaceDesc));
++   (unsigned)SLOT(IDirectDraw7Vtbl,SetDisplayMode),(unsigned)SLOT(IDirectDrawSurface7Vtbl,Blt),
++   (unsigned)SLOT(IDirectDrawSurface7Vtbl,Flip),(unsigned)SLOT(IDirectDrawSurface7Vtbl,GetSurfaceDesc));
+   return 0; }

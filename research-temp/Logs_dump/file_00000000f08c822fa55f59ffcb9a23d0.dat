@@ -1,0 +1,821 @@
+// Zanzarah.dll - modification code, loaded into zanthp.exe by Launcher.exe.
+//
+// Structure (deliberately separated):
+//   1. DllMain          - stores the module handle only, nothing else.
+//   2. InitializeHook   - exported entry, called by the launcher from its own
+//                         remote thread (NOT under loader lock) after load:
+//                           LoadConfig -> InitModifications -> install hooks.
+//   3. Hooks            - DirectDrawCreateEx IAT hook, IDirectDraw7 resolution
+//                         hooks, and diagnostic IDirectDrawSurface7 tracing.
+//
+// Nothing here touches the game's files. Hooks are installed only for
+// modifications enabled in Zanzarah.ini, and each hook is installed once.
+
+#include "ZanzarahShared.h"
+#include <unknwn.h>
+#include <ddraw.h>      // DDSURFACEDESC2 only; no ddraw.lib / dxguid.lib needed
+#include <cstdarg>
+#include <cstdint>
+#include <cwchar>
+#include <cstdio>
+#include <cstring>
+
+// ---------------------------------------------------------------- state --
+static HMODULE g_module = nullptr;
+
+struct Config
+{
+    bool iniFound         = false;
+    bool graphicsEnabled  = false;   // [Graphics] Enabled   (default: off)
+    int  width            = 0;       // [Graphics] Width     (0 = keep game's)
+    int  height           = 0;       // [Graphics] Height    (0 = keep game's)
+    int  bpp              = 0;       // [Graphics] BPP       (0 = keep game's; else 8/15/16/24/32)
+    bool windowed         = false;   // [Graphics] Windowed  (reserved, not implemented)
+    bool gameplayEnabled  = false;   // [Gameplay] Enabled   (reserved, nothing implemented)
+    bool logging          = true;    // [Debug]    Logging   (default: on while testing)
+    bool logSurfaces      = true;    // [Debug]    LogSurfaces (diagnostic CreateSurface log; never alters args)
+    bool minimal          = false;   // launcher flag: load + log only, no hooks
+};
+
+static Config  g_config;
+static wchar_t g_iniPath[MAX_PATH] = {};
+static wchar_t g_logPath[MAX_PATH] = {};
+static bool    g_logEnabled = true;
+
+static volatile LONG g_initialized = 0;       // InitializeHook ran once
+static bool g_createExHookInstalled = false;
+static bool g_setModeHookInstalled  = false;
+static bool g_createSurfaceHookInstalled = false;
+static bool g_surfaceHooksInstalled = false;
+static volatile LONG g_createExCalls = 0;
+static volatile LONG g_setModeCalls  = 0;
+static volatile LONG g_createSurfaceCalls = 0;
+static volatile LONG g_bltCalls = 0, g_bltFastCalls = 0, g_flipCalls = 0;
+static volatile LONG g_lockCalls = 0, g_unlockCalls = 0;
+static volatile LONG g_surfaceLogBudget = 600;
+struct SurfaceInfo { void* ptr; DWORD width; DWORD height; DWORD caps; };
+static constexpr LONG kMaxTrackedSurfaces = 256;
+static SurfaceInfo g_surfaces[kMaxTrackedSurfaces] = {};
+static volatile LONG g_surfaceCount = 0;
+
+// IDirectDraw7 instances returned to the GAME by our DirectDrawCreateEx hook.
+// The vtable is shared by every IDirectDraw7 in the process, so the hooks only
+// act on objects in this list; anything else is passed straight through.
+static constexpr int kMaxTracked = 8;
+static void* g_trackedDD7[kMaxTracked] = {};
+static volatile LONG g_trackedCount = 0;
+
+// IDirectDraw7 slots were checked against MinGW ddraw.h by slot_check.c.
+// IDirectDrawSurface7 slots follow the IDirectDrawSurface7 COM vtable order.
+static constexpr size_t kSlotCreateSurface   = 6;
+static constexpr size_t kSlotGetDisplayMode  = 12;
+static constexpr size_t kSlotSetDisplayMode  = 21;
+static constexpr size_t kSlotSurfBlt = 5;
+static constexpr size_t kSlotSurfBltFast = 7;
+static constexpr size_t kSlotSurfFlip = 11;
+static constexpr size_t kSlotSurfGetSurfaceDesc = 22;
+static constexpr size_t kSlotSurfLock = 25;
+static constexpr size_t kSlotSurfUnlock = 32;
+
+// ---------------------------------------------------------------- types --
+using DirectDrawCreateExFn = HRESULT (WINAPI*)(
+    GUID* lpGuid, LPVOID* lplpDD, REFIID riid, IUnknown* pUnkOuter);
+
+using SetDisplayModeFn = HRESULT (STDMETHODCALLTYPE*)(
+    void* self, DWORD width, DWORD height, DWORD bpp,
+    DWORD refreshRate, DWORD flags);
+
+using CreateSurfaceFn = HRESULT (STDMETHODCALLTYPE*)(
+    void* self, DDSURFACEDESC2* desc, void** surface, IUnknown* outer);
+using GetDisplayModeFn = HRESULT (STDMETHODCALLTYPE*)(void* self, DDSURFACEDESC2* desc);
+using GetSurfaceDescFn = HRESULT (STDMETHODCALLTYPE*)(void* self, DDSURFACEDESC2* desc);
+using BltFn = HRESULT (STDMETHODCALLTYPE*)(void*, RECT*, void*, RECT*, DWORD, DDBLTFX*);
+using BltFastFn = HRESULT (STDMETHODCALLTYPE*)(void*, DWORD, DWORD, void*, RECT*, DWORD);
+using FlipFn = HRESULT (STDMETHODCALLTYPE*)(void*, void*, DWORD);
+using LockFn = HRESULT (STDMETHODCALLTYPE*)(void*, RECT*, DDSURFACEDESC2*, DWORD, HANDLE);
+using UnlockFn = HRESULT (STDMETHODCALLTYPE*)(void*, RECT*);
+
+static DirectDrawCreateExFn g_originalCreateEx = nullptr;
+static SetDisplayModeFn     g_originalSetDisplayMode = nullptr;
+static CreateSurfaceFn      g_originalCreateSurface = nullptr;
+static GetDisplayModeFn     g_originalGetDisplayMode = nullptr;
+static BltFn g_originalBlt = nullptr;
+static BltFastFn g_originalBltFast = nullptr;
+static FlipFn g_originalFlip = nullptr;
+static LockFn g_originalLock = nullptr;
+static UnlockFn g_originalUnlock = nullptr;
+
+static bool IsTracked(void* dd)
+{
+    LONG n = g_trackedCount;
+    for (LONG i = 0; i < n && i < kMaxTracked; ++i)
+        if (g_trackedDD7[i] == dd)
+            return true;
+    return false;
+}
+
+static void Track(void* dd)
+{
+    if (IsTracked(dd))
+        return;
+    LONG idx = InterlockedIncrement(&g_trackedCount) - 1;
+    if (idx < kMaxTracked)
+        g_trackedDD7[idx] = dd;
+}
+
+static const GUID kIID_IDirectDraw7 = {
+    0x15E65EC0, 0x3B9C, 0x11D2,
+    { 0xB9, 0x2F, 0x00, 0x60, 0x97, 0x97, 0xEA, 0x5B }
+};
+
+// ------------------------------------------------------------- logging --
+static void Log(const wchar_t* format, ...)
+{
+    if (!g_logEnabled || !g_logPath[0])
+        return;
+
+    wchar_t message[1024] = {};
+    va_list args;
+    va_start(args, format);
+    _vsnwprintf(message, ARRAYSIZE(message) - 1, format, args);
+    va_end(args);
+
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    wchar_t line[1200] = {};
+    _snwprintf(line, ARRAYSIZE(line) - 1, L"[%02u:%02u:%02u.%03u pid=%lu tid=%lu] %ls\r\n",
+        t.wHour, t.wMinute, t.wSecond, t.wMilliseconds,
+        GetCurrentProcessId(), GetCurrentThreadId(), message);
+
+    char utf8[4800] = {};
+    int bytes = WideCharToMultiByte(CP_UTF8, 0, line, -1, utf8, sizeof(utf8), nullptr, nullptr);
+    if (bytes <= 1)
+        return;
+
+    HANDLE file = CreateFileW(g_logPath, FILE_APPEND_DATA,
+        FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return;
+    DWORD written = 0;
+    WriteFile(file, utf8, static_cast<DWORD>(bytes - 1), &written, nullptr);
+    CloseHandle(file);
+}
+
+static bool SetSiblingPath(const wchar_t* basePath, const wchar_t* fileName,
+                           wchar_t* out, size_t outCount)
+{
+    out[0] = L'\0';
+    const wchar_t* s1 = wcsrchr(basePath, L'\\');
+    const wchar_t* s2 = wcsrchr(basePath, L'/');
+    const wchar_t* slash = s1;
+    if (!slash || (s2 && s2 > slash))
+        slash = s2;
+    if (!slash)
+        return false;
+
+    size_t dirLen = static_cast<size_t>(slash - basePath) + 1;
+    if (dirLen + wcslen(fileName) + 1 > outCount)
+        return false;
+    wmemcpy(out, basePath, dirLen);
+    out[dirLen] = L'\0';
+    wcscat(out, fileName);
+    return true;
+}
+
+// ------------------------------------------------------- 1. configuration --
+// Reads the INI. Missing keys -> safe defaults (modifications OFF).
+// Backward compatible with the first prototype's [Display] Width/Height.
+static void LoadConfig(const wchar_t* iniPath, DWORD launcherFlags)
+{
+    Config cfg;
+    cfg.minimal = (launcherFlags & ZZ_INIT_FLAG_MINIMAL) != 0;
+
+    DWORD attr = GetFileAttributesW(iniPath);
+    cfg.iniFound = (attr != INVALID_FILE_ATTRIBUTES) && !(attr & FILE_ATTRIBUTE_DIRECTORY);
+    if (!cfg.iniFound)
+    {
+        Log(L"Config: INI not found at %ls (error %lu) - using safe defaults (all modifications off)",
+            iniPath, GetLastError());
+        g_config = cfg;
+        return;
+    }
+
+    cfg.logging = GetPrivateProfileIntW(L"Debug", L"Logging", 1, iniPath) != 0;
+    cfg.logSurfaces = GetPrivateProfileIntW(L"Debug", L"LogSurfaces", 1, iniPath) != 0;
+
+    // [Graphics] with fallback to legacy [Display].
+    int width  = static_cast<int>(GetPrivateProfileIntW(L"Graphics", L"Width", -1, iniPath));
+    int height = static_cast<int>(GetPrivateProfileIntW(L"Graphics", L"Height", -1, iniPath));
+    bool legacy = false;
+    if (width < 0 || height < 0)
+    {
+        width  = static_cast<int>(GetPrivateProfileIntW(L"Display", L"Width", 0, iniPath));
+        height = static_cast<int>(GetPrivateProfileIntW(L"Display", L"Height", 0, iniPath));
+        legacy = (width > 0 || height > 0);
+    }
+
+    // Enabled defaults to ON only for the legacy section (old INIs had no switch).
+    cfg.graphicsEnabled = GetPrivateProfileIntW(L"Graphics", L"Enabled", legacy ? 1 : 0, iniPath) != 0;
+    cfg.windowed        = GetPrivateProfileIntW(L"Graphics", L"Windowed", 0, iniPath) != 0;
+    cfg.gameplayEnabled = GetPrivateProfileIntW(L"Gameplay", L"Enabled", 0, iniPath) != 0;
+
+    if (width >= 320 && width <= 16384 && height >= 200 && height <= 16384)
+    {
+        cfg.width = width;
+        cfg.height = height;
+    }
+    else
+    {
+        if (cfg.graphicsEnabled)
+            Log(L"Config: Width/Height (%d x %d) invalid or missing; resolution override disabled", width, height);
+        cfg.width = cfg.height = 0;
+    }
+
+    // BPP: absent/0 = keep the game's value; anything else must be a sane depth.
+    int bpp = static_cast<int>(GetPrivateProfileIntW(L"Graphics", L"BPP", 0, iniPath));
+    if (bpp == 8 || bpp == 15 || bpp == 16 || bpp == 24 || bpp == 32)
+        cfg.bpp = bpp;
+    else
+    {
+        if (bpp != 0)
+            Log(L"Config: BPP=%d is not one of 8/15/16/24/32; BPP override disabled", bpp);
+        cfg.bpp = 0;
+    }
+
+    g_config = cfg;
+    Log(L"Config: ini=%ls%ls", iniPath, legacy ? L" (legacy [Display] size used)" : L"");
+    Log(L"Config: Graphics.Enabled=%d Width=%d Height=%d BPP=%d Windowed=%d Gameplay.Enabled=%d "
+        L"Logging=%d LogSurfaces=%d minimal=%d",
+        cfg.graphicsEnabled, cfg.width, cfg.height, cfg.bpp, cfg.windowed, cfg.gameplayEnabled,
+        cfg.logging, cfg.logSurfaces, cfg.minimal);
+}
+
+// ------------------------------------------------------------ patch util --
+static bool PatchPointer(void** slot, void* replacement)
+{
+    DWORD oldProtect = 0;
+    if (!VirtualProtect(slot, sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect))
+    {
+        Log(L"VirtualProtect failed for %p (error %lu)", static_cast<void*>(slot), GetLastError());
+        return false;
+    }
+    *slot = replacement;
+    DWORD ignored = 0;
+    VirtualProtect(slot, sizeof(void*), oldProtect, &ignored);
+    FlushInstructionCache(GetCurrentProcess(), slot, sizeof(void*));
+    return true;
+}
+
+// ------------------------------------------------------- 3. DirectDraw hooks --
+static HRESULT STDMETHODCALLTYPE HookSetDisplayMode(
+    void* self, DWORD width, DWORD height, DWORD bpp,
+    DWORD refreshRate, DWORD flags)
+{
+    InterlockedIncrement(&g_setModeCalls);
+    if (!g_originalSetDisplayMode)
+        return E_FAIL;
+
+    // Only the game's own DirectDraw object is modified; any other
+    // IDirectDraw7 in the process is passed through untouched.
+    if (!IsTracked(self))
+    {
+        Log(L"SetDisplayMode on UNTRACKED object %p: passed through unchanged (%lu x %lu x %lu)",
+            self, width, height, bpp);
+        return g_originalSetDisplayMode(self, width, height, bpp, refreshRate, flags);
+    }
+
+    // Width/height/BPP come from the INI; refresh rate and flags are the game's.
+    DWORD newWidth  = g_config.width  ? static_cast<DWORD>(g_config.width)  : width;
+    DWORD newHeight = g_config.height ? static_cast<DWORD>(g_config.height) : height;
+    DWORD newBpp    = g_config.bpp    ? static_cast<DWORD>(g_config.bpp)    : bpp;
+
+    Log(L"SetDisplayMode CALLED by game: original=%lu x %lu x %lu refresh=%lu flags=0x%08lX",
+        width, height, bpp, refreshRate, flags);
+    Log(L"SetDisplayMode: modified =%lu x %lu x %lu (refresh/flags unchanged)",
+        newWidth, newHeight, newBpp);
+
+    HRESULT hr = g_originalSetDisplayMode(self, newWidth, newHeight, newBpp, refreshRate, flags);
+    Log(L"SetDisplayMode: original function returned 0x%08lX (%ls)",
+        static_cast<unsigned long>(hr), SUCCEEDED(hr) ? L"success" : L"FAILED");
+
+    if (FAILED(hr))
+    {
+        // DDERR_INVALIDMODE etc. The failure is returned to the game as-is;
+        // we deliberately do not retry with another mode in this experiment.
+        Log(L"SetDisplayMode: the requested mode %lu x %lu x %lu was rejected by DirectDraw",
+            newWidth, newHeight, newBpp);
+    }
+    else if (g_originalGetDisplayMode)
+    {
+        // Read-only confirmation of what the driver actually switched to.
+        DDSURFACEDESC2 desc = {};
+        desc.dwSize = sizeof(desc);
+        HRESULT ghr = g_originalGetDisplayMode(self, &desc);
+        if (SUCCEEDED(ghr))
+            Log(L"GetDisplayMode after SetDisplayMode: %lu x %lu x %lu refresh=%lu",
+                desc.dwWidth, desc.dwHeight, desc.ddpfPixelFormat.dwRGBBitCount, desc.dwRefreshRate);
+        else
+            Log(L"GetDisplayMode after SetDisplayMode failed: 0x%08lX", static_cast<unsigned long>(ghr));
+    }
+    return hr;
+}
+
+static bool PatchVtableSlot(void** vtable, size_t index, void* hook, void** originalOut, const wchar_t* name);
+
+static bool TakeSurfaceLogBudget()
+{
+    LONG left = InterlockedDecrement(&g_surfaceLogBudget);
+    if (left >= 0) return true;
+    InterlockedIncrement(&g_surfaceLogBudget);
+    return false;
+}
+
+static bool FindSurface(void* ptr, SurfaceInfo* out)
+{
+    LONG n = g_surfaceCount;
+    if (n > kMaxTrackedSurfaces) n = kMaxTrackedSurfaces;
+    for (LONG i = 0; i < n; ++i)
+        if (g_surfaces[i].ptr == ptr) { if (out) *out = g_surfaces[i]; return true; }
+    return false;
+}
+
+static void RememberSurface(void* surface, DWORD width, DWORD height, DWORD caps)
+{
+    if (!surface) return;
+    SurfaceInfo old = {};
+    if (FindSurface(surface, &old)) return;
+    LONG index = InterlockedIncrement(&g_surfaceCount) - 1;
+    if (index >= 0 && index < kMaxTrackedSurfaces)
+    {
+        g_surfaces[index] = { surface, width, height, caps };
+        Log(L"Surface tracked: ptr=%p %lu x %lu caps=0x%08lX", surface, width, height, caps);
+    }
+}
+
+static void LogRect(const wchar_t* label, const RECT* r)
+{
+    if (r) Log(L"  %ls=[%ld,%ld - %ld,%ld] (%ld x %ld)", label,
+        r->left, r->top, r->right, r->bottom, r->right-r->left, r->bottom-r->top);
+    else Log(L"  %ls=(NULL/full surface)", label);
+}
+
+static HRESULT STDMETHODCALLTYPE HookBlt(void* self, RECT* dstRect, void* src,
+    RECT* srcRect, DWORD flags, DDBLTFX* fx)
+{
+    LONG n = InterlockedIncrement(&g_bltCalls);
+    SurfaceInfo d = {}, sInfo = {};
+    bool knownD = FindSurface(self, &d), knownS = FindSurface(src, &sInfo);
+    bool log = (knownD || knownS || n <= 40) && TakeSurfaceLogBudget();
+    if (log)
+    {
+        Log(L"Blt #%ld: dst=%p %ls%lu x %lu src=%p %ls%lu x %lu flags=0x%08lX",
+            n, self, knownD ? L"" : L"?", knownD ? d.width : 0, knownD ? d.height : 0,
+            src, knownS ? L"" : L"?", knownS ? sInfo.width : 0, knownS ? sInfo.height : 0, flags);
+        LogRect(L"dstRect", dstRect); LogRect(L"srcRect", srcRect);
+    }
+    HRESULT hr = g_originalBlt(self, dstRect, src, srcRect, flags, fx);
+    if (log) Log(L"Blt #%ld result=0x%08lX", n, static_cast<unsigned long>(hr));
+    return hr;
+}
+
+static HRESULT STDMETHODCALLTYPE HookBltFast(void* self, DWORD x, DWORD y, void* src,
+    RECT* srcRect, DWORD flags)
+{
+    LONG n = InterlockedIncrement(&g_bltFastCalls);
+    SurfaceInfo d = {}, si = {};
+    bool kd = FindSurface(self, &d), ks = FindSurface(src, &si);
+    bool log = (kd || ks || n <= 40) && TakeSurfaceLogBudget();
+    if (log)
+    {
+        Log(L"BltFast #%ld: dst=%p %ls%lu x %lu at=(%lu,%lu) src=%p %ls%lu x %lu flags=0x%08lX",
+            n, self, kd ? L"" : L"?", kd ? d.width : 0, kd ? d.height : 0, x, y,
+            src, ks ? L"" : L"?", ks ? si.width : 0, ks ? si.height : 0, flags);
+        LogRect(L"srcRect", srcRect);
+    }
+    HRESULT hr = g_originalBltFast(self, x, y, src, srcRect, flags);
+    if (log) Log(L"BltFast #%ld result=0x%08lX", n, static_cast<unsigned long>(hr));
+    return hr;
+}
+
+static HRESULT STDMETHODCALLTYPE HookFlip(void* self, void* overrideTarget, DWORD flags)
+{
+    LONG n = InterlockedIncrement(&g_flipCalls);
+    SurfaceInfo info = {}, ov = {};
+    bool known = FindSurface(self, &info), knownOv = FindSurface(overrideTarget, &ov);
+    bool log = TakeSurfaceLogBudget();
+    if (log) Log(L"Flip #%ld: chain=%p %ls%lu x %lu override=%p %ls%lu x %lu flags=0x%08lX",
+        n, self, known ? L"" : L"?", known ? info.width : 0, known ? info.height : 0,
+        overrideTarget, knownOv ? L"" : L"?", knownOv ? ov.width : 0, knownOv ? ov.height : 0, flags);
+    HRESULT hr = g_originalFlip(self, overrideTarget, flags);
+    if (log) Log(L"Flip #%ld result=0x%08lX", n, static_cast<unsigned long>(hr));
+    return hr;
+}
+
+static HRESULT STDMETHODCALLTYPE HookLock(void* self, RECT* rect, DDSURFACEDESC2* desc,
+    DWORD flags, HANDLE event)
+{
+    LONG n = InterlockedIncrement(&g_lockCalls);
+    SurfaceInfo si = {}; bool known = FindSurface(self, &si);
+    bool log = (known || n <= 40) && TakeSurfaceLogBudget();
+    if (log) { Log(L"Lock #%ld: surface=%p %ls%lu x %lu flags=0x%08lX", n, self,
+        known ? L"" : L"?", known ? si.width : 0, known ? si.height : 0, flags); LogRect(L"rect", rect); }
+    HRESULT hr = g_originalLock(self, rect, desc, flags, event);
+    if (log) Log(L"Lock #%ld result=0x%08lX pitch=%ld", n, static_cast<unsigned long>(hr),
+        (SUCCEEDED(hr) && desc && (desc->dwFlags & DDSD_PITCH)) ? desc->lPitch : 0);
+    return hr;
+}
+
+static HRESULT STDMETHODCALLTYPE HookUnlock(void* self, RECT* rect)
+{
+    LONG n = InterlockedIncrement(&g_unlockCalls);
+    SurfaceInfo si = {}; bool known = FindSurface(self, &si);
+    bool log = (known || n <= 40) && TakeSurfaceLogBudget();
+    if (log) { Log(L"Unlock #%ld: surface=%p %ls%lu x %lu", n, self,
+        known ? L"" : L"?", known ? si.width : 0, known ? si.height : 0); LogRect(L"rect", rect); }
+    HRESULT hr = g_originalUnlock(self, rect);
+    if (log) Log(L"Unlock #%ld result=0x%08lX", n, static_cast<unsigned long>(hr));
+    return hr;
+}
+
+static void InstallSurfaceHooks(void* surface)
+{
+    if (!surface || g_surfaceHooksInstalled) return;
+    void** vt = *reinterpret_cast<void***>(surface);
+    if (!vt) return;
+    bool ok = true;
+    ok &= PatchVtableSlot(vt, kSlotSurfBlt, reinterpret_cast<void*>(&HookBlt), reinterpret_cast<void**>(&g_originalBlt), L"IDirectDrawSurface7::Blt");
+    ok &= PatchVtableSlot(vt, kSlotSurfBltFast, reinterpret_cast<void*>(&HookBltFast), reinterpret_cast<void**>(&g_originalBltFast), L"IDirectDrawSurface7::BltFast");
+    ok &= PatchVtableSlot(vt, kSlotSurfFlip, reinterpret_cast<void*>(&HookFlip), reinterpret_cast<void**>(&g_originalFlip), L"IDirectDrawSurface7::Flip");
+    ok &= PatchVtableSlot(vt, kSlotSurfLock, reinterpret_cast<void*>(&HookLock), reinterpret_cast<void**>(&g_originalLock), L"IDirectDrawSurface7::Lock");
+    ok &= PatchVtableSlot(vt, kSlotSurfUnlock, reinterpret_cast<void*>(&HookUnlock), reinterpret_cast<void**>(&g_originalUnlock), L"IDirectDrawSurface7::Unlock");
+    g_surfaceHooksInstalled = ok;
+    Log(L"Surface diagnostic hooks %ls", ok ? L"installed" : L"partially installed; inspect hook confirmations");
+}
+
+// Diagnostic only: logs the descriptor, calls the original with the game's
+// UNMODIFIED arguments, logs the result. Never changes parameters.
+static HRESULT STDMETHODCALLTYPE HookCreateSurface(
+    void* self, DDSURFACEDESC2* desc, void** surface, IUnknown* outer)
+{
+    LONG n = InterlockedIncrement(&g_createSurfaceCalls);
+    if (!g_originalCreateSurface)
+        return E_FAIL;
+
+    const bool log = g_config.logSurfaces && IsTracked(self);
+    bool primary = false;
+    if (log && desc && desc->dwSize >= sizeof(DDSURFACEDESC2))
+    {
+        primary = (desc->dwFlags & DDSD_CAPS) && (desc->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE);
+        Log(L"CreateSurface #%ld: flags=0x%08lX %lu x %lu backbuffers=%lu caps=0x%08lX caps2=0x%08lX pixelfmt=%ls%lu%ls",
+            n, desc->dwFlags, desc->dwWidth, desc->dwHeight,
+            (desc->dwFlags & DDSD_BACKBUFFERCOUNT) ? desc->dwBackBufferCount : 0ul,
+            desc->ddsCaps.dwCaps, desc->ddsCaps.dwCaps2,
+            (desc->dwFlags & DDSD_PIXELFORMAT) ? L"" : L"(none)",
+            (desc->dwFlags & DDSD_PIXELFORMAT) ? desc->ddpfPixelFormat.dwRGBBitCount : 0ul,
+            (desc->dwFlags & DDSD_PIXELFORMAT) ? L" bpp" : L"");
+    }
+    else if (log)
+        Log(L"CreateSurface #%ld: descriptor missing or unexpected size", n);
+
+    HRESULT hr = g_originalCreateSurface(self, desc, surface, outer);
+
+    if (log)
+    {
+        Log(L"CreateSurface #%ld: returned 0x%08lX%ls", n, static_cast<unsigned long>(hr),
+            primary ? L" [primary]" : L"");
+        if (SUCCEEDED(hr) && surface && *surface)
+        {
+            void** svtbl = *reinterpret_cast<void***>(*surface);
+            if (svtbl)
+            {
+                auto getDesc = reinterpret_cast<GetSurfaceDescFn>(svtbl[kSlotSurfGetSurfaceDesc]);
+                DDSURFACEDESC2 actual = {};
+                actual.dwSize = sizeof(actual);
+                if (getDesc && SUCCEEDED(getDesc(*surface, &actual)))
+                {
+                    Log(L"CreateSurface #%ld: actual surface %p = %lu x %lu, caps=0x%08lX",
+                        n, *surface, actual.dwWidth, actual.dwHeight, actual.ddsCaps.dwCaps);
+                    RememberSurface(*surface, actual.dwWidth, actual.dwHeight, actual.ddsCaps.dwCaps);
+                    InstallSurfaceHooks(*surface);
+                }
+            }
+        }
+    }
+    return hr;
+}
+
+// Patches one vtable slot and CONFIRMS by reading it back. Returns true only
+// if the slot really holds our function afterwards.
+static bool PatchVtableSlot(void** vtable, size_t index, void* hook, void** originalOut,
+                            const wchar_t* name)
+{
+    void** slot = &vtable[index];
+    if (*slot == hook)
+        return true;                      // already ours: never wrap twice
+
+    void* original = *slot;
+    if (!original)
+    {
+        Log(L"%ls: vtable slot %u is NULL; hook NOT installed", name, static_cast<unsigned>(index));
+        return false;
+    }
+    if (!PatchPointer(slot, hook))
+    {
+        Log(L"%ls: FAILED to patch vtable slot %u", name, static_cast<unsigned>(index));
+        return false;
+    }
+    if (*slot != hook)
+    {
+        Log(L"%ls: read-back mismatch after patching; hook NOT confirmed", name);
+        *slot = original;
+        return false;
+    }
+    *originalOut = original;
+
+    HMODULE owner = nullptr;
+    wchar_t ownerPath[MAX_PATH] = L"?";
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(original), &owner) && owner)
+        GetModuleFileNameW(owner, ownerPath, ARRAYSIZE(ownerPath));
+    Log(L"%ls hook CONFIRMED (read-back ok): vtable=%p slot=%u original=%p (in %ls)",
+        name, static_cast<void*>(vtable), static_cast<unsigned>(index), original, ownerPath);
+    return true;
+}
+
+static void InstallDirectDraw7Hooks(void* directDraw7)
+{
+    if (!directDraw7)
+        return;
+    Track(directDraw7);
+
+    void** vtable = *reinterpret_cast<void***>(directDraw7);
+    if (!vtable)
+    {
+        Log(L"IDirectDraw7 object %p has no vtable", directDraw7);
+        return;
+    }
+
+    if (!g_setModeHookInstalled)
+    {
+        void* original = nullptr;
+        if (PatchVtableSlot(vtable, kSlotSetDisplayMode,
+                            reinterpret_cast<void*>(&HookSetDisplayMode), &original, L"IDirectDraw7::SetDisplayMode"))
+        {
+            if (original)
+                g_originalSetDisplayMode = reinterpret_cast<SetDisplayModeFn>(original);
+            g_originalGetDisplayMode = reinterpret_cast<GetDisplayModeFn>(vtable[kSlotGetDisplayMode]);
+            g_setModeHookInstalled = (g_originalSetDisplayMode != nullptr);
+        }
+    }
+
+    // Diagnostic only; failure here is not fatal for the resolution experiment.
+    if (g_config.logSurfaces && !g_createSurfaceHookInstalled)
+    {
+        void* original = nullptr;
+        if (PatchVtableSlot(vtable, kSlotCreateSurface,
+                            reinterpret_cast<void*>(&HookCreateSurface), &original, L"IDirectDraw7::CreateSurface (log only)"))
+        {
+            if (original)
+                g_originalCreateSurface = reinterpret_cast<CreateSurfaceFn>(original);
+            g_createSurfaceHookInstalled = (g_originalCreateSurface != nullptr);
+        }
+    }
+}
+
+static HRESULT WINAPI HookDirectDrawCreateEx(
+    GUID* lpGuid, LPVOID* lplpDD, REFIID riid, IUnknown* pUnkOuter)
+{
+    LONG n = InterlockedIncrement(&g_createExCalls);
+    Log(L"DirectDrawCreateEx CALLED (#%ld) by the game", n);
+
+    if (!g_originalCreateEx)
+        return E_FAIL;
+
+    HRESULT hr = g_originalCreateEx(lpGuid, lplpDD, riid, pUnkOuter);
+
+    if (SUCCEEDED(hr) && lplpDD && *lplpDD &&
+        std::memcmp(&riid, &kIID_IDirectDraw7, sizeof(GUID)) == 0)
+    {
+        Log(L"DirectDrawCreateEx returned IDirectDraw7 object=%p", *lplpDD);
+        InstallDirectDraw7Hooks(*lplpDD);
+    }
+    else
+    {
+        Log(L"DirectDrawCreateEx returned HRESULT=0x%08lX (not an IDirectDraw7 request or failed)",
+            static_cast<unsigned long>(hr));
+    }
+    return hr;
+}
+
+static bool InstallDirectDrawCreateExHook()
+{
+    if (g_createExHookInstalled)
+        return true;
+
+    HMODULE exe = GetModuleHandleW(nullptr);
+    if (!exe)
+        return false;
+
+    auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(exe);
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE)
+        return false;
+    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS*>(reinterpret_cast<BYTE*>(exe) + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE ||
+        nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR32_MAGIC)
+    {
+        Log(L"Main executable is not a 32-bit PE");
+        return false;
+    }
+
+    const IMAGE_DATA_DIRECTORY& importDir =
+        nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (!importDir.VirtualAddress || !importDir.Size)
+    {
+        Log(L"Main executable has no import directory");
+        return false;
+    }
+
+    auto* descriptor = reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>(
+        reinterpret_cast<BYTE*>(exe) + importDir.VirtualAddress);
+
+    bool sawDDraw = false;
+    for (; descriptor->Name; ++descriptor)
+    {
+        const char* moduleName = reinterpret_cast<const char*>(
+            reinterpret_cast<BYTE*>(exe) + descriptor->Name);
+        if (_stricmp(moduleName, "ddraw.dll") != 0)
+            continue;
+        sawDDraw = true;
+
+        if (!descriptor->OriginalFirstThunk || !descriptor->FirstThunk)
+        {
+            Log(L"ddraw.dll import descriptor lacks OriginalFirstThunk/FirstThunk");
+            return false;
+        }
+
+        auto* names = reinterpret_cast<IMAGE_THUNK_DATA*>(
+            reinterpret_cast<BYTE*>(exe) + descriptor->OriginalFirstThunk);
+        auto* iat = reinterpret_cast<IMAGE_THUNK_DATA*>(
+            reinterpret_cast<BYTE*>(exe) + descriptor->FirstThunk);
+
+        for (; names->u1.AddressOfData; ++names, ++iat)
+        {
+            if (IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal))
+            {
+                Log(L"ddraw.dll import by ordinal %lu", names->u1.Ordinal & 0xFFFF);
+                continue;
+            }
+
+            auto* byName = reinterpret_cast<IMAGE_IMPORT_BY_NAME*>(
+                reinterpret_cast<BYTE*>(exe) + names->u1.AddressOfData);
+            const char* fn = reinterpret_cast<const char*>(byName->Name);
+            Log(L"ddraw.dll import: %hs", fn);
+
+            if (std::strcmp(fn, "DirectDrawCreateEx") != 0)
+                continue;
+
+            if (iat->u1.Function == reinterpret_cast<uintptr_t>(&HookDirectDrawCreateEx))
+            {
+                g_createExHookInstalled = true;      // already ours
+                return g_originalCreateEx != nullptr;
+            }
+
+            void* original = reinterpret_cast<void*>(static_cast<uintptr_t>(iat->u1.Function));
+            if (!original)
+            {
+                Log(L"IAT entry for DirectDrawCreateEx is empty (imports not resolved yet?)");
+                return false;
+            }
+
+            g_originalCreateEx = reinterpret_cast<DirectDrawCreateExFn>(original);
+            if (!PatchPointer(reinterpret_cast<void**>(&iat->u1.Function),
+                              reinterpret_cast<void*>(&HookDirectDrawCreateEx)))
+            {
+                g_originalCreateEx = nullptr;
+                return false;
+            }
+
+            if (iat->u1.Function != reinterpret_cast<uintptr_t>(&HookDirectDrawCreateEx))
+            {
+                Log(L"DirectDrawCreateEx IAT read-back mismatch; hook NOT confirmed");
+                g_originalCreateEx = nullptr;
+                return false;
+            }
+            g_createExHookInstalled = true;
+            Log(L"DirectDrawCreateEx IAT hook CONFIRMED (read-back ok): IAT slot=%p original=%p",
+                static_cast<void*>(&iat->u1.Function), original);
+            Log(L"NOTE: IAT patched only; this does NOT prove the game calls DirectDrawCreateEx. "
+                L"Look for 'DirectDrawCreateEx CALLED' below.");
+            // Do not return yet: keep listing the remaining ddraw imports.
+        }
+    }
+
+    if (!sawDDraw)
+        Log(L"Main executable does not import ddraw.dll (DirectDraw may be loaded dynamically)");
+    else if (!g_createExHookInstalled)
+        Log(L"ddraw.dll is imported but DirectDrawCreateEx is not among its imports");
+    return g_createExHookInstalled;
+}
+
+// --------------------------------------------- 2. modification initialisation --
+// Decides which modifications are active and installs only those hooks.
+// Returns true when every REQUESTED hook was installed (or none requested).
+static bool InitModifications()
+{
+    if (g_config.minimal)
+    {
+        Log(L"Minimal mode (Test B): DLL loaded and initialised; NO hooks installed");
+        return true;
+    }
+    if (!g_config.iniFound)
+    {
+        Log(L"No INI: no modifications enabled; NO hooks installed");
+        return true;
+    }
+
+    bool ok = true;
+    bool anything = false;
+
+    if (g_config.graphicsEnabled)
+    {
+        anything = true;
+        if (g_config.windowed)
+            Log(L"Graphics.Windowed=1 is reserved and not implemented yet; ignored");
+        if (!g_config.width || !g_config.height)
+        {
+            Log(L"Graphics enabled but no valid Width/Height; hook not installed");
+            ok = false;
+        }
+        else if (!InstallDirectDrawCreateExHook())
+        {
+            Log(L"Graphics hook (DirectDrawCreateEx) NOT installed");
+            ok = false;
+        }
+    }
+    else
+        Log(L"Graphics fixes disabled in INI: DirectDraw hooks not installed");
+
+    if (g_config.gameplayEnabled)
+    {
+        anything = true;
+        Log(L"Gameplay.Enabled=1: no gameplay modifications are implemented yet");
+    }
+
+    if (!anything)
+        Log(L"All modifications disabled in INI: nothing to install");
+    return ok;
+}
+
+extern "C" __declspec(dllexport) DWORD WINAPI InitializeHook(LPVOID param)
+{
+    if (InterlockedCompareExchange(&g_initialized, 1, 0) != 0)
+    {
+        Log(L"InitializeHook called again; ignored (hooks are never installed twice)");
+        return 1;
+    }
+
+    const ZzInitParams* p = static_cast<const ZzInitParams*>(param);
+    if (!p || p->version != ZZ_INIT_VERSION || !p->iniPath[0])
+        return 0;   // cannot even determine log/INI location
+
+    wcsncpy(g_iniPath, p->iniPath, ARRAYSIZE(g_iniPath) - 1);
+    if (SetSiblingPath(g_iniPath, ZZ_LOG_NAME, g_logPath, ARRAYSIZE(g_logPath)))
+        DeleteFileW(g_logPath);              // fresh log per game start
+
+    Log(L"==== Zanzarah.dll initialising (stage 1: load) ====");
+    Log(L"Main EXE handle=%p, DLL handle=%p, INI=%ls", static_cast<void*>(GetModuleHandleW(nullptr)),
+        static_cast<void*>(g_module), g_iniPath);
+
+    LoadConfig(g_iniPath, p->flags);          // stage 2: configuration
+    g_logEnabled = g_config.logging;
+    if (!g_logEnabled)
+        return InitModifications() ? 1 : 0;   // still must report success/failure
+
+    bool ok = InitModifications();            // stage 3: modifications + hooks
+    Log(L"==== Initialisation %ls ====", ok ? L"complete" : L"FAILED");
+    return ok ? 1 : 0;
+}
+
+// -------------------------------------------------------------- 1. DllMain --
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+    {
+        g_module = instance;
+        DisableThreadLibraryCalls(instance);
+    }
+    else if (reason == DLL_PROCESS_DETACH && g_initialized)
+    {
+        // Summary only (kernel32 file I/O); no hook removal at process exit.
+        Log(L"Detach (%ls): DirectDrawCreateEx=%ld SetDisplayMode=%ld CreateSurface=%ld Blt=%ld BltFast=%ld Flip=%ld Lock=%ld Unlock=%ld trackedSurfaces=%ld",
+            reserved ? L"process exit" : L"FreeLibrary",
+            static_cast<long>(g_createExCalls), static_cast<long>(g_setModeCalls),
+            static_cast<long>(g_createSurfaceCalls), static_cast<long>(g_bltCalls),
+            static_cast<long>(g_bltFastCalls), static_cast<long>(g_flipCalls),
+            static_cast<long>(g_lockCalls), static_cast<long>(g_unlockCalls),
+            static_cast<long>(g_surfaceCount));
+    }
+    return TRUE;
+}
