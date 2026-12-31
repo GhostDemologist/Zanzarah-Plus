@@ -4018,3 +4018,22 @@ Thus the coordinate fields are externally populated after construction (or by a 
 ### Search boundary
 
 A whole-`.text` scan for direct DWORD stores to `[reg+0x5C]`/`[reg+0x60]` found many unrelated classes and did not yield an unambiguous Book-specific setter. Register-relative stores cannot be assigned to Book solely by matching field offsets. The next useful path is to identify the UI event-dispatch function that supplies Book's event coordinates, then trace its object identity into the Book instance.
+
+## Correction: descriptor+0x14 is a string pointer, not a byte selector (2026-12-31)
+
+**Important correction to the immediately preceding descriptor note:** the first disassembly pass misread `mov ecx,[descriptor+0x14]` as a byte field. It is a DWORD load. The correct interpretation is:
+
+- `DWORD [descriptor+0x04]`: resource-name/path string pointer, defaulting to `0x5A54A8` if null;
+- `DWORD [descriptor+0x14]`: secondary type/format string pointer, also defaulting to `0x5A54A8` if null.
+
+`0x5637DA` passes the resolved secondary string pointer and global string pointer `0x5EF440` to `0x534AA0`. `0x534AA0` is a case-sensitive bytewise string comparison routine (returns zero for equality, nonzero for mismatch). Equality selects `0x4FC560`; mismatch selects `0x4FC4D0`. The selected constructor path receives the resource-name string pointer.
+
+Thus the descriptor's `+0x14` member is not a numeric resource format ID. Separately, after the resource handle is created, `0x50E370(handle)` returns a BYTE that is stored at `[wrapper+0x14]`; that runtime wrapper byte is what later helpers `0x563A04`/`0x5639E4` compare against `0x10` and `0x20`. The descriptor pointer and wrapper byte must not be conflated.
+
+### Actual BookFix descriptor correction
+
+The three BookFix descriptors at `0x682600`, `0x682D00` and `0x682D18` have DWORD zero at `+0x14`. Therefore `0x5637DA` substitutes default string pointer `0x5A54A8` for all three. Their resource names remain the `+0x04` strings `colNNNt.bmp`, `dnd001t.bmp`, and `dnd002t.bmp` respectively.
+
+### Supersession
+
+The previous subsection titled `Exact resource descriptor fields consumed by 0x5637DA` is superseded wherever it calls descriptor `+0x14` a BYTE/type selector or describes the BookFix descriptors as numeric type zero. Corrected model: it is an optional secondary string pointer; the wrapper's own `+0x14` byte is a separate derived field.
