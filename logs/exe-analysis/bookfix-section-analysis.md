@@ -2199,3 +2199,26 @@ Cleanup:
 6. Draw-loop 0x470547 и hit-test 0x47037D используют один и тот же список.
 
 Это снимает прежний вопрос о происхождении [this+0x0C]. Точное назначение context object и тип registry +0x7C ещё требуют отдельного анализа, но сам источник указателя теперь подтверждён.
+
+
+## Уточнение владельца context object: ссылка на внешний screen object
+
+Продолжен разбор цепочки 0x41E99D → 0x426835 → 0x46FC48.
+
+Внешний screen constructor 0x41E99D передаёт в 0x426835:
+- [ebp+0x08] = data/root context pointer;
+- [ebp+0x0C] = this внешнего screen object;
+- [ebp+0x10] = [data/root context+0x2780].
+
+0x426835 сохраняет внешний screen pointer в [parentContainer+0x18] и передаёт его в конструктор Book object 0x46FC48 как аргумент.
+
+0x46FC48 вызывает 0x4430FF на самом Book object (ECX=this), а не на +0xB4. 0x4430FF сохраняет переданный context pointer в [BookObject+0x0C]. После этого 0x46FC48 отдельно вызывает 0x477BD9 с ECX=this+0xB4.
+
+Следовательно:
+- [BookObject+0x0C] — back-reference на внешний screen object;
+- [BookObject+0x0C]+0x7C — collection/registry внешнего screen object, из которой 0x47065D/0x43870E собирают список Book grid entries;
+- [BookObject+0x04] и [BookObject+0x08] также инициализируются 0x4430FF из переданного context object's +0x08 и +0x2780.
+
+Это показывает, что Book object зависит от внешнего screen object и его registry, а не является автономным каталогом данных. Для будущего переноса нужно сохранять эту связь либо предоставить эквивалентный registry adapter; создание независимого списка фей без восстановления этого источника не будет эквивалентно оригинальному пути.
+
+Точное семантическое имя внешнего screen object's +0x7C registry пока не установлено. Подтверждён только факт, что 0x43870E итерирует его и сопоставляет записи с зарегистрированными UI objects.
