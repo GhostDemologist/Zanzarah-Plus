@@ -5172,9 +5172,17 @@ Preflight confirmed that the open question is specifically the producer of `[Boo
 - `0x47037D` reads the two DWORDs `[Book+0x5C]` and `[Book+0x60]` as the current pointer coordinates, compares them with the grid origin at `Book+0x184/+0x188`, computes a 9×9 cell index, and resolves a Fairy entry from the Book local list.
 - `0x470460` does not write those coordinate fields. It calls `0x4070F1` on `[Book+0x08]` (pending input-action query), updates child/detail components through `0x487C1E` and `0x477D23`, then invokes the grid hit-test `0x47037D`.
 - `0x4070F1` constructs a two-part input query (`type=1`, action code `0x0C`) and calls `0x417A6A` through the input device at `[inputContext+0x04]`. The observed code returns an input-state byte; it does not write Book coordinates.
-- Parent event path `0x42824A` first calls `0x4431D7` on the current child, then calls `0x427FAB` and keyboard/state handler `0x427B1B`. `0x427FAB` forwards the event argument to virtual slot 0 of `[parentContext+0x54]`; the static trace has not yet proven that this object is the Book instance.
+- Parent event path `0x42824A` first calls `0x4431D7` on the current child, then calls `0x427FAB` and keyboard/state handler `0x427B1B`. `0x427FAB` forwards the event argument to virtual slot 0 of `[parentContext+0x54]`. Constructor `0x41EC1D` builds that field through `0x429520`, which installs vtable `0x005A5EF4`; slot 0 is `0x42969F`, a transform/scene-state method. This is not the Book main object (vtable `0x005A6ED0`), so `0x427FAB` is not a proven dispatch path to `0x470460`.
 - `0x443171` and `0x47869B` perform hit-testing with coordinates stored on a separate container object (`container+0x5C/+0x60`) and resolve its child through a component list. These fields are not the Book's own `[Book+0x5C/+0x60]`; no direct copy between the two pairs was found in the traced path.
 - The root-screen constructor at `0x41EA5D` creates a helper at `root+0x2A0` through `0x425746`; that helper contains a transform child constructed by `0x431834`. The transform method `0x431897` consumes a vector-like event object and performs coordinate transforms, but no proven dataflow connects its output to the Book's `+0x5C/+0x60` fields. Treat it as a candidate dependency only, not as the confirmed mouse producer.
 
 **Conclusion:** the Book coordinate consumer and part of the parent event-dispatch chain are known, but the upstream writes to the Book's two coordinate fields have not been identified. Several nearby `+0x5C/+0x60` stores belong to unrelated objects/classes and must not be conflated. The next static target is to establish the object identity at `0x427FAB` and inspect the base/child dispatch method that receives the event before `0x470460`; runtime pointer tracing would be the most direct confirmation.
+
+
+Further check of Book main-object input dispatch:
+
+- The Book main vtable `0x005A6ED0` has slot 0 → `0x470460` and slot `+0x04` → `0x470506`. The latter performs Book draw/update work; `0x470460` is the event/input-side method.
+- The traced parent container path `0x4431D7` calls slot 0 on its own wrapper object (vtable `0x005A64C0`) and then iterates child components through `0x478716`, which calls child slot `+0x04`. It does not establish a call to Book slot 0.
+- The other traced root dispatcher `0x427FAB` calls slot 0 on the separate root+0x54 transform object (vtable `0x005A5EF4`, target `0x42969F`), not on Book.
+- No direct `call`/`jmp` xref to `0x470460` was found in the analyzed PE; its raw DWORD occurrence is the Book vtable slot. Thus the exact runtime path that invokes Book's input method and supplies `[Book+0x5C/+0x60]` remains open.
 
