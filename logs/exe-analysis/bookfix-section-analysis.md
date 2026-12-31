@@ -5666,3 +5666,16 @@ The current trace was byte-compared across original `zanthp.exe`, `zanthp.1366x7
 - Fairy Book constructor bytes are identical up to `0x470407) and from `0x47040C) onward through `0x470460). Only the five-byte range `0x470407–0x47040C) differs in BookFix; it is the known JMP to `.zbook+0x57) at `0x682057).
 
 **Result:** the host ownership correction and controller/registry synchronization logic apply to the original EXE and the BookFix binary. The only observed BookFix-specific alteration in the tested Book constructor span is the jump at `0x470407); the surrounding constructor and controller logic are unchanged.
+
+
+## Correction: root-screen UI collection is not proven identical to Book-visible registry (2026-12-31)
+
+A constructor-level distinction requires downgrading an earlier registry-identity statement.
+
+- The root-screen UI instance at parent+0x7320 is constructed through `0x41E99D). Its base constructor `0x4226D6) constructs an embedded collection directly at `rootScreen+0x7C) via `0x437E32). Root vtable method `0x421F02) uses that inline collection with `ECX=rootScreen+0x7C`.
+- The Fairy Book and root-screen host instead receive the same context-wrapper pointer at their own +0x0C fields. That wrapper is at parent+0x38 and is constructed through `0x443F90); the Book-visible registry access is `[Book+0x0C]+0x7C`. The host reconciliation path `0x46D282) reaches the same Book-visible collection through `[host+0x0C]+0x7C`.
+- The two collection expressions have different owners: `[rootScreen+0x7C]` versus `[Book+0x0C]+0x7C`. No direct pointer assignment or alias proving these are the same collection has been found. The root-screen constructor receives the shared context wrapper as an argument, but that alone does not prove its embedded collection aliases the wrapper's +0x7C collection.
+- Therefore the earlier knowledge-register wording that `0x421F02) “therefore targets the same registry” as the Book was too strong and is withdrawn. The five-entry root-screen path `0x4B138C` → `0x422048` → `0x423621) remains a separate root-screen/test-layout population path until aliasing is demonstrated.
+- This does not affect the constructor-proven identity between the Book and root-screen host context pointers: `[Book+0x0C] == [host+0x0C]). Consequently `0x46D282) still targets the exact Book-visible registry; only the separate root-screen UI collection identity is open.
+
+**Next checks:** trace the context-wrapper +0x7C field initialization/assignment and the root-screen instance's +0x7C address through `0x443F90), `0x41E99D), and `0x4242E3); establish whether the wrapper +0x7C is a pointer to the root-screen collection or an independent collection.
