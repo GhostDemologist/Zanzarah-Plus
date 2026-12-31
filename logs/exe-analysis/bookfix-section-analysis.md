@@ -5755,3 +5755,12 @@ The singleton map consumed by Book/host routines is now tied to the startup data
 - `_fb0x00.fbs` is a confirmed literal file-name component in the original loader. It is not yet proven to be identical to the external FBS01 resource label, nor is the complete map membership enumerated.
 
 **Impact:** the Book's candidate Fairy list is derived from a startup-loaded database map and the context-wrapper registry, not directly from the saved rootScreen InventoryCard list. Exact record membership and the synchronization of state between the two collections remain open.
+## Resource-index cross-check: `_fb0x00.fbs` is not FBS01 (2026-12-31)
+
+The current raw FBS audit (`references/fbs-original-resource-audit.md`, §3) identifies `_fb0x00.fbs` as a 51-entry column-name index. `_fb0x01.fbs` is the Fairy table and contains 79 rows.
+
+- The EXE startup path `0x402F9F` creates/gets singleton `0x005FA218` via `0x489FFF`, then calls `0x48A05A` on it. `0x48A05A` constructs a path containing `_fb0x00.fbs` and inserts parsed key/value records through `0x48AE67`.
+- Since `_fb0x00.fbs` is the column-name index, this path cannot be described as direct loading of the 79 Fairy rows from FBS01. It may be loading the schema/index and resolving further tables; the subsequent resolution path and the singleton's complete contents are not yet established.
+- The Book/host routines iterate the singleton and interpret property 3 as CardId. The exact relationship between this runtime map, the FBS00 index, and the FBS01 Fairy rows still needs reconstruction. Do not equate the map with FBS01 based only on the `_fb0x00.fbs` string.
+
+**Correction:** the prior wording “global map source” should be read as “startup database/index loader path containing `_fb0x00.fbs`”; it is not evidence that the map itself is the FBS01 Fairy table.
