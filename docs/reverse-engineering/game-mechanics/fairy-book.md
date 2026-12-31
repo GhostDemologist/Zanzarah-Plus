@@ -184,20 +184,29 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 - `0x418A9B` вызывает `CreateFileA` с `GENERIC_WRITE` (`0x40000000`) и `CREATE_ALWAYS` (`dwCreationDisposition=2`), то есть создаёт/перезаписывает целевой файл.
 - `0x420C0C` сериализует несколько частей root-screen state: 8 байт из `root+0x46C`, объект `root+0x264` через `0x425C04`, registry `root+0x7C` через `0x438306`, объект `root+0x47C` через `0x42A70F`, глобальный объект `0x5FAD30` через `0x48D084` и дополнительную структуру через `0x443984`. `0x420AC1` дополнительно сериализует контекст родителя `parent+0x7244`, поле root+0x474 и объект root+0x264.
 
-Следовательно, `.dat` — composite root-screen state descriptor, а не доказанно отдельная таблица Fairy inventory. Его producer установлен (`0x420D1A`), но наличие в registry полного owned roster остаётся отдельным вопросом: сериализуется то, что находится в `root+0x7C` в момент записи.
+Сверка с оригинальным EXE уточнила назначение этой структуры. Writer `0x420D1A` открывает `..\\Save\\_NNNN.dat` с `CREATE_ALWAYS` и вызывает `0x420AC1`, затем `0x420C0C`. Вторая функция записывает последовательность, структурно совпадающую с основной схемой DAT из zzdocs: DWORD размера location block (=8), 8-byte location block, GameState через `0x425C04`, typed card collection через `0x438306`, два DWORD-счётчика через `0x42A70F`, 49 пар GlobalVar через `0x48D084` и SwitchGameMinTries через `0x443984`. В `0x48D084` число 49 задано непосредственной константой `0x31`; `0x443984` записывает глобальное значение по `0x005C8B8C`, для которого `0x4439A3` задаёт default 9999. `0x420AC1` дополнительно записывает связанные с родительским контекстом/состоянием данные. Это уже не просто произвольный UI snapshot: формат и порядок секций указывают на savegame DAT-контейнер. Точное соответствие трёх пользовательских дампов именно файлам `_NNNN.dat` пока не установлено, поскольку их исходные имена и пути не были переданы.
 
-**Граница с внешней DAT-схемой:** `zzdocs Resources/DAT` и `zzio.Savegame` описывают игровой savegame с отдельной секцией `Inventory`, где `InventoryCard` для CardType Fairy содержит `InventoryFairy` payload (level/XP, spell data, deck slot, HP, name и др.; см. [внешний референс savegame-format](../../../references/savegame-format.md)). Не установлено, что файл `..\\Save\\_NNNN.dat`, создаваемый `0x420D1A`, является этим же форматом/файлом сохранения: прослеженная EXE-структура включает composite root-screen state и typed UI registry. До сравнения с реальным оригинальным DAT-файлом нельзя переносить схему `InventoryFairy` на payload `0x439AB2` или считать этот descriptor полным inventory.
+#### Сериализация typed card collection и Fairy payload
 
-#### Сериализация generic registry и Fairy UI entry
+`0x438306` записывает число записей коллекции, затем проходит элементы через iterator `0x42386B`. Для каждой записи наблюдается следующий порядок:
 
-`0x438306` сохраняет registry collection: записывает её header/count field, проходит элементы через iterator `0x42386B` и для каждого элемента:
+1. `0x498FB0` записывает DWORD `[entry+0x04]` — packed CardId.
+2. Записывается DWORD из параллельного массива коллекции `[container+0x14 + index*4]`; по положению в последовательности это соответствует полю `atIdx` в схеме zzdocs, но точное имя поля в оригинале отдельно не установлено.
+3. `0x48156F` записывает DWORD `[entry+0x08]`, DWORD `[entry+0x0C]` и BYTE `[entry+0x10]`, после чего вызывает virtual slot `+0x18` для type-specific payload. По порядку полей это структурно соответствует `dbUID`, `amount`, `isUsed` из внешней модели `InventoryCard`; это сопоставление имён остаётся schema-based interpretation, а не доказательством названий исходных полей.
 
-1. `0x498FB0` записывает DWORD `[entry+0x04]` — packed CardId;
-2. `0x48156F` записывает common fields `[entry+0x08]`, `[entry+0x0C]` и BYTE `[entry+0x10]`, затем вызывает virtual slot `+0x18` для type-specific payload.
+У Fairy UI entry vtable `0x5A63E4` slot `+0x18` указывает на `0x439AB2`. На стороне EXE функция записывает:
+- шесть DWORD из `entry+0x38..+0x4C`;
+- четыре трёхбайтовые записи из `entry+0x80` (каждая через `0x44B67B`, которая записывает ровно три BYTE);
+- 16 байт из `entry+0x18`;
+- DWORD `entry+0x7C`;
+- DWORD `entry+0x68`;
+- 20 байт из `entry+0xB4`;
+- DWORDs `entry+0x58` и `entry+0x5C`;
+- строковое поле по `entry+0x8C` через string writer `0x4190B1`.
 
-Для Fairy vtable `0x5A63E4` virtual slot `+0x18` указывает на `0x439AB2`. Эта процедура сериализует Fairy-specific fields: DWORDs `+0x38..+0x4C`, четыре 3-byte components из группы `+0x80`, 16 bytes at `+0x18`, active-slot index `+0x7C`, DWORD `+0x68`, 20 bytes at `+0xB4`, DWORDs `+0x58/+0x5C` и string at `+0x8C`.
+Порядок и ширины этих полей соответствуют внешней схеме `InventoryFairy` из zzdocs/zzio: шесть счётчиков/значений level и XP; четыре SpellReq по три байта; четыре 32-bit spell indices; slot index; status; 20-byte unknown block; два поля HP; имя. Это сильное структурное совпадение, но названия отдельных полей оригинальной структуры не подтверждены одними только смещениями. Fairy-specific read/update virtual slot `+0x1C` указывает на `0x439B98`, который читает те же группы полей и восстанавливает derived/runtime state через `0x439A3D`.
 
-Read/rebuild side is consistent with the previously traced `0x438360 → 0x437E7C → 0x4815A5` path; the Fairy-specific update virtual slot `+0x1C` resolves through `0x439B98`. Thus the descriptor stores typed registry records with a packed CardId and type-specific state. It does not by itself establish that every owned Fairy is present in the registry.
+Load path `0x438360` очищает старую root registry, читает число записей и для каждой вызывает `0x437E7C` (typed object construction) и `0x4815A5` (common + virtual payload read). После чтения CardType 2 с установленным state byte создаётся/восстанавливается отдельный active-slot object размером `0x324` и добавляется в root+0xC0. Следовательно, `root+0x7C` в этом save path — сериализуемая typed card/inventory collection, а не только временный UI list. Это не доказывает, что в ней всегда присутствует полный roster всех owned Fairies: состав определяется содержимым коллекции в момент сохранения.
 
 
 #### Дополнительные consumers и component-local views
