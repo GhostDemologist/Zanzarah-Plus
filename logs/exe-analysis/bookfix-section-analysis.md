@@ -3739,3 +3739,19 @@ Evidence chain:
 5. Hit-test compares target globalIndex against WORD `[FairyEntry+0x06]`, which is the high WORD of the packed CardId stored at `+0x04`.
 
 Therefore `Book globalIndex == FairyRow.CardId.EntityId` is confirmed, not merely a hypothesis. The Book uses EntityId as its global grid index; the full raw CardId remains the registry matching key. This supersedes the earlier uncertainty in the consolidated review.
+
+## Base Fairy EntityId range vs Book grid and stack marker buffer (2026-12-31)
+
+Raw FBS01 analysis already recorded in this journal gives 79 unique Fairy CardId.EntityId values: `0–76`, plus `140` and `141`. Therefore the base dataset has a large sparse gap after 76; the maximum base EntityId is 141.
+
+BookFix page mapping is deterministic:
+- page = `EntityId / 81`;
+- local cell = `EntityId % 81`;
+- EntityIds 0–76 are on page 0, cells 0–76;
+- EntityIds 140 and 141 are on page 1, cells 59 and 60.
+
+The original Book draw loop reserves a `0xDC`-byte local stack buffer and clears 200 bytes. If its original marker indexing uses the unpaged EntityId directly, all base-game EntityIds (max 141) still fall within the cleared 200-byte range. Thus the current FBS01 data does **not** by itself prove an out-of-bounds write in this specific marker buffer. It does prove that EntityIds 140/141 cannot be represented as cells in a single 81-cell page without pagination.
+
+BookFix's 81-cell page-local remainder prevents high global EntityIds from being used directly as page-local marker indices. This is a confirmed correctness/safety property of the patch, but it does not establish that the original game crashes from this buffer for the unmodified FBS01 dataset.
+
+Remaining memory-corruption hypothesis must be tested against other arrays/tables or modded data: any structure sized by row count (79), UI capacity, or 81-cell page size could still be indexed by sparse EntityId 140/141. No such specific out-of-bounds site has yet been confirmed.
