@@ -4562,3 +4562,79 @@ This establishes that page-image replacement is checked before the fairy grid is
 - The cache key is reset to zero during Book initialization even if the global current page is nonzero. On the next draw, the page-image updater detects the mismatch and loads the resource corresponding to the retained page index.
 - A runtime check is still needed to establish whether a second Book instance can exist concurrently and whether any lifecycle path reinitializes the page index indirectly.
 - No conclusion is made here about persistence between process launches; the static image's initial zero value is not a persistence mechanism.
+
+
+## ZBook resource-wrapper contract and arrow lifetime (2026-12-31)
+
+This pass follows the wrapper calls made directly by the ZBook page-image and arrow code into the engine resource subsystem. The analysis is static and is limited to the exact call paths and fields observed in the uploaded BookFix executable.
+
+### Wrapper object layout established from accessors and callers
+
+The object allocated by ZBook with size `0xC8` and initialized by `0x5637DA` has the following confirmed prefix:
+
+| Offset | Observed role | Evidence |
+|---:|---|---|
+| `+0x00` | Engine resource handle/pointer | `0x5637DA` stores the return from `0x4FC4D0` or `0x4FC560`; `0x56397B` passes it to resource detach; `0x56399F` passes it to the draw callback |
+| `+0x04` | X position (float) | initialized to 0 by `0x5637DA`; ZBook writes page/arrow X coordinates; `0x56399F` converts it through `0x535370` |
+| `+0x08` | Y position (float) | same pattern as X |
+| `+0x0C` | cached/resource-derived DWORD | filled from resource accessor `0x4E7530`, which reads resource `+0x0C` |
+| `+0x10` | cached/resource-derived DWORD | filled from `0x4EA440`, which reads resource `+0x10` |
+| `+0x14` | one-byte resource format/type discriminator | filled from `0x50E370`, which reads resource `+0x14`; generic wrapper helpers branch on values `0x10` and `0x20` |
+
+The exact semantic names of resource fields `+0x0C` and `+0x10` are intentionally not asserted here. ZBook's centering code treats them as dimensions (subtracts them from screen dimensions and halves the result), but the wrapper copies them from generic resource-record fields; the engine type/format semantics should be traced before naming them width/height unconditionally.
+
+### Initialization, refresh, draw and release sequence
+
+The relevant wrapper functions have these observed contracts:
+
+- `0x5637DA(wrapper, descriptor)` initializes position to zero, chooses a primary resource-name string from `descriptor+0x04` (fallback string at `0x5A54A8`), chooses an optional secondary/mode string from `descriptor+0x14` (same default when null), resolves/normalizes the resource path, chooses a resource construction branch, stores the returned handle at `wrapper+0`, caches resource fields `+0x0C/+0x10`, stores the discriminator byte at `wrapper+0x14`, then calls `0x563984` to refresh the cached fields.
+- `0x563984(wrapper)` refreshes `wrapper+0x0C` and `wrapper+0x10` from the current resource handle using `0x4E7530` and `0x4EA440`.
+- `0x56399F(wrapper)` converts the float position at `+4/+8` with `0x535370`, then passes the resource handle and converted coordinates to the resource manager callback at manager offset `+0x8C`. This is the draw/update submission used for the ZBook arrows.
+- `0x56397B(wrapper)` passes `[wrapper+0]` to `0x4EA380`, which detaches the resource through the manager's vtable callback at `+0x5C`.
+- `0x4D02E4(wrapper)` releases the wrapper allocation through `0x535397`.
+
+The page-image replacement path at `0x682400` allocates a new `0xC8` wrapper, initializes it with descriptor `0x682600`, positions it in `0x682A20`, stores it in `[Book+0x180]`, and, when an older wrapper exists, calls `0x56397B` followed by `0x4D02E4`. Thus the old page-image resource is detached before its wrapper allocation is freed.
+
+The arrow helper `0x682C10` uses the same allocation size and initializer but caches the wrapper pointer in a caller-supplied global slot. The active arrow updater `0x682910` uses slots `0x682F04` and `0x682F08`, writes the current Book-relative coordinates into wrapper `+4/+8`, and calls `0x56399F`.
+
+### Resource descriptors and asset strings
+
+The descriptor bytes in the file confirm a common compact shape:
+
+- Page descriptor at `0x682600`: DWORD at `+0x04` points to the mutable resource-name string at `0x682620`, initially `col001t.bmp`; DWORD at `+0x14` is zero.
+- Left-arrow descriptor at `0x682D00`: DWORD at `+0x04` points to `0x682D30` (`dnd001t.bmp`); DWORD at `+0x14` is zero.
+- Right-arrow descriptor at `0x682D18`: DWORD at `+0x04` points to `0x682D3C` (`dnd002t.bmp`); DWORD at `+0x14` is zero.
+
+Therefore all three ZBook descriptors use the default secondary/mode string in `0x5637DA`. The page descriptor's name pointer is mutable because the three decimal digits are rewritten for each page. The arrow descriptor names are fixed.
+
+### Ownership and cleanup asymmetry
+
+- **Page image:** wrapper pointer is per-Book at `[Book+0x180]`; replacement explicitly detaches and frees the previous wrapper. The Book cleanup path `0x47087B` releases this field through the same resource detach/free sequence.
+- **Arrows:** wrapper pointers are process-global at `0x682F04/`0x682F08`; they are allocated lazily and reused. A full-image reference scan found only the active ZBook code's slot accesses; no explicit zeroing or release of either slot was found in the Book destructor or the ZBook section. This supports the limited statement that no Book-scoped arrow cleanup is visible in the analyzed static image. It does not prove a leak: the objects may intentionally live until process teardown, or cleanup may be indirect through a broader manager shutdown path not yet linked to these slots.
+
+### Failure-path limitation
+
+ZBook checks whether the wrapper allocation itself succeeded before calling `0x5637DA` in the page and arrow creation paths. The generic initializer then dereferences the resource handle returned by its selected resource-construction function when reading fields `+0x0C`, `+0x10`, and `+0x14`. The present pass has not established that the resource-construction functions can return null for these descriptors in normal operation, nor has it found a ZBook-specific recovery branch for a failed resource load. Treat missing/corrupt page or arrow assets as an unresolved failure scenario; do not claim graceful fallback or a confirmed crash.
+
+### Correction to the active-hook count
+
+The earlier active-control-flow table groups eight modification sites together, but only seven are direct JMP redirects into `.zbook`:
+
+- `0x470407 → 0x682057`
+- `0x4704FB → 0x682800`
+- `0x470514 → 0x682400`
+- `0x470526 → 0x682910`
+- `0x47059A → 0x682000`
+- `0x4705ED → 0x682024`
+- `0x47061D → 0x682040`
+
+The site at `0x47068E` is a separate operand change that redirects the original resource-name load to the ZBook page-name string; `0x4706B4` is the call-site transfer into initialization at `0x682A90`. These should not be counted as equivalent JMP hooks. The distinction matters when reconstructing patch installation and compatibility requirements.
+
+### Remaining resource questions
+
+1. Trace the resource record type/discriminator values `0x10` and `0x20` to determine the exact contracts of wrapper fields `+0x0C/+0x10` and the default secondary string.
+2. Follow manager shutdown and resource-type teardown to determine whether global arrow wrappers are detached indirectly or intentionally retained until process exit.
+3. Establish what happens when one of the generated page assets or fixed arrow assets is absent or invalid; current static evidence does not establish a safe failure path.
+4. Verify the page-image wrapper release path in every Book cleanup/deactivation route, not only the common cleanup routine.
+
+No runtime test was performed, no executable was modified, and no DLL implementation is proposed.
