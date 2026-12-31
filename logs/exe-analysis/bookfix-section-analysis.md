@@ -1991,3 +1991,16 @@ If the pointer is outside the accepted rectangle, control returns to original me
 - Constants at 0x00682D8C and 0x00682D90 are float offsets; their values are 256.0 and 404.0 respectively.
 
 This confirms the navigation model is a left/right hit band aligned with the two arrow sprites, with visibility controlled by current page and configured page count. The click geometry and sprite offsets are statically confirmed; exact screen-space interpretation depends on the coordinate transform used by original renderer and is not named beyond the relative coordinates above.
+
+
+## Внутренний список Book object: поля +0x170..+0x17C (2026-12-31)
+
+Уточнена ранее неясная пара [this+0x174]/[this+0x178], которую обходят методы 0x0047037D и 0x00470547:
+
+- Constructor 0x0046FC48 задаёт BYTE [this+0x170] входным параметром и обнуляет DWORD [this+0x174], [this+0x178], [this+0x17C].
+- Cleanup 0x0047033F передаёт this+0x170 в 0x00489CF0. Эта функция освобождает allocation pointer из [container+0x04] и очищает +0x04/+0x08/+0x0C.
+- Generic helper 0x00489D10 использует +0x04 как begin, +0x08 как end, +0x0C как capacity/end-of-allocation; вычисляет количество элементов через разницу /4 и выделяет память с DWORD stride. Это подтверждает vector-like layout: +0x174 = begin, +0x178 = end, +0x17C = capacity, а [this+0x174..+0x178) — массив DWORD pointers.
+- Book method 0x0047072A–0x00470872 вызывает 0x0043870E(parent+0x7C, this+0x170). Внутри 0x0043870E выполняется обход данных через helper 0x005693F6, фильтрация/поиск через 0x0042388B, 0x0042392B, 0x004381D1 и 0x00492980, затем добавление найденного pointer в container через 0x0055A5DD (который передаёт insert operation в 0x0040D741).
+- 0x0047037D и 0x00470547 обходят этот массив с шагом 4 и используют хранимые pointers для поиска/обработки соответствующих records. В 0x00470547 элемент передаётся через virtual slot +0x04, затем результат используется для извлечения WORD по смещению +2 у возвращённой структуры; в 0x0047037D читается WORD по смещению +6 у связанного объекта и при совпадении вызывается 0x00487EDC.
+
+Подтверждённое назначение на уровне структуры: динамический массив DWORD pointers, который наполняется из parent data structure [parent+0x7C] через 0x0043870E и затем используется Book object methods. Более точное доменное имя элементов (fairy records, UI records или другой объектный тип) пока не фиксируется: их происхождение связано с parent+0x7C, но точная схема этой структуры и критерии фильтрации требуют отдельного data-flow прохода.
