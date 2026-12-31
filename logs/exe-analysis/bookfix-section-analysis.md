@@ -2733,3 +2733,12 @@ zzio здесь подтверждает архитектурную аналог
 Порядок string cluster оригинального EXE согласуется с обратным перечислением большей части FairyRow fields; `CardId` присутствует отдельно перед ним. В совокупности с original property accessor index 3 это усиливает гипотезу, что оригинальное property index 3 — CardId.
 
 Неидеальное совпадение: `Name` и `Unknown` не входят в этот локальный cluster, а порядок строк сам по себе не доказывает порядок runtime properties. Поэтому статус остаётся «сильная гипотеза», не подтверждённый бинарный факт.
+
+
+### Ограничение: zzio CardId — 32-bit UID, оригинальный Book читает WORD
+
+В zzio `FairyRow.cs` CardId создаётся как `new UID((uint)cells[3].AsInt32())`. В `zzio/primitives/UID.cs` UID хранится как 32-bit raw value, а `EntityId` вычисляется сдвигом raw на 4 бита; `Module` — raw modulo 16.
+
+Оригинальный Book path после 0x492980 читает только WORD [value+0x02]. Это не эквивалентно чтению полного 32-bit UID raw и не доказывает прямое равенство с `CardId.EntityId`.
+
+Поэтому CardId hypothesis остаётся сильной по совпадению property index 3 и Fairy schema metadata, но точная операция над оригинальным value (16-bit ID, часть UID, short cell payload или иной encoded identifier) не установлена.
