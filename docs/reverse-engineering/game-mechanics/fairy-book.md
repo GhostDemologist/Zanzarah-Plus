@@ -125,12 +125,6 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 
 Пока не доказано, что save-backed descriptor содержит полный roster всех owned Fairies, а не только элементы конкретного screen/UI state. Не установлены producer файла, формат/семантика всех descriptor records и условия rebuild.
 
-### Дублирование записей
-
-0x437EC1 при каждом вызове создаёт и добавляет новый 0xD4-byte Fairy UI entry; сам helper не выполняет CardId deduplication. 0x4381D1 возвращает первый совпавший CardId, и Book добавляет только его. Полный rebuild 0x438360 сначала очищает registry, что предотвращает накопление дублей в рамках одного такого rebuild. Для прямых add paths uniqueness/cleanup зависит от caller и не доказана во всех сценариях.
-
-Возможное расхождение overlay при двух entries с одинаковым CardId остаётся структурной гипотезой, а не воспроизведённой runtime-ошибкой.
-
 ### 4.5. Дублирование записей
 
 0x437EC1 при каждом вызове создаёт и добавляет новый 0xD4-byte Fairy UI entry; сам helper не выполняет CardId deduplication. 0x4381D1 возвращает первый совпавший CardId, и Book добавляет только его. Полный rebuild 0x438360 сначала очищает registry, что предотвращает накопление дублей в рамках одного такого rebuild. Для прямых add paths uniqueness/cleanup зависит от caller и не доказана во всех сценариях.
