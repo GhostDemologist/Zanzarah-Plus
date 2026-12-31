@@ -3482,3 +3482,49 @@ Thus the root screen method explicitly creates the Fairy wrapper in `+0x7C` and 
 Book does not call `0x421F02` while building its local list. It enumerates Fairy records and selects the wrappers already created by root screen methods. This makes the root registry population policy a key part of Book's effective data source.
 
 Confirmed: `0x421F02` can register a Fairy entry by EntityId in the Book-visible root registry. Not yet confirmed: which caller/events invoke this virtual method for each owned Fairy, whether the registry is repopulated on inventory changes, and whether every owned Fairy is represented exactly once. The caller-side inventory/collection policy remains the next target.
+
+## Fairy registry state flag and active-fairy query (2026-12-31)
+
+### CardType and state byte
+
+Для Fairy UI entry raw packed CardId находится в `[entry+0x04]`; поэтому:
+- `BYTE [entry+0x05]` — CardType byte (Fairy = 2);
+- `WORD [entry+0x06]` — Fairy EntityId;
+- `BYTE [entry+0x10]` — отдельный runtime state flag, не часть CardId.
+
+Book draw loop checks `[entry+0x10]` and performs an additional overlay draw when nonzero. Следовательно, overlay зависит от runtime state flag, а не от CardId type/entity bits.
+
+### 0x4387E9 active-entry count
+
+`0x4387E9` enumerates screen registry and counts only entries satisfying:
+- `BYTE [entry+0x05] == 2` (Fairy CardType);
+- `BYTE [entry+0x10] == 1`.
+
+Для каждого такого entry он извлекает EntityId из WORD `[entry+0x06]`, создаёт временный Fairy UI object через `0x438B66`, получает связанный Fairy record и читает property index 2 через `0x49294D`. Счётчик увеличивается, если это property value совпадает с аргументом функции.
+
+Method `0x46C690` dispatches query type 3 to `0x4387E9` and returns boolean `count >= 1`. Таким образом, state-1 Fairy entries участвуют в проверке наличия Fairy с заданным property-index-2 value (по FairyRow schema это Class0).
+
+### Interpretation boundary
+
+Подтверждено: state flag 1 выделяет подмножество Fairy entries, которое используется отдельным query/count path с группировкой по property index 2 / Class0. Book также рисует дополнительный overlay для state-1 entries.
+
+Сильная, но ещё не окончательно подтверждённая интерпретация: state 1 означает active/in-use/equipped Fairy, а overlay в Book визуально отмечает такую фею. Это согласуется с независимым zzio ScrBookMenu, где `Inf000` используется как in-use overlay, но точное соответствие оригинальной state byte семантике требует проверки setter/callers.
+
+### Related active-slot path
+
+В `0x46C560` обнаружен ещё один producer path, работающий с root screen registry и collection `root+0xC0`:
+- получает текущий object/index из `root+0xC0`;
+- вызывает `0x42FBCD` для удаления/замены associated `0x324`-byte object;
+- вызывает `0x438138` на registry `root+0x7C` для удаления entries, у которых field `[entry+0x1C]` совпадает с переданным owner/context pointer;
+- создаёт Fairy UI entry через `0x437EC1` по переданному EntityId;
+- создаёт associated `0x324`-byte object через `0x42CF4A` и добавляет его в `root+0xC0` через `0x42FB9D`;
+- создаёт и связывает дополнительные 0x20-byte wrappers через `0x437F43`/`0x439960`.
+
+Это показывает, что registry `root+0x7C` и associated collection `root+0xC0` участвуют в coordinated Fairy UI/slot lifecycle. Однако без полного анализа caller/arguments нельзя пока утверждать, что `root+0xC0` — именно five active party slots или что `state=1` напрямую соответствует этому collection.
+
+### Open questions
+
+- Найти setter path, который устанавливает `BYTE [FairyEntry+0x10] = 1` именно на 0xD4-byte Fairy entry; не смешивать его с 0x20-byte wrappers, для которых `0x439960` тоже выставляет state flag.
+- Установить назначение `[FairyEntry+0x1C]` и owner-based removal в `0x438138`.
+- Проверить, соответствует ли root+0xC0 collection active/equipped slots и как её count/indices влияют на Book overlay.
+- Установить, какие реальные property index 2 values используются при `0x4387E9` queries и какие screen/gameplay actions их вызывают.
