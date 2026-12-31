@@ -2012,6 +2012,8 @@ call dword ptr [edx+0x1C]
 **SHA-256:** b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456  
 **Method:** static analysis of the exact sample above. No runtime claim is made.
 
+**Cross-binary check:** the corresponding ranges in zanthp.exe (2,166,784 B; SHA-256 1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc) are byte-identical to zanthp.1366x768.exe: 0x4BC370–0x4BC8D8 (1,385 B), 0x4BA0F0–0x4BA17F (144 B), and vtable data 0x5A7960–0x5A79BB (92 B). This confirms that the method/vtable/constructor evidence in this section is shared by these two samples.
+
 ### 40.1 Vtable identity
 
 The pointer 0x004BC370 is present in the vtable beginning at VA 0x005A7960:
