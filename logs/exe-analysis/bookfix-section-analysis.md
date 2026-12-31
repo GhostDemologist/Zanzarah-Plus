@@ -5139,3 +5139,27 @@ Additional static trace narrows the shape of the values inserted by `0x48A05A`; 
 
 **Limit:** the field meanings, key/value relationship, exact source file/table, and whether every map value has the same wrapper layout remain unproven. Additional inspection of the insertion path narrows the map mechanics: `0x48A05A` takes `[wrapper+0x14]` as the DWORD search key, calls `0x423942` to obtain the tree search context, and uses `0x48AE67`/`0x4283D2` to locate or create the corresponding node. The wrapper pointer is stored in node field `+0x10`; an existing value is released/replaced through the observed branch. This establishes the structural key/value relation (`DWORD key → wrapper pointer`) without identifying the semantic meaning of that DWORD. The parser evidence establishes a binary-record wrapper with a counted array and optional payload buffers, not a FairyRow schema. Do not equate `[wrapper+0x14]` with FairyRow until the downstream accessors and runtime object type are tied together.
 
+
+## Structural comparison of original row parser with FBS Row/Cell reference (2026-12-31)
+
+Cross-check performed against the external `zzio` reference pinned in the repository documentation (`Helco/zzio`, commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`). This comparison is a hypothesis aid only; `zzio` is not original game source.
+
+**Original EXE static facts:**
+
+- `0x499632` reads one DWORD and stores it at wrapper `+0x14`, then reads a DWORD count.
+- For each counted entry it reads three DWORD fields, allocates a `0x10`-byte cell-like structure, stores those fields at `+0x04`, `+0x08`, `+0x0C`, and when the third field is nonzero allocates that many bytes and reads the payload into the pointer at `+0x00`.
+- `0x48A05A` uses the wrapper's `+0x14` DWORD as the tree search key and stores the wrapper pointer in tree node `+0x10`. The resulting structure is `DWORD key → row-like wrapper pointer`.
+
+**External reference correspondence:**
+
+- `zzio/db/Row.cs`, `Row.Read(BinaryReader)`: reads UID, cell count, then that many `Cell.ReadNew` values.
+- `zzio/db/Cell.cs`, `Cell.ReadNew(BinaryReader)`: reads cell type and ColumnIndex, then a type-dependent payload; fixed-size payloads are 4 bytes (Integer), 1 byte (Byte), and 8 bytes (ForeignKey), while Buffer uses a length followed by bytes. String is read as a zero-terminated string.
+- `zzio/db/Table.cs`, `Table.Read(Stream)`: reads row count and stores rows in a dictionary keyed by UID.
+
+**Interpretation:** the original parser's `(DWORD row identifier, count, repeated type/index/size+payload-like cells)` envelope and the UID-keyed map are structurally compatible with an FBS-style table/row reader. This raises the confidence that singleton `0x5FA218` is a generic database-row registry, with the Book and random-Fairy paths selecting Fairy rows by CardId/property values. It is not yet proven that the original EXE parses the exact same FBS format or uses the same UID/Cell semantics as `zzio`.
+
+**Unresolved differences and required proof:**
+
+- Original `0x499632` appears to read a uniform third DWORD and payload byte count for every cell; `zzio` has type-specific decoding and reads String as ZString. Exact type numbering, string termination/length handling, and ForeignKey representation in original EXE remain to be established.
+- Need compare a known original FBS binary row byte sequence with the `0x499632` read sequence, or trace the actual database file opened by `0x48A05A`. Without that, do not rename the wrapper to `FBSRow` or treat the original reader as identical to `zzio`.
+
