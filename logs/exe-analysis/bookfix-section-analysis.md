@@ -4905,6 +4905,21 @@ Several code blocks in the section are reached through internal relative branche
 
 Это закрывает BKF-006 в заявленном статическом объёме. Вывод не исключает адреса, вычисляемые во время выполнения, записи в `.zbook` со стороны Launcher/patcher до запуска или косвенные вызовы через значения, которые невозможно восстановить из статических ссылок. У PE нет relocation directory; поведение загрузчика/упаковщика остаётся отдельной границей. Runtime-проверка и shutdown ownership остаются вне BKF-006 и относятся к BKF-007/отдельным runtime вопросам.
 
+## Сверка итогов General Book-mechanics audit с последующими результатами (2026-12-31)
+
+Профильная сводка оригинальной Fairy Book создана в `docs/reverse-engineering/game-mechanics/fairy-book.md`. Она является актуальной точкой входа для устойчивой модели оригинальной Book; этот журнал остаётся первичным хронологическим источником.
+
+Следующие пункты более раннего раздела «General Book-mechanics completeness audit» уточнены более поздними проходами:
+
+- **Book identity:** globalIndex подтверждён как Fairy CardId.EntityId; 0xD4-byte Fairy UI entry отделён от 0x18-byte generic wrapper.
+- **Root registry population:** установлены root screen method `0x421F02), который создаёт Fairy entry в root `+0x7C), и descriptor rebuild `0x438360). Неизвестным остаётся caller/event policy для каждой owned Fairy и обновление roster.
+- **Active-deck overlay:** setter/clear path теперь прослежен: пять slots в root `+0xC0), active index `+0x7C), state flag `+0x10`; Book отображает это состояние, а sibling component управляет слотами. Ранее открытый вопрос о самом setter закрыт; caller/event timing остаётся открытым.
+- **ActorEx model filename:** прежняя гипотеза о прямом построении .aed имени из EvolCId/EvolVar superseded. Источник имени — FairyRow.Mesh (property 0).
+- **77-Fairy limit:** guard `<0x4D` в `0x46D282) не является доказательством лимита Fairy EntityId; downstream handler игнорирует CardType 2.
+- **Memory-corruption hypothesis:** в прослеженном Book path не найдено подтверждённого out-of-bounds write для base FBS01 EntityIds; причина crash/memory corruption остаётся неустановленной.
+
+Остаются актуальными открытые области: полный open/close/input state machine, upstream producer Book mouse coordinates, полный FBS02 name/description path и mapping видимых stat labels, caller-side roster synchronization и runtime edge cases. Исторические «следующие шаги» внутри более ранних секций следует читать как состояние на дату того прохода, а не как текущий список задач.
+
 ## Синхронизация журнала с центральным реестром задач (2026-12-31)
 
 Текущий статус исследования синхронизирован с `docs/reverse-engineering/knowledge-register.md`, §10. Подробные результаты выше не пересматриваются и не дублируются.
