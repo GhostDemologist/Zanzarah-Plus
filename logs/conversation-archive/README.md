@@ -14,6 +14,7 @@
 - [Серия «Модульная архитектура модов»](segments/modular-architecture-series-segmentation.md) — история Launcher/DLL/INI, эксперименты с разрешением и DirectDraw, классификация модификаций и аудит четырёх патчей.
 - [Серия «Модульная архитектура модов» (7–12)](segments/modular-architecture-7-12-segmentation.md) — ItemFX, трассировка DirectDraw/Direct3D7, PresentTrace, UI Blt и режимы AspectMode.
 - [Серия «Модульная архитектура модов» (14–18)](segments/modular-architecture-14-18-segmentation.md) — меню, источник чёрных полей, dgVoodoo, сравнение запусков и MinimalResolutionPatch.
+- [Аудит каталога модификаций (1–10)](segments/modification-catalog-audit-1-10-segmentation.md) — правила статусов, сравнение EXE-кандидатов, FBS/zzdocs/zzio, предметы, Таблицы и Книга.
 - [Экспортный манифест](../../research-temp/Logs_dump/export_manifest.json) — исходный список файлов и размеров.
 - [Соответствие ID вложений исходным именам](../../research-temp/Logs_dump/conversation_asset_file_names.json).
 
