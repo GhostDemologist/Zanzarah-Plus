@@ -2849,15 +2849,19 @@ Page Heap/Application Verifier не являются универсальным 
 |---|---:|---|
 | 0x492952 | 2 | Class0 |
 | 0x492980 | 3 | CardId |
-| 0x492A59 / 0x492A63 | 15 | Level8 |
-| 0x4929B7 | 16 | Level9 |
+| 0x4929FF | 5–14 | Level0–Level9 packed FairyLevelData decoder |
+| 0x492A59 / 0x492A63 | 15 | Info (raw foreign-text UID / resolved text) |
+| 0x4929B7 | 16 | MHP |
 | 0x492A88 | 17 | EvolCId |
 | 0x492AA8 | 18 | EvolVar |
 | 0x492AC8 | 19 | MovSpeed |
 | 0x492AE7 | 20 | JumpPower |
 | 0x492B06 | 21 | CriticalHit |
-| 0x492B25 | 22 | Glow |
-| 0x492B44 | 23 | Sphere |
+| 0x492B25 | 22 | Sphere |
+| 0x492B44 | 23 | Glow |
+| 0x492B63 | 24 | Unknown24 |
+| 0x492B82 | 25 | LevelUp |
+| 0x492BA1 | 26 | WingSound |
 
 Эта последовательность совпадает с cell indices в `zzio/db/FairyRow.cs`. В оригинальном EXE property 15–23 реально используются при построении Book detail content; это уже не просто совпадение имён в string table.
 
@@ -2889,15 +2893,21 @@ Page Heap/Application Verifier не являются универсальным 
 Detail update обращается к property indices, сопоставленным с FairyRow:
 - 2 Class0;
 - 3 CardId;
-- 15 Level8;
-- 16 Level9;
+- 5–14 Level0–Level9 (packed values);
+- 15 Info;
+- 16 MHP;
 - 17 EvolCId;
 - 18 EvolVar;
 - 19 MovSpeed;
 - 20 JumpPower;
 - 21 CriticalHit;
-- 22 Glow;
-- 23 Sphere.
+- 22 Sphere;
+- 23 Glow;
+- 24 Unknown24;
+- 25 LevelUp;
+- 26 WingSound.
+
+0x4929FF декодирует packed LevelData: subfield 0 = StartLevel (raw >> 16), 1 = SpellSlot ((raw >> 12) & 3), 2 = Class0 ((raw >> 8) & 0xF), 3 = Class1 ((raw >> 4) & 0xF), 4 = Class2 (raw & 0xF). 
 
 Эти значения используются для формирования текстовых/статистических полей и для дальнейших lookup-ов в global object map. В частности, EvolCId/EvolVar участвуют в выборе resource descriptors.
 
@@ -3624,3 +3634,7 @@ Earlier notes recorded that `0x46D282` enumerates global records, extracts CardI
 Therefore the `< 0x4D` guard in `0x46D282` is not evidence that the game supports only 77 Fairy EntityIds. The function is a generic CardId/registry synchronization path; its downstream handler ignores Fairy CardType 2. The threshold may constrain the type-0/type-1 resource IDs handled by `0x46CD5B`, but its exact purpose is not established.
 
 Correction to earlier interpretation: do not use `0x46D282` as evidence for a 77-fairy capacity or as a producer of Fairy UI entries. The confirmed Fairy UI producer remains `0x437EC1`/`0x438B66`, with root screen method `0x421F02` and descriptor rebuild `0x438360` as concrete registration paths.
+
+### Correction: FairyRow detail property indices
+
+Повторная сверка оригинальных accessors с pinned `zzio/db/FairyRow.cs` выявила ошибку в прежней таблице: property 15/16 были ошибочно названы Level8/Level9, а property 22/23 — переставлены. Верная раскладка приведена выше: Level0–Level9 находятся в indices 5–14; index 15 — Info; 16 — MHP; 22 — Sphere; 23 — Glow. Ошибка была вызвана смешением функций `0x492A59` (getter property 15) и `0x4929FF` (декодер packed LevelData). Старые строки, утверждающие 15=Level8 и 16=Level9, считаются superseded.
