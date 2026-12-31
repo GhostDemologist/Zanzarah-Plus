@@ -5418,6 +5418,7 @@ Rechecked the object constructed by `0x58F3A3` through its constructor chain. Th
 Additional static cross-reference pass in vanilla `zanthp.exe`:
 
 - `0x449CE4` sets `ECX=0x005F8A28` and tail-jumps to `0x44ACB8`, the method that calls `0x58A67D` with `WizForm` and `*`. The object address lies in the same `.data` region as the OWN Wizardform CVar wrappers. This does not establish global callback execution order.
+- The initializer pointer table contains `0x00449CDA` at VA `0x005C3254`, followed by the first CVar registration callback `0x00449D04` at `0x005C3258`; the 60 registration callbacks continue through `0x005C3344`. This confirms table order only. The table dispatcher was not traced, so execution order remains conditional on its iteration direction/semantics.
 - Direct `.text` calls to manager insertion helper `0x58AFB2`: `0x58A7AD` from CVar creation/default path `0x58A755`, and `0x58ABFE` from config parser `0x58AA30`.
 - Direct `.text` call to value setter `0x58A9CA`: console `set` branch at `0x4A3AF8`.
 - Direct `.text` calls to config loader `0x58A67D`: `0x44AD25` (WizForm + `*`), `0x49D9FA` (DEBUG_AI + `*`), and `0x4B4B45` (runtime-built arguments).
