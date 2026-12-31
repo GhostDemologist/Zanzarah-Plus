@@ -2385,3 +2385,27 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 - 0x0047869B — отдельный coordinate hit-test traversal через 0x00478C39; 0x004785F1 — destructor traversal, который уничтожает non-null child pointers `[entry+0x20]` через virtual slot +0x08 и затем очищает backing arrays.
 
 Итого, для embedded collection подтверждены четыре независимые операции: lookup by ID, hit-test, callback/update traversal и unlink/destruction. Это позволяет описать её машинный контракт без присвоения C++-типа. Не установлены полные semantics ID values 0x3001–0x3004, причина условия `entry+8 > -1` в update traversal, и точный смысл byte gate entry+0x0C.
+
+
+### Root-level indexed lookup used by 0x004381D1: caller contract and constructor boundary (2026-12-31)
+
+Повторно разобран helper 0x004381D1 и семь прямых call sites: 0x00438754, 0x0046767B, 0x0046C4AF, 0x0046C7D5, 0x0046D2CC, 0x0047E33F, 0x0058DE20.
+
+**Подтверждённый машинный контракт 0x004381D1:** ECX — root/context object; единственный stack argument — pointer на DWORD key. Helper сбрасывает [this+0x18] = -1 и [this+0x1C] = 0, затем повторяет 0x0042386B(this). Последний увеличивает traversal index [this+0x18], сравнивает его с [this+0x08], читает slot index из DWORD-массива [this+0x14], читает DWORD payload/value из [this+0x10] по этому slot index и сохраняет его в [this+0x1C]. 0x004381D1 сравнивает DWORD [currentEntry+0x04] с DWORD по переданному pointer-to-key; при совпадении возвращает currentEntry, иначе продолжает до конца и возвращает null.
+
+В этом helper +0x08 выступает верхней границей/числом индексируемых записей, +0x14 — массивом slot indices, +0x10 — массивом DWORD payload values/pointers, +0x18 — traversal cursor, +0x1C — current-entry result. Это описание наблюдаемого доступа, а не окончательная семантика типов данных.
+
+**Граница с ранее исследованным source object:** Book vector refill вызывает lookup с ECX = sourceObject+0x7C (0x00438754). Конструктор 0x004615B0 вызывает 0x004430FF с ECX = sourceObject; этот initializer обнуляет sourceObject+0x10 и +0x18, создаёт embedded base/context region по +0x1C через 0x0047855A, но непосредственно не записывает +0x14. Следовательно, backing arrays root-level object, читаемые 0x0042386B, не были установлены в просмотренном фрагменте 0x004430FF. Их allocation/population site остаётся не найденным; нельзя считать массивы nested collection по sourceObject+0x20 доказанными backing arrays root traversal.
+
+**Прямые caller groups:**
+- 0x00438754 (Book vector refill) ищет entry в sourceObject+0x7C по DWORD, полученному из typed-record property selector 3; найденный pointer добавляется в DWORD vector.
+- 0x0046767B проверяет несколько DWORD candidates из [object+0xDC] через lookup на [object+0xCC]+0x7C и записывает булев результат в соседние records. Доменное значение candidates не установлено.
+- 0x0046C4AF, 0x0046C7D5 и 0x0046D2CC передают разные key sources в object+0x7C (или adjusted owner pointer) и используют результат для условий/ветвления.
+- 0x0047E33F использует lookup в validation/condition path после проверок других значений.
+- 0x0058DE20 вызывает lookup на объекте из [..+0x284], передаёт адрес локального DWORD, а при отсутствии результата выполняет дополнительный iterator/string path. Этот контекст не доказывает прямую связь с Book source object.
+
+0x0042386B — общий helper, а не идентификатор одного типа: его callers передают разные base pointers, включая sourceObject, sourceObject+0xD0, object+0x7C и локальные embedded structures. Одинаковые offsets и helper не доказывают одинаковые concrete layouts, ownership или lifecycle.
+
+**Ограничение вывода:** подтверждён общий traversal algorithm; allocation, population, ownership и semantic domain root arrays остаются открытыми.
+
+Следующий этап — проследить происхождение root-level fields +0x08/+0x10/+0x14 для Book source object от constructor/caller setup, затем сопоставить результаты с другими caller groups, не перенося их семантику автоматически.
