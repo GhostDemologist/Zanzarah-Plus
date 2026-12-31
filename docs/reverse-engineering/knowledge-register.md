@@ -117,12 +117,13 @@
 ### EXE-F-011 — Оригинальная Fairy Book: registry, CardId.EntityId и выбор Fairy
 
 - **Статус:** основные object model, registry flow, CardId identity, grid selection и active-slot state подтверждены статическим анализом оригинального EXE. Семантика ресурсов/overlay частично подтверждена пользователем. Полная runtime-проверка и все UI input/text paths не завершены.
-- **Основной образец:** zanthp.1366x768.exe, SHA-256 b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456; BookFix-specific path — zanthp.1366x768_book_fix.exe, SHA-256 f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c.
+- **Основные образцы:** zanthp.1366x768.exe, SHA-256 b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456; BookFix-specific path — zanthp.1366x768_book_fix.exe, SHA-256 f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c.
 - **Подтверждено оригинальным EXE:** root screen +0x7C — generic owning UI registry, root +0xC0 — отдельная five-slot collection; Fairy UI entry — 0xD4-byte object от 0x437EC1, не 0x18-byte generic wrapper от 0x437FC2; Book формирует non-owning local list по совпадению полного raw CardId; Book globalIndex — старший WORD CardId, то есть Fairy EntityId; selection передаётся details child и повторно разрешает Fairy record по EntityId.
-- **Подтверждено оригинальным EXE:** Fairy entry state flag +0x10 устанавливается/сбрасывается вместе с active-slot index +0x7C при добавлении/удалении связанного объекта в пятислотовой коллекции root +0xC0. Book draw path использует state flag для дополнительного overlay; соседний component parent+0x60 управляет слотами, Book parent+0x64 отображает состояние.
+- **Подтверждён caller path пяти active slots:** parent constructor 0x4A1BD5 создаёт root screen subobject по +0x7320; state path 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C вызывает root vtable slot +0x28 (0x421F02) пять раз с slot indices 0–4. Каждый вызов создаёт Fairy UI entry, 0x324-byte active-slot object и до четырёх optional generic wrappers. Шесть аргументов на slot передаются через runtime-populated global pointer cells.
+- **Подтверждён save-backed rebuild path:** 0x420EAD → 0x420FBD → 0x420C65 → 0x438360 перестраивает root registry из descriptor, путь к которому формируется как ..\\Save\\%04d.dat. 0x438360 очищает registry/slots, пересоздаёт typed entries и восстанавливает active-slot objects для помеченных Fairy entries. Пока не доказано, что descriptor содержит полный roster всех owned Fairies, а не только текущий screen/UI state.
 - **Подтверждено статически для details path:** property indices 0, 1, 2, 3 и 15–23 используются при построении данных/представления; Mesh (property 0) является источником имени ActorEx .aed description file; Body/Wings wrappers находятся в details child +0x140/+0x144, manager — +0x148. Точная подпись всех пяти параметров и полный FBS02 descriptive-text path не установлены.
 - **Пользовательские подтверждения:** COL000T — фон, DND001T/DND002T — стрелки, INF000T/M — overlay активной Fairy; FBS01 — Fairy database, FBS03 — spell database. Это происхождение сохраняется отдельно от EXE-фактов.
-- **Ограничения:** не установлен полный caller/event policy заполнения root registry для всех owned Fairies, upstream producer Book mouse coordinates, полная open/close/input state machine, FBS02 text linkage, все UI labels и runtime edge cases. Причина ранее обсуждавшегося crash/memory corruption в прослеженном Book path не доказана.
+- **Ограничения:** не установлены producer save-backed descriptor, смысл всех descriptor records, writers пяти active-slot global pointer groups, полный open/close/input state machine, upstream producer Book mouse coordinates, FBS02 text linkage, все UI labels и runtime edge cases. Причина ранее обсуждавшегося crash/memory corruption в прослеженном Book path не доказана.
 - **Основной документ:** [fairy-book.md](game-mechanics/fairy-book.md). **Хронология и подробные дизассемблированные доказательства:** [журнал BookFix/ZBook](../../logs/exe-analysis/bookfix-section-analysis.md). Данные FBS01 и ограничения schema — [level-xp-and-fairy-roster.md](game-mechanics/level-xp-and-fairy-roster.md) и [fbs-original-resource-audit.md](../../references/fbs-original-resource-audit.md).
 
 
@@ -432,6 +433,12 @@
 | BKF-007 | Проверить runtime-поведение ZBook в целевой игре: выполнение хуков, lifecycle, границы страниц, отсутствующие ресурсы и повторное открытие | **Не начата** | Статические предпосылки и ожидаемые точки наблюдения описаны в журнале BookFix; не выдавать статическую реконструкцию за runtime-проверку. | Нужны воспроизводимые игровые сценарии/диагностика. Критерий — записанные условия запуска, точный EXE SHA, наблюдения по каждому сценарию и отделённые от них выводы. Если runtime-среда недоступна, перевести в «Заблокирована» с конкретной причиной. |
 | BKF-008 | Проверить диапазон фактических Fairy/Card IDs и связь лимита Pages=999 с реальным наполнением FBS01 | **Частично выполнена** | В текущем raw FBS01 зафиксированы 79 записей с EntityId 0–76, 140 и 141; см. RESEARCH-F-002 и DATA-F-004 выше. ZBook читает grid identity как WORD, а Pages ограничивает настройку 1..999. | Неизвестно, исчерпывает ли текущий FBS01 все возможные runtime IDs и как именно все реальные записи попадают в Book grid. Продолжать только если это влияет на требуемую совместимость/пределы страниц; не повторять уже выполненную инвентаризацию FBS01. Не выводить hard limit игры только из максимума INI. |
 
+### 10.6 Текущий реестр задач по оригинальной Fairy Book
+
+| ID | Исследовательская задача | Статус | Уже установлено | Следующий шаг / критерий закрытия |
+|---|---|---|---|---|
+| FBM-001 | Установить источник и семантику root Fairy registry за пределами пяти active slots: save-backed descriptor, runtime producers и roster synchronization | **Частично выполнена** | Caller chain пяти active slots: 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C → root vtable slot +0x28 / 0x421F02; отдельный save-backed rebuild: 0x420EAD → 0x420FBD → 0x420C65 → 0x438360. Детали — fairy-book.md и соответствующий раздел BookFix journal. | Проследить producer descriptor ..\\Save\\%04d.dat, установить типы/смысл его records и доказать, содержит ли он полный owned roster или только screen/UI state. Найти runtime writers пяти групп global pointer cells; определить triggers для rebuild/update. Не повторять уже закрытые конструкторы и active-slot setter/clear path. |
+
 ### 10.4 Правило закрытия и синхронизации
 
 При завершении каждого этапа:
@@ -451,6 +458,7 @@
 3. BKF-007 выполнять только при наличии воспроизводимой runtime-среды; не подменять runtime-проверку повторным статическим анализом.
 4. BKF-008 выполнять только если точный диапазон реальных ID нужен для оценки предельных страниц/совместимости.
 5. Не начинать реализацию DLL до отдельного решения о завершённости исследований и спецификации.
+6. Продолжить FBM-001: установить происхождение/семантику save-backed descriptor и writers пяти active-slot global pointer groups. Не повторять уже прослеженные 0x421F02/0x42301C/0x438360 paths без нового противоречия.
 
 ## 11. Протокол сверки новых пользовательских сведений с базой знаний
 
