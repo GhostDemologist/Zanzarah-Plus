@@ -33,7 +33,7 @@
 - [Инвентаризация EXE, §5.3](reverse-engineering/exe-analysis/current-executable-inventory.md#53-book-fix--zbook) содержит актуальную сводку именно модификации BookFix: восемь хуков, ресурсную инфраструктуру, paging, INI, совместимость образцов и ограничения.
 - [Оригинальная Fairy Book](reverse-engineering/game-mechanics/fairy-book.md) — отдельный профильный документ о модели оригинального экрана, registry, Fairy UI entries, CardId.EntityId, выборе, активных слотах и панели подробностей. Он не дублирует описание реализации BookFix.
 - [Журнал BookFix](../logs/exe-analysis/bookfix-section-analysis.md) остаётся хронологическим источником дизассемблированных контекстов, промежуточных результатов, исправлений интерпретаций и отрицательных проверок.
-- [Knowledge register, EXE-F-010–011, BKF-001–008 и FBM-001](reverse-engineering/knowledge-register.md) содержит статусы и открытые задачи; подробные доказательства остаются в профильном документе и журнале. FBM-001 частично выполнена: известны два пути заполнения root registry, но семантика save-backed descriptor и источники пяти групп global pointer cells не установлены.
+- [Knowledge register, EXE-F-010–011, BKF-001–008 и FBM-001](reverse-engineering/knowledge-register.md) содержит статусы и открытые задачи; подробные доказательства остаются в профильном документе и журнале. FBM-001 частично выполнена: известны bootstrap и save-backed rebuild; writer `0x420D1A` и typed registry serialization descriptor установлены, но полнота owned roster и источники пяти групп global pointer cells остаются открытыми.
 
 ### Исторический fixed-resolution candidate
 
