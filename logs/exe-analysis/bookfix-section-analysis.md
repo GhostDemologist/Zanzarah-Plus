@@ -2095,3 +2095,16 @@ This confirms the navigation model is a left/right hit band aligned with the two
 ### Разграничение похожих контейнерных helper-ов
 
 В районе `0x004388D3` действительно присутствует отдельный контейнерный helper с копированием пар DWORD stride 8. Однако Book destination vector использует `0x0040D741`, где allocation/copy/index arithmetic выполняются со stride 4. Следовательно, 8-byte helper не опровергает DWORD-sized Book vector и относится к соседнему, отдельному container path.
+
+
+### Iterator/query helper details for Book population (follow-up)
+
+Further inspection of helpers used by `0x0043870E` narrows the source pipeline without assigning domain names:
+
+- `0x0048CF06` constructs a small iterator state. It calls `0x00489FFF` to obtain/initialize a shared iterator/container object; `0x00489FFF` lazily allocates and stores a singleton at `0x005FA218` if it is not already present.
+- `0x0042392B` compares the iterator's current/end state through `0x00423942`; `0x0042388B` advances the linked iterator and uses sentinel address `0x005F8388` while walking links. These are separate from the source object's indexed array traversal in `0x0042386B`.
+- `0x00492980` reads property/index 3 from the current typed record: it calls `0x004995EE(record,3)`; if available, `0x004995DB(record,3)` resolves the indexed value and the function writes the resulting DWORD to its output argument. If unavailable, it uses fallback/default helper `0x005840AC`. This establishes the numeric selector 3 used by this query path, but not the semantic name of the property.
+- `0x0042386B` is an indexed-entry iterator over the source object: increments `[object+0x18]`, compares it against `[object+0x08]`, obtains an index from `[object+0x14][index]`, then resolves an entry through `[object+0x10][resolvedIndex]` and stores it in `[object+0x1C]`.
+- `0x004381D1` resets/uses this source-object iterator and compares candidate entry fields against the query data passed by the caller. The inspected call site does not provide a clean enough argument mapping to safely name the compared fields or the matching key. It returns a matching entry pointer or null; no semantic type is assigned.
+
+This supports a conservative model: Book vector is rebuilt from pointers returned by a match operation between records obtained from a shared iterator and indexed entries owned by the `[parent+0x7C]` source object. The selector 3 is a typed-record property index in this path, not a confirmed fairy/item identifier.
