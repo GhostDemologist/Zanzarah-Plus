@@ -1962,10 +1962,11 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 
 - Перед переключением state функция вызывает 0x004278E9(this), то есть сначала выполняет teardown текущего child, сохранённого в [parent+0x38].
 - Затем сохраняет новый state argument из [ebp+8] в [parent+0x3C]. Для аргумента 1..0x23 выполняется jump table по адресу 0x0042785D с индексом arg-1.
-- Case 7 (jump-table index 6) ведёт в 0x004272E0, где загружается [parent+0x64] и записывается в [parent+0x38]. Это то же поле +0x64, куда parent constructor 0x00426835 записывает BookFix child pointer после вызова 0x0046FC48.
-- Следовательно, state value 7 выбирает BookFix child как current child. При последующем state switch 0x004278E9 вызывает vtable slot +0x10 текущего child; для BookFix это 0x0047087B. Это не просто потенциальная generic dispatch: связь с BookFix owner field +0x64 подтверждена статическим data-flow.
+- **Case 6 (jump-table index 5)** ведёт в 0x004272E0, где загружается [parent+0x64] и записывается в [parent+0x38]. Это то же поле +0x64, куда constructor 0x00426835 записывает BookFix child pointer после вызова 0x0046FC48.
+- Следовательно, **state value 6** выбирает BookFix child как current child. При последующем state switch 0x004278E9 вызывает vtable slot +0x10 текущего child; для BookFix это 0x0047087B.
+- State value 7 ведёт в другой jump-table target 0x0042732E и выбирает [parent+0x90], а не Book pointer +0x64.
 
-В сочетании с parent destructor 0x00426DFF получается более полная последовательность: переход из state 7 вызывает BookFix slot +0x10 через 0x004278E9; при полном уничтожении parent этот helper также вызывается в начале cleanup, после чего parent вызывает BookFix slot +0x08 для deleting/free child object. Значение state 7 связано с BookFix child по коду и owner field; точное пользовательское имя enum/state остаётся неустановленным, поэтому в документации оно обозначено числом, а не именем «Book».
+В сочетании с parent destructor 0x00426DFF получается более полная последовательность: переход из state 6 вызывает BookFix slot +0x10 через 0x004278E9; при полном уничтожении parent cleanup вызывает BookFix slot +0x08 для deleting/free child object. Предыдущая формулировка state 7 как Book state была ошибочной; правильное числовое значение — 6. Именованный enum/state не установлен.
 
 
 ## Page navigation hit-testing and arrow rendering (2026-12-31)
@@ -3284,7 +3285,7 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
    - обнуляет [parent+0x38] и [parent+0x3C].
 4. Если active child отсутствует, cleanup ветвь пропускается.
 
-Ранее восстановленный state-switch caller затем записывает новое state value в +0x3C и при state 7 выбирает Book pointer [parent+0x64] как новый active child [parent+0x38]. Следовательно, когда Book был active child и выполняется переход к другому состоянию, 0x004278E9 вызывает его virtual +0x10 = 0x0047087B.
+Ранее восстановленный state-switch caller записывает новое state value в +0x3C и при state 6 выбирает Book pointer [parent+0x64] как новый active child [parent+0x38]. State 7 выбирает другой child из [parent+0x90]. Следовательно, когда Book был active child и выполняется переход к другому состоянию, 0x004278E9 вызывает его virtual +0x10 = 0x0047087B.
 
 ### Следствие для Book lifecycle
 
@@ -3298,7 +3299,7 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 
 **Подтверждено статически:** 0x004278E9 вызывает virtual +0x10 текущего active child; Book pointer хранится отдельно в nested source +0x64; Book +0x10 освобождает render/auxiliary resources; Book +8 выполняет final object cleanup.
 
-**Не установлено:** какие игровые события инициируют переход от Book state 7; существует ли повторный вход в Book state с тем же allocation; возможен ли финальный destructor без предшествующего deactivation; точная связь state value 7 с именованным состоянием (имя не присваивается).
+**Не установлено:** какие игровые события инициируют переход от Book state 6; существует ли повторный вход в Book state с тем же allocation; возможен ли финальный destructor без предшествующего deactivation; точная связь state value 7 с именованным состоянием (имя не присваивается).
 
 **Следующий приоритет:** найти caller graph 0x004278E9 для Book parent и подтвердить state transition paths входа/выхода; проверить повторное открытие Book и повторное использование сохранённого pointer [parent+0x64].
 
