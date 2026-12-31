@@ -5847,3 +5847,21 @@ Direct-call enumeration of `0x437EC1` exposed another mutation path into the Boo
 - No direct call to `0x46C560` exists in `.text`; it is a virtual entry. Generic slot+0xEC call sites exist at `0x4076FB`, `0x4091BA`, and `0x490013`, but receiver vtable identity at those sites is not proven. Do not claim a runtime trigger yet.
 
 **Impact:** at least two host-side Book registry population paths are now visible: global-map reconciliation (`0x46D282`/`0x46C16C`) and explicit Fairy insertion (`0x46C560`). Both update contextWrapper+0x7C, unlike controller synchronizer `0x4CED10`, which targets rootScreen+0x7C.
+## Directly called Book-registry producer `0x4665AD` (2026-12-31)
+
+A separate producer path into contextWrapper+0x7C is now tied to a direct static caller and a constructor-proven owner pointer.
+
+### Owner pointer proof
+- Parent UI constructor `0x426835` reads context-wrapper pointer from its second argument into EDI.
+- It constructs component at parent+0x1C through `0x462F61`, passing EDI and `&[parent+0x1C]`.
+- `0x462F61` constructs an embedded subcomponent at component+0x150 through `0x463474`. `0x463474` stores its first argument at subcomponent+0x00 and the component pointer at subcomponent+0x08.
+- Therefore `[this]` in `0x4665AD` is the shared context wrapper, and `this+0x7C` is the Book-visible registry.
+
+### Caller and behavior
+- Direct caller `0x4652F1` passes `ECX=component+0x150` to `0x4665AD`. The branch requires component+0x160 > 0 and local state selector `[EBP-0x08] == 3`. The semantic meaning of this state is unknown.
+- `0x4665AD` calculates an index from this+0x28, reads a selector from a 0x14-byte-stride table at this+0x130, and uses key this+0x24.
+- It first accesses contextWrapper+0x7C through `0x4381FF`/`0x4380B4`, then resolves a database record through `0x489FFF` and `0x428379`, and reads property 3 through `0x492980`.
+- Selector 2 calls `0x437EC1(contextWrapper+0x7C, -1, EntityId)`; selector 1 calls `0x437F43`; selector 0 calls `0x437FC2`. Do not assign semantics to the selector values or sentinel -1 yet.
+- It then updates local component state through `0x463643`, `0x466704`, `0x4666CD`, and `0x422453`.
+
+**Conclusion:** this is a confirmed static producer into the Book-visible registry, not the saved DAT collection. Its triggering state branch is known, but its gameplay label and the meaning of selector values are unresolved.
