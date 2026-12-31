@@ -5316,3 +5316,16 @@ Follow-up on the server/client slot controllers established how they subscribe t
 
 **Interpretation boundary:** this confirms an event-driven double-buffered slot update pipeline and one message-code-`0x39` route into it. It does not identify every producer of the payloads, the external transport semantics of message code `0x39`, or whether the ten slot subobjects cover the complete owned Fairy roster.
 
+
+### Event `0x38` publishers mapped to their containing methods
+
+Further disassembly around the three direct publisher call sites identifies their containing dispatch methods and vtables.
+
+- `0x4B6AAF` is in `0x4B6A70`, called from message-dispatch method `0x4B5980` (vtable `0x005A78E4`) when message code `0x39` is selected at `0x4B5C77`.
+- `0x4C1E94` is in virtual action dispatcher `0x4C1CC0`, whose vtable is `0x005A7AEC`. The method dispatches on the byte at input record `+0x04`; one branch assembles the `0x178`-byte payload and publishes event `0x38`.
+- `0x4C677B` is in virtual action dispatcher `0x4C63A0`, whose vtable is `0x005A7B60`. It also dispatches on the input record byte at `+0x04`; one branch assembles a `0x178`-byte payload and publishes event `0x38`.
+- These are the three direct `.text` publishers found by immediate call scan. The two action-dispatcher classes' higher-level names/roles and the semantic meaning of their action codes remain unresolved.
+- The containing code ranges are byte-identical between vanilla and 1366x768 baseline: `0x4B5980–0x4B6B30` (4528 bytes), `0x4C1CC0–0x4C1EC6` (518 bytes), and `0x4C63A0–0x4C681D` (1149 bytes).
+
+**Conclusion:** the event `0x38` pipeline has one publisher path from a server-game message code `0x39` and two additional virtual action-dispatch paths. The direct caller set is now better classified, but payload semantics and possible indirect/external publishers remain open.
+
