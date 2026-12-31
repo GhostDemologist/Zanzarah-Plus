@@ -5958,3 +5958,26 @@ The tail of `0x438360` reconstructs runtime pointers in active-slot objects from
 - `0x43823D` reads collection+0x10 (internal pointer array) and returns `items[index]`. It is an index lookup, not a CardId search.
 
 **Structure implication:** active-slot object has four stored collection indices at +0x18..+0x24 and four runtime pointer caches at +0x28..+0x34. These caches are rebuilt after load. The fix-up is entirely against rootScreen+0x7C and does not synchronize contextWrapper+0x7C.
+## Critical correction: Book grid uses rootScreen+0x7C (2026-12-31)
+
+A full constructor-argument re-audit resolved the collection-owner confusion. The previous conclusion that the Book grid uses contextWrapper+0x7C was incorrect.
+
+### Constructor chain
+- Top-level root-screen instance is constructed at parent+0x7320 through `0x41E99D`. Its first argument is the context wrapper; root-screen constructor stores that pointer at rootScreen+0x08.
+- `0x41E99D` constructs the root-screen child component at rootScreen+0x188 through `0x426835`, passing both contextWrapper and rootScreen. Inside `0x426835`, the host constructor `0x462F61` receives rootScreen as its first argument; base `0x4430FF` stores it at host+0x0C.
+- The same `0x426835` call constructs the Fairy Book child through `0x46FC48`, also passing rootScreen as its first argument. Its base `0x4430FF` stores rootScreen at Book+0x0C.
+- Therefore `host+0x0C == Book+0x0C == rootScreen`; contextWrapper is reachable separately through rootScreen+0x08.
+
+### Consequences for all previously traced methods
+- Book list builder `0x43870E` uses `[Book+0x0C]+0x7C`, which is rootScreen+0x7C. This is the same collection serialized by DAT through `0x438306`.
+- Root-screen host embedded subobject `0x46D282`/`0x46C16C` uses `this-0xA8 == host+0x0C == rootScreen`; it reconciles the global map into rootScreen+0x7C.
+- Host vtable methods `0x46C560`, `0x46C663`, and `0x46C690` also use/query rootScreen+0x7C and rootScreen+0xC0.
+- Direct-called host subcomponent method `0x4665AD` receives a subobject whose first field is rootScreen (constructor `0x463474` called by `0x462F61`); its source decrement and destination typed insertion therefore operate on rootScreen+0x7C.
+- Host component method `0x4689B7` is directly called from state handler `0x465391`. Its active-Fairy branch is switch case `[host+0xB0C]==3` (block `0x468B28` → `0x468B7C`) and calls `0x437EC1(rootScreen+0x7C, -1, EntityId)`. It then updates the rootScreen active-slot collection at +0xC0. The earlier “no direct caller” and “case 4” statements are withdrawn.
+- Host component consumer `0x4676B6` uses the rootScreen pointer stored at its +0xCC and queries rootScreen+0x7C via `0x43808D`/`0x438199`; the context wrapper is stored separately at +0xD4.
+- Controller sync `0x4CED10`, DAT load rebuild `0x438360`, and load-time pointer fix-up `0x439ED1`/`0x4399CA`/`0x43823D` all operate on this same rootScreen+0x7C collection.
+
+### Remaining distinct collection
+contextWrapper+0x7C is still a separate inline collection because contextWrapper is at rootScreen+0x08 and has its own +0x7C member. None of the Book list or host paths above uses it. Its semantic role and population lifecycle remain open.
+
+**Withdrawn interpretation:** the prior model “rootScreen+0x7C = DAT inventory, contextWrapper+0x7C = Book-visible registry” is wrong. The Book grid and DAT use rootScreen+0x7C. This correction supersedes the earlier notes that assigned `0x46D282`, `0x46C560`, `0x4665AD`, `0x4689B7`, or `0x4676B6` to contextWrapper+0x7C.
