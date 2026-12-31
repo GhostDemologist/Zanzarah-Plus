@@ -4034,3 +4034,20 @@ Teardown paths observed:
 ### Book+0x08 context query used by Book update
 
 Book vtable update method 0x00470460 calls 0x004070F1 with ECX = [Book+0x08]. The helper reads [Book+0x08+0x04] and invokes 0x00417A6A with a local query descriptor containing type byte 1 and property/id 12. 0x00417A6A chooses one of two handler pointers at query-provider+0x10/+0x14 based on the descriptor tag and calls the selected handler's virtual +0x0C; 0x004070F1 returns whether the resulting byte is nonzero. This is a separate context dependency from renderContext [Book+0x04] and outerOwner [Book+0x0C]. The semantic meaning of query type1/id12 and the provider class are not yet established.
+
+
+### Erratum: 0x0048CF06 low-nibble tag is a generic record-registry category, not proven CardType (2026-12-31)
+
+A cross-check of another 0x0048CF06 consumer (0x0058DC93) shows the wrapper is generic:
+- it initializes the wrapper with low-nibble tag 1;
+- looks up key 0x5AB8DF91 via 0x0048CF42;
+- reads property index 3 via 0x00492980;
+- uses the resulting word as an index into renderContext+0x1100 (numeric type 2 icon collection).
+
+This path can therefore retrieve a Fairy/CardId-like value from a record bucket whose wrapper tag is 1. The wrapper tag is a record-registry category selector, not necessarily the CardId.Type byte and not universally the card category being rendered. The earlier wording that Book arg2's low nibble itself identifies Item/Spell/Fairy is too strong and is retracted.
+
+Correct distinction:
+- In the independent card-widget path 0x00481C34, a local type tag 0/1/2 explicitly selects CardId property indices 1/2/3, and its renderer 0x00481CC7 routes the resulting CardId type byte to icon collections +0x1160/+0x11C0/+0x1100. This supports Item/Spell/Fairy mapping for that widget's tag.
+- In Book helper 0x004629CA, arg2 is passed to generic wrapper 0x0048CF06; its low nibble selects a registry bucket, but the runtime value and semantic bucket for Book remain unknown. Mode 0/1/2 property triples still match ItemRow/SpellRow/FairyRow schemas, but no runtime proof yet shows arg1 mode equals arg2 low-nibble tag.
+
+Do not conflate: (a) wrapper registry tag from arg2 low nibble, (b) Book mode arg1, and (c) CardId.Type byte stored at Book+0x1A9. They are separate fields with potentially related semantics; only (c)'s use by the icon renderer is directly confirmed.
