@@ -3482,3 +3482,15 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 Рядом в .data находятся другие command-like strings (например, enterWizform, setCamera, label, waitForUser, choice, say, NOP), но их mapping к event IDs/handlers не исследован в рамках BookFix. Это подтверждает, что рассматриваемый код расположен в command-processing context, но не устанавливает полную грамматику/семантику языка.
 
 **Следующий приоритет:** разобрать 0x004784D6 и 0x0042106C, чтобы установить, как literal command string связывается с normalized dispatch value; затем определить, почему обработчик exit-path активирует Book child state 6 и какие параметры попадают в Book+0x1A8/+0x1AC.
+
+
+### Уточнение по 0x004784D6 и источнику dispatch value (2026-12-31)
+
+Отдельно разобраны 0x004784D6 и 0x0042106C:
+
+- 0x004784D6 не присваивает command/event ID. Он создаёт/получает string object и вызывает 0x00416E51 для сравнения подстроки с заданным текстом; в рассматриваемом call site текстом является literal "exit".
+- 0x0042106C — простой getter DWORD [object+0x284].
+- 0x004A98C2 вызывает 0x0042106C с ECX=[eventObject+8]; следовательно, normalized dispatch value берётся из поля +0x284 отдельного linked object, а не вычисляется непосредственно из сравнения с "exit".
+- Setter 0x00421073 записывает DWORD в [object+0x284]; его callers существуют в нескольких ветвях родительской подсистемы, но producer именно значения 15 для объекта [eventObject+8] пока не установлен.
+
+Поэтому связь "exit" → dispatch value 15 остаётся гипотезой, основанной на соседстве в одном parser/control-flow path, а не доказанным прямым mapping. Надёжный факт остаётся прежним: когда linked object+0x284 == 15, dispatch method выбирает 0x004ADEB1; при condition=1 этот handler активирует Book state 6 и вызывает 0x004629CA.
