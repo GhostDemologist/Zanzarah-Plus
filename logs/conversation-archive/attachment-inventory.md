@@ -682,3 +682,24 @@ Provenance:
 - Процесс завершается строкой `Detach (process exit)`; финальный счётчик содержит 4 DirectDrawCreateEx и 1 SetDisplayMode. CreateSurface totals и визуальный результат не записаны.
 
 **Ограниченный вывод:** это ранний этап, где разрешение менялось через `SetDisplayMode` hook при 16 bpp и конфигурации 1280×720. Он не подтверждает поведение более поздних 1366×768×32 вариантов и не позволяет оценить surfaces/UI scaling: соответствующая трассировка здесь отсутствует.
+
+
+### 4.30. Два разных `Zanzarah.log`: последовательность primary surfaces до/после SetDisplayMode
+
+В архиве есть два разных payload с исходным именем `Zanzarah.log`; это не дубликаты:
+- `file_00000000f324822faaa9ec6f1db76b1e.dat` — 41 033 B, 387 строк, blob SHA `fd54c5bb2c9d2b2d9d59c5ed70c70cc9b29e092f`.
+- `file_00000000fb24822f8efc0d1fe54f07cc.dat` — 192 009 B, 1 064 строки, blob SHA `0a896153914baec729b6efd71a5d6ed383a14014`.
+
+В обоих логах прослеживается одинаковая последовательность DirectDraw:
+1. `CreateSurface #1` создаёт primary surface фактического размера 1920×1080.
+2. `CreateSurface #2` до изменения режима также создаёт primary surface 1920×1080.
+3. Затем игра запрашивает `SetDisplayMode` 640×480×16; hook изменяет запрос на 1366×768×32, а `GetDisplayMode` после вызова сообщает 1366×768×32, refresh=59.
+4. Следующий primary/backbuffer комплекс (`CreateSurface #3`) фактически имеет размер 1366×768; `CreateSurface #4` также создаётся размером 1366×768.
+
+Это наблюдение повторяется в двух независимых логах с разными PID и в других поздних трассировках (см. §§4.21–4.23). Оно показывает, что в этих запусках две первичные поверхности были созданы до вызова SetDisplayMode на текущем output 1920×1080, а поверхности после переключения режима — уже 1366×768. Это не доказывает, что первые две поверхности являются временными/неиспользуемыми; их назначение требует проверки дальнейших ссылок/Flip/Blt и точного кода.
+
+**Различия двух логов:**
+- В 41 033-байтовом payload включены базовые Graphics hooks и LogSurfaces; конфигурация не содержит AspectMode/ScaleUI/PresentTrace/TraceUIBlt. Финал: 4 DirectDrawCreateEx, 1 SetDisplayMode, 121 CreateSurface.
+- В 192 009-байтовом payload включены `AspectMode=2`, `ScaleUI=1`, `PresentTrace=1`, `TraceUIBlt=1`; effective config сообщает sceneSubstitution=1 и uiScaling=1. Финал: 4 DirectDrawCreateEx, 1 SetDisplayMode, 121 CreateSurface; UI callsite `0x00507B42` — 11 007 вызовов, 11 001 scaled, 6 skipped by shape check; scene Blt rectangles substituted=61; PresentTrace — 12 989 Blt, 246 primary Flip, 117 зарегистрированных поверхностей, overflow=0.
+
+**Ограниченный вывод:** оба разных по содержимому `Zanzarah.log` подтверждают последовательность 1920×1080 primary surfaces до SetDisplayMode и 1366×768 surfaces после него в этих конкретных запусках. Второй лог дополнительно фиксирует AspectMode=2/UI scaling. Не объединять эти два файла по совпадающему исходному имени и не делать вывод, что все драйверы/сессии создают поверхности в том же порядке.
