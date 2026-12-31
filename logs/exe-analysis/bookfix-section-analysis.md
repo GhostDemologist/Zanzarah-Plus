@@ -3267,3 +3267,37 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 - затем 0x004787A7 проходит payload slots embedded collection и вызывает 0x004787CE для каждого ненулевого slot.
 
 Именно 0x004787CE выполняет virtual +8 cleanup для payload entries, если byte flag коллекции [collection+0x20] установлен. Не смешивать отдельный pointer [Book+0x3C] с полем byte flag [Book+0x40] коллекции. Предыдущий абзац § «0x004785F1» следует читать с этим уточнением.
+
+
+## Подтверждение вызова Book +0x10 при смене active child state (2026-12-31)
+
+Дизассемблирован 0x004278E9 отдельно, без опоры на границы функций из общего linear sweep. Его контракт:
+
+1. ECX = nested source/parent object.
+2. Вызывает 0x0042794C, который возвращает true, если DWORD [parent+0x38] ненулевой.
+3. Если active child существует:
+   - вызывает 0x004346E9 для связанного owner resource/context по цепочке [parent+0x18]+8;
+   - вызывает 0x004330F7 для связанного nested object;
+   - вызывает virtual slot +4 объекта [parent+0x18]+0xFC;
+   - вызывает virtual slot +0x10 текущего child [parent+0x38];
+   - вызывает 0x0042FE1C для resource/context object;
+   - обнуляет [parent+0x38] и [parent+0x3C].
+4. Если active child отсутствует, cleanup ветвь пропускается.
+
+Ранее восстановленный state-switch caller затем записывает новое state value в +0x3C и при state 7 выбирает Book pointer [parent+0x64] как новый active child [parent+0x38]. Следовательно, когда Book был active child и выполняется переход к другому состоянию, 0x004278E9 вызывает его virtual +0x10 = 0x0047087B.
+
+### Следствие для Book lifecycle
+
+Это подтверждает, что Book +0x10 (0x0047087B) — не произвольный helper и не только финальный destructor: он является частью общего active-child deactivation contract и вызывается при state transition, если Book был текущим child. Его эффекты — освобождение page image wrapper +0x180, auxiliary object +0x164 и reset state object +0x198 — происходят при таком deactivation.
+
+Отдельно Book +8 (0x00470323) вызывается nested source destructor 0x00426E04 и очищает Book vector +0x170 и Book-owned collection +0x1C. Это разделяет два lifecycle события:
+- **deactivation/state exit:** parent+0x38 → virtual +0x10 (Book 0x0047087B);
+- **final destruction:** nested source+0x64 → virtual +0x08 (Book 0x00470323).
+
+Порядок в обычном сценарии закрытия Book, вероятно, state exit перед последующим destruction, но конкретный caller sequence и гарантия, что destructor всегда следует после deactivation, не подтверждены. Сам helper 0x004278E9 очищает active child pointer/state, а не уничтожает Book allocation.
+
+**Подтверждено статически:** 0x004278E9 вызывает virtual +0x10 текущего active child; Book pointer хранится отдельно в nested source +0x64; Book +0x10 освобождает render/auxiliary resources; Book +8 выполняет final object cleanup.
+
+**Не установлено:** какие игровые события инициируют переход от Book state 7; существует ли повторный вход в Book state с тем же allocation; возможен ли финальный destructor без предшествующего deactivation; точная связь state value 7 с именованным состоянием (имя не присваивается).
+
+**Следующий приоритет:** найти caller graph 0x004278E9 для Book parent и подтвердить state transition paths входа/выхода; проверить повторное открытие Book и повторное использование сохранённого pointer [parent+0x64].
