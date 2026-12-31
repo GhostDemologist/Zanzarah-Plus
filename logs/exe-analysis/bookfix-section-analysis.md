@@ -4037,3 +4037,11 @@ The three BookFix descriptors at `0x682600`, `0x682D00` and `0x682D18` have DWOR
 ### Supersession
 
 The previous subsection titled `Exact resource descriptor fields consumed by 0x5637DA` is superseded wherever it calls descriptor `+0x14` a BYTE/type selector or describes the BookFix descriptors as numeric type zero. Corrected model: it is an optional secondary string pointer; the wrapper's own `+0x14` byte is a separate derived field.
+
+### Follow-up: wrapper format byte originates in the loaded resource record
+
+`0x50E370` is a simple accessor returning DWORD `[resourceRecord+0x14]`. In `0x5637DA`, its AL is stored as BYTE `[wrapper+0x14]`. Therefore the wrapper byte later checked against `0x10`/`0x20` is derived from the loaded resource record's field `+0x14`; it is not copied from the descriptor's optional string pointer at `+0x14`.
+
+`0x50E350` similarly returns `[resourceRecord+0x18]`, and `0x50E360(record,index)` reads a DWORD from the array at `[record+0x10]`. These accessors show that the resource record has a structured layout with metadata and an indexed DWORD array, but the semantic names of those fields remain unknown.
+
+This reinforces the corrected separation: descriptor `+0x14` is an optional string pointer; loaded resource record `+0x14` is a DWORD metadata field; wrapper `+0x14` stores only its low byte.
