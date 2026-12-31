@@ -3449,3 +3449,20 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 **Подтверждено:** event object allocated size 0x300; vtable 0x005A7888; dispatch method at +4; constructor clears 0x20C-byte payload block; dispatch case 15 forwards first three DWORDs of that block to Book method 0x004629CA; destructor cleans its own collection/string/base members.
 
 **Следующий приоритет:** найти producer writes to event payload block and identify parent+0x77E8 object context. Если static xrefs не дают writer, это кандидат на runtime trace, но дальнейший static caller analysis можно продолжать по parent fields and event queue.
+
+
+## Caller event dispatcher 0x004A98C2: observed invocation site (2026-12-31)
+
+По косвенным вызовам vtable найден конкретный site dispatch method:
+- в 0x004A3B04 ECX загружается из [EBX+0x7860] (event object);
+- EAX = [eventObject], затем на stack передаётся pointer на локальный объект [EBP-0x20];
+- вызывается virtual slot +4, то есть 0x004A98C2;
+- AL результата проверяется и влияет на дальнейшую ветвь parser/update function.
+
+Перед этим локальный объект [EBP-0x20] формируется в ветви около 0x004A2F05 через helper 0x004784D6 с source pointer 0x005C5B00. Это подтверждает, что event dispatch method вызывается из более крупного parser/command processing path и получает pointer на подготовленный record/string-like object.
+
+При этом handler 0x004ADEB1 не использует переданный stack argument напрямую для Book setup: он читает внутренние поля event object +0x28/+0x2C/+0x30. Эти поля находятся внутри zero-initialized block, созданного 0x004A5BA9. Следовательно, producer/initializer этих значений находится в другом участке object lifecycle или в preceding dispatch state; конкретные writes пока не найдены.
+
+**Подтверждено:** event dispatch object +0x7860 вызывается через vtable +4 из 0x004A3B04; передаваемый argument — локальный record/string-like object, построенный с использованием source 0x005C5B00; Book handler использует separate internal payload fields.
+
+**Открыто:** значение source string 0x005C5B00 и семантика локального record; кто записывает eventObject+0x28/+0x2C/+0x30; как event dispatch value 15 связан с этим payload; почему Book handler игнорирует непосредственный argument.
