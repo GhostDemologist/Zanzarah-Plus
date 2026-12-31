@@ -294,7 +294,7 @@ Details child не полагается на pointer из Book local list как
 
 #### 5.5. FBS01 Name ForeignKey: Book details consumer (static trace)
 
-Static analysis of `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) identifies a concrete consumer of FBS01 property 1, but does **not** yet prove that the resulting string is the visible Fairy name.
+Static analysis of `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) identifies two consumers of FBS01 property 1 that build resource-state keys; a separate special-case FBS02 text lookup in the parent-screen state handler is documented in §5.6.
 
 - Generic accessor `0x490741` checks property index 1 with `0x4995EE` and returns the cell payload pointer through `0x4995DB`. In the Book details path around `0x4662BE`, the row obtained from the local iterator is passed to `0x490741` at `0x46638E`; the first DWORD at the returned payload is read and stored in `[details+0x110]` (`0x466393–0x466398`). The raw FBS audit classifies FBS01 position 1 as `ForeignKey` / Name. Only the first DWORD is consumed at this site; the second DWORD of the 8-byte raw ForeignKey is not interpreted here.
 - A second details-child path in `0x466704` independently consumes the same property 1: it resolves the Fairy row using `[details+0x24]`, calls `0x490741` at `0x46679D`, reads `WORD [payload+0x02]` (the high WORD of the first ForeignKey DWORD), and stores it in a local. It also looks up fixed key `0x070EE421`, reads property 0 from that record, and formats the result with `0x40C561` at `0x4667CB` using the same `"%s {3%d}x%d"` format and numeric arguments `[details+0x20]` plus the extracted WORD. The formatted string is copied into a temporary string object and passed to constructor `0x48164B`, which installs vtable `0x005A7484`. Its destructor `0x4816B5` calls resource-state cleanup `0x55D656`; virtual method `0x481849` applies resource state through `0x55D5B1`. This makes a resource-state/key role for the formatted output more likely than a visible text label, although the exact resource semantics are not yet established. This is a second concrete consumer of the Name ForeignKey.
@@ -303,7 +303,28 @@ Static analysis of `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18
 - The fixed lookup key `0x070EE421` has low nibble 1. This is consistent with the Text module convention recorded in the FBS audit and external `zzio/primitives/UID.cs` (`UID.Module = raw % 16`), but that external convention is corroboration only. The original EXE evidence proves the key is used in the generic record-map lookup; without the raw FBS02 source, the exact content and semantic role of that record cannot be verified.
 - The compared code ranges `0x46638E–0x4663BB`, `0x468528–0x468570`, `0x490741–0x490776`, `0x492920–0x492928`, `0x48CF06–0x48CF42` and `0x4995DB–0x4995EE` are byte-identical between vanilla `zanthp.exe` and `zanthp.1366x768.exe` (SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`).
 
-**Conclusion:** the Book details code reads the FBS01 Name ForeignKey and consumes parts of its first DWORD in two formatted-string/resource paths (`0x466704` and `0x468528`). The fixed record key `0x070EE421` supplies the `%s` string used by both paths. This narrows the original EXE consumer, but does not close FBS02 name resolution: no direct lookup of the ForeignKey UID as a row key, nor a confirmed visible-name assignment, has yet been demonstrated.
+**Conclusion:** the Book details code reads FBS01 Name ForeignKey and consumes parts of its first DWORD in two formatted-string/resource paths (`0x466704` and `0x468528`); the fixed record key `0x070EE421` supplies the `%s` string used by both. These paths do not directly resolve the ForeignKey UID as a row key. A separate parent-screen state path does map four observed ForeignKey subvalues to fixed Text UIDs and writes the looked-up string into a child text component; see §5.6. General Name lookup for all Fairy records remains unresolved.
+
+#### 5.6. Special-case FBS02 text lookup from Name ForeignKey in parent-screen state handler
+
+Vanilla `zanthp.exe` contains a separate parent-screen state path that uses FBS01 Name ForeignKey bytes to select one of four fixed Text UIDs, reads the selected row's property 0, and passes the resulting string to a child text-component setter. This is a bounded special-case path, not a general lookup of the ForeignKey UID.
+
+- In parent-screen handler `0x427B1B`, when the current child/state conditions match, the code calls `0x462EF0` to obtain the pointer stored at `[ActorEx+0x1A8]`, which originates from FBS01 property 1 via `0x490741` in the ActorEx setup path around `0x462B93`.
+- The handler checks `BYTE [NameForeignKeyPayload+0x01] == 0`, then reads `WORD [NameForeignKeyPayload+0x02]`. Four observed values select four fixed Text UIDs and an associated internal action code:
+
+| `WORD [FK+0x02]` | Internal action value | Text UID passed to `0x48CF42` |
+|---:|---:|---:|
+| `0x001D` | `1` | `0x4D702231` |
+| `0x003A` | `7` | `0xAD901121` |
+| `0x003B` | `2` | `0x12ED1D21` |
+| `0x003E` | `4` | `0xF5E099A1` |
+
+- The code initializes a lookup object through `0x48CF06` with immediate `1`, then uses `0x48CF42` with the selected fixed UID. It obtains the resulting row through `0x48CF3B` and reads property 0 via `0x492920`.
+- The returned property-0 string is passed to `0x42C9A0` at `0x427C9B`. `0x42C9A0` formats a string using the template at VA `0x005C8328` and writes it to the child object `[parentState+0x300]` through `0x477E84`. This establishes a text-component update path; the exact rendered content cannot be recovered without the original FBS02 row strings.
+- All four fixed UIDs have low nibble 1. This is consistent with the Text module convention recorded in the FBS audit and external `zzio/primitives/UID.cs` (`UID.Module = raw % 16`), but the external convention is corroboration only. The original EXE evidence proves the constants are used in this lookup path; the actual text values remain unavailable.
+- The compared ranges `0x427BB6–0x427D20`, `0x462EF0–0x462EFF`, `0x42C9A0–0x42CA9F`, `0x48CF42–0x48CF8E`, `0x477E84–0x477EA7` and `0x492920–0x492928` are byte-identical between vanilla and 1366x768 baseline.
+
+**Interpretation boundary:** this confirms a special-case text lookup for four Name ForeignKey payload values and a write into a child text component. It does not prove that these four cases cover all Fairies, nor that the selected strings are the ordinary Fairy names rather than state labels or another UI text. The exact strings and general FBS01 Name → FBS02 mapping remain open.
 
 ## 6. Активная Fairy и corner overlay
 
