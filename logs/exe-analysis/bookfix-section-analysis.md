@@ -5342,3 +5342,20 @@ Disassembly of the full method (`0x4CED10–0x4CEFFA`) shows that each slot subo
 
 **Interpretation:** the observed layout is four primary groups with four CardId positions handled per group. It is consistent with a structured game-slot/deck record containing multiple Fairy/other-card references, but the semantic names of these groups and the exact mapping to gameplay slots are not proven. Do not equate the ten outer `0x178` subobjects with ten owned Fairies.
 
+
+## Special-case FBS02 text lookup from Fairy Name ForeignKey (2026-12-31)
+
+Follow-up on FBS01 property 1 found a separate text-component path in the parent-screen state handler. This path does not directly use the full ForeignKey UID as a row key; it branches on two bytes within the payload and selects one of four fixed Text UIDs.
+
+**Samples:** vanilla `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`; `zanthp.1366x768.exe` SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+
+- ActorEx setup around `0x462B93` calls `0x490741` for FBS01 property 1, dereferences the returned cell payload pointer once, and stores the resulting payload pointer at `[ActorEx+0x1A8]`. Getter `0x462EF0` returns `[this+0x1A8]` unchanged.
+- Parent-screen handler `0x427B1B` calls `0x462EF0` when the current child/state conditions match. It checks `BYTE [NameFK+0x01] == 0`, then reads `WORD [NameFK+0x02]`.
+- Four values are recognized. `0x001D` selects internal action value `1` and Text UID `0x4D702231`; `0x003A` selects action `7` and Text UID `0xAD901121`; `0x003B` selects action `2` and Text UID `0x12ED1D21`; `0x003E` selects action `4` and Text UID `0xF5E099A1`.
+- The handler initializes its lookup object through `0x48CF06` with immediate `1`, then calls `0x48CF42` with the selected fixed UID. It obtains the row via `0x48CF3B` and reads property 0 through `0x492920`.
+- The property-0 string is passed to `0x42C9A0` at `0x427C9B`. `0x42C9A0` uses the format template at VA `0x005C8328` and calls `0x477E84` on `[parentState+0x300]` to update the child text object.
+- All four UIDs have low nibble 1, consistent with the Text module convention recorded in the FBS audit and external `zzio/primitives/UID.cs` (`UID.Module = raw % 16`). This remains external corroboration; the original EXE proves the fixed constants are looked up, but the actual FBS02 strings are unavailable.
+- The compared ranges `0x427BB6–0x427D20`, `0x462EF0–0x462EFF`, `0x42C9A0–0x42CA9F`, `0x48CF42–0x48CF8E`, `0x477E84–0x477EA7`, and `0x492920–0x492928` are byte-identical between the two samples.
+
+**Conclusion:** original EXE confirms a special-case Name ForeignKey → fixed Text UID → property-0 string → child text-component path for four observed payload values. It does not prove that these cases cover all Fairy names, nor that the text is the ordinary Fairy name rather than a state label or other UI text. General FBS01 Name → FBS02 mapping remains open.
+
