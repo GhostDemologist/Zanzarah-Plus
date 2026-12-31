@@ -3477,7 +3477,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 
 Это связывает найденный dispatch call site с ветвью обработки command string "exit". Внутри dispatch method 0x004A98C2 значение 0x0042106C([eventObject+8]) используется как индекс jump table; при normalized value 16 выбирается handler 0x004ADEB1, который при condition=1 запрашивает Book state 6 и затем вызывает 0x004629CA.
 
-**Граница доказательства:** подтверждён caller path, в котором строится literal "exit" и вызывается event dispatcher. Вероятно, handler 0x004ADEB1 обслуживает именно этот command path, однако отдельная проверка mapping "exit" → normalized value 15 не завершена: 0x0042106C читает связанный object по [eventObject+8], а не непосредственно локальный string argument. Поэтому не утверждать безоговорочно, что numeric dispatch value 16 является кодом команды exit.
+**Граница доказательства:** в parser function 0x004A2CCB присутствует literal "exit"; её отдельная ветвь устанавливает state code 4 через 0x004A5CD3. Call site 0x004A3B04 вызывает vtable slot +4 = 0x00413587 (false-return stub), а не Book dispatcher. Прямой control-flow path "exit" → 0x004A98C2 → 0x004ADEB1 не подтверждён; последующая проверка jump table установила, что Book handler соответствует code 16, а не 15.
 
 Рядом в .data находятся другие command-like strings (например, enterWizform, setCamera, label, waitForUser, choice, say, NOP), но их mapping к event IDs/handlers не исследован в рамках BookFix. Это подтверждает, что рассматриваемый код расположен в command-processing context, но не устанавливает полную грамматику/семантику языка.
 
@@ -3493,7 +3493,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 - 0x004A98C2 вызывает 0x0042106C с ECX=[eventObject+8]; следовательно, normalized dispatch value берётся из поля +0x284 отдельного linked object, а не вычисляется непосредственно из сравнения с "exit".
 - Setter 0x00421073 записывает DWORD в [object+0x284]; его callers существуют в нескольких ветвях родительской подсистемы, но producer именно значения 15 для объекта [eventObject+8] пока не установлен.
 
-Позднейшая проверка control flow уточнила это предположение: ветвь, распознающая literal "exit" (0x004A2EFD–0x004A2F38), при наличии event object непосредственно вызывает 0x004A5CD3 с аргументом 4 и затем выходит на epilogue 0x004A3D11. Она не проходит через отдельный call site 0x004A3B04, который вызывает event object virtual +4. Следовательно, связь "exit" → dispatch value 16 не только не доказана, но противоречит прямому setter call в этой ветви: здесь устанавливается code 4. Dispatch code 15 по-прежнему является отдельной подтверждённой ветвью 0x004A98C2 → 0x004ADEB1; его producer ещё требует установления.
+Позднейшая проверка control flow уточнила это предположение: ветвь, распознающая literal "exit" (0x004A2EFD–0x004A2F38), при наличии event object непосредственно вызывает 0x004A5CD3 с аргументом 4 и затем выходит на epilogue 0x004A3D11. Она не проходит через отдельный call site 0x004A3B04, который вызывает event object virtual +4. Следовательно, связь "exit" → dispatch value 16 не только не доказана, но противоречит прямому setter call в этой ветви: здесь устанавливается code 4. Dispatch code 16 является отдельной подтверждённой ветвью 0x004A98C2 → 0x004ADEB1; его runtime producer path требует подтверждения reachability.
 
 
 ## Dispatch state field +0x284: setter and producer xref audit (2026-12-31)
