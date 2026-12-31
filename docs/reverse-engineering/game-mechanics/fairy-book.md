@@ -317,7 +317,7 @@ Details child не полагается на pointer из Book local list как
 
 1. Установить, содержит ли save-backed descriptor из ..\Save\_%04d.dat полный roster owned Fairies или только текущий screen/UI state; найти producer этого descriptor и runtime source пяти active-slot global pointer groups. Определить условия rebuild и синхронизации при изменении roster.
 2. Полная семантика открытия/закрытия Book и все связанные keyboard/controller actions; F1 активирует отдельный state child, но его user-facing роль не установлена.
-3. Upstream producer координат [Book+0x5C] / [Book+0x60]; Book consumes stored coordinates, но их источник и преобразования выше по UI input path не прослежены.
+3. Upstream producer of `[Book+0x5C]` / `[Book+0x60]` remains unresolved. `0x47037D` consumes them as pointer coordinates; `0x470460` does not write them and only queries action `0x0C` through `0x4070F1`/`0x417A6A`. Parent event path `0x42824A` → `0x4431D7` → `0x427FAB` is partly traced, but the object passed to virtual slot 0 at `0x427FAB` is not proven to be the Book. Separate container coordinates at `container+0x5C/+0x60` and the root helper at `root+0x2A0` are not yet connected to Book fields; details in the BookFix journal.
 4. Полное соответствие пяти видимых параметров property indices, точное имя пятого параметра, evolution label condition и descriptive-text/FBS02 lookup.
 5. Runtime-проверка sparse EntityIds, пустых ячеек, page boundaries, re-open/rebuild, duplicate registration и обновления active deck при открытом Book.
 6. Точная внешняя семантика некоторых resource-manager callbacks и полная renderer-side интерпретация ActorEx resources.
