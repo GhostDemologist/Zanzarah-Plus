@@ -5906,3 +5906,13 @@ A second host state handler contains an active-slot-driven path into contextWrap
 - No direct call xref to `0x4689B7` was found; caller/virtual dispatch remains unresolved. State case 3 and timer threshold semantics are also unresolved.
 
 **Interpretation:** a potential synchronization bridge exists from the host's active-slot manager to the Book registry, but the code shown only ensures the active Fairy entry. It does not establish a full mirror of saved InventoryCard records.
+## Host component Book-registry consumer (`0x4676B6`) (2026-12-31)
+
+A directly called UI-state method reads contextWrapper+0x7C through the typed collection helpers.
+
+- Parent state handler calls `0x4676B6` at `0x464FBB` with ECX=component+0x300.
+- Constructor `0x46366C` stores contextWrapper at subcomponent+0xCC and stores contextWrapper+0x08 at subcomponent+0xD4.
+- `0x4676B6` calls `0x43808D(contextWrapper+0x7C, 10)`. `0x43808D` builds a descriptor through `0x498F81` and calls `0x438199`; `0x438199` searches for an entry matching full CardId at +0x04 and state byte +0x10.
+- Presence of this descriptor-key-10 entry controls allocation and setup of a local UI object in the branch. This is a Book-registry consumer, not a read of rootScreen+0x7C.
+
+**Open point:** the semantic identity of descriptor key 10 and the UI action gated by its presence are unknown. Do not equate this with a Fairy EntityId or with a quantity threshold.
