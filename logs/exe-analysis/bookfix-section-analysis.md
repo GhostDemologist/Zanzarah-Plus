@@ -5013,6 +5013,17 @@ These paths must be accounted for as consumers/view builders, but they do not es
 
 **Граница вывода:** producer and typed registry serialization are confirmed by static analysis. The descriptor's full gameplay meaning, whether registry membership equals owned-inventory membership, and runtime writers of the five global pointer groups remain open.
 
+### Separate root-like Fairy model object used by game/controller code (2026-12-31)
+
+A separate instance family with the same `+0x7C` typed registry / `+0xC0` five-slot layout was identified. It must not be conflated with the UI root-screen instance (vtable `0x5A5DC0`) or Book main object (vtable `0x5A6ED0`).
+
+- `0x58ED7E` is a constructor that installs derived vtable `0x5AAE04` and calls base initializer `0x4226D6`. The base initializer sets up a typed collection at `this+0x7C` via `0x437E32`, creates a five-element active-slot collection at `this+0xC0` via `0x42F947`, initializes associated state flags, and temporarily installs base vtable `0x5A5E40` before the derived constructor restores `0x5AAE04`.
+- Vtable `0x5AAE04` slot `+0x28` points to `0x58EFCF`. That method calls `0x437EC1` on `this+0x7C`, attaches up to four spell wrappers via `0x437F43`/`0x439960`, allocates a `0x324` active-slot object through `0x42D26B`, and inserts it into `this+0xC0` through `0x42FB9D`. It is structurally a second Fairy-plus-spell/active-slot builder, distinct from root UI bootstrap `0x421F02`; its runtime virtual caller is not yet identified.
+- `0x4CF6B0` allocates a `0x104` object, constructs it through `0x58ED7E`, and passes it into `0x4C99F0`; `0x4C99F0` stores that model pointer at wrapper `+0x08`. `0x4C83D0` and `0x4CD0D0` both call `0x4CF6B0` on their instances.
+- Common controller base constructor `0x4CEBC0` stores its first argument at `[controller+0x74]`. Common sync routine `0x4CED10`, called from `0x4C7B6F`, `0x4C7BBD`, and `0x4CC8CC`, dereferences `[controller+0x74]+0x08` and operates on that object's `+0x7C` collection. The exact runtime pointer identity between this target and the wrapper/model constructed by `0x4CF6B0` has not yet been proven; do not merge these chains solely from matching layouts.
+- Consequently, there are at least two statically distinct root-like object families exposing typed registries and five active slots. The save writer `0x420D1A` is associated with the larger root object carrying fields through `+0x47C`; it is not established that the compact `0x58ED7E` model object is the object serialized by that writer.
+
+**Next target:** prove the pointer chain feeding `[controller+0x74]` and classify the model's callers; then determine whether/where this model registry is copied or synchronized into the UI root registry. Continue to treat `root+0x7C` as an instance-relative field, not a process-wide singleton.
 ### Текущий статус и следующий вопрос
 
 FBM-001 частично выполнена: caller chain пяти active slots, DAT savegame writer `0x420D1A`, main section order and typed card/inventory serialization are reconstructed; completeness of the owned-Fairy roster in `root+0x7C` remains open. `0x43851C` is a component-local view builder, not a root-registry producer; `0x43848D` merges existing registry data into a temporary collection, with source semantics still open. Next trace direct `0x437EC1` callers and determine which paths create Fairy entries beyond the five active slots.
