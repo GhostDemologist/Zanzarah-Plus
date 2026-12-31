@@ -5464,16 +5464,16 @@ The earlier correction that ruled out Book slot 0 was based on conflating the ge
 **Current conclusion:** the runtime caller of Book slot 0 `0x470460` is confirmed: `0x427B1B` F1 action → `0x42701F`/`0x4272E0` current-child selection → `0x42824A` → `0x4431D7` → Book vtable slot 0. The draw method is `0x428274` → `0x4431FA` → Book slot `+0x04` (`0x470506`). The producer of pointer coordinates `[Book+0x5C]`/`[Book+0x60]` remains unresolved.
 
 
-## Book pointer-coordinate producer: narrowed but unresolved (2026-12-31)
+## Book pointer-coordinate producer identified (2026-12-31)
 
-With the Book current-child dispatch chain established, traced the immediate pre-update and nearby input-context paths to identify who writes `[Book+0x5C]`/`[Book+0x60]`.
+A follow-up through the base UI pre-update resolved the writer that the previous bounded pass had missed. The earlier conclusion that the producer was outside the traced Book/base update path is superseded.
 
-- `0x4431D7` calls `0x443171` before the Book vtable slot-0 method. `0x443171` reads `[Book+0x5C]` and `[Book+0x60]`, passes them to `0x47869B` on `[Book+0x1C]`, and updates the component-manager hover/child state. It does not write either coordinate field.
-- `0x47869B` iterates the component list and forwards the supplied coordinates to child hit-test method `0x478C39`; it does not write the Book coordinate fields.
-- Base constructor `0x4430FF` initializes the shared UI context and component manager, but contains no explicit store to `+0x5C` or `+0x60`. The derived constructor `0x46FC48` also has no explicit store to these fields in its traced body.
-- The Book's `+0x08` context points to root+`0x2780`. That object is constructed by `0x4064E0` (vtable `0x005A54CC`); its helper `0x406BD6` creates a 29-entry array of three-DWORD records. This is a separate input/configuration context and is not established as the mouse-coordinate producer.
-- Root input handler `0x42A354` uses `0x42FE26`/`0x42FE61` and the root+`0x2A0` transform helper. No direct write to the Book object's `+0x5C`/`+0x60` fields was identified in this traced path.
-- A global search found many unrelated writes to object offsets `+0x5C`/`+0x60`; those cannot be attributed to Book without an object-identity/data-flow chain. In particular, UI layout setter `0x435569` is called from `0x433653` on `[object+0x160]`, which is not proven to be the Book main object.
+- `0x4431D7` (generic current-child dispatch) calls `0x443171` before invoking the current object's vtable slot 0. For the Book path, this is reached from parent update `0x42824A` with `ECX=[parent+0x38]` pointing to the Book main object.
+- `0x443171` sets `EDI=Book+0x44`, calls `0x422464`, and branches unless the BYTE at `[Book+0x44]` is nonzero. `0x422464` is simply `mov al,[ecx]; ret`: this byte is the enable/gate for the input context.
+- When enabled, `0x443171` calls `0x4223A9` with `ECX=Book+0x44`. That function obtains/combines pointer-coordinate components through indirect calls via global function slots `0x005A5278`, `0x005A5298`, and `0x005A52B0`, then stores the resulting integer coordinates at context offsets `+0x18` and `+0x1C`. Since the context is embedded at `Book+0x44`, these stores are exactly `[Book+0x5C]` and `[Book+0x60]`.
+- After refreshing the coordinates, `0x443171` pushes `[Book+0x60]` and `[Book+0x5C]` and calls `0x47869B` on `[Book+0x1C]` for child-component hit-testing. The Book's own method `0x47037D` then consumes the same fields for the 9×9 grid hit-test.
+- `0x4223A9` also calls `0x4078F1` using the pointer stored at `[Book+0x48]` plus `0x7D4` and a local point structure. `0x4078F1` applies a transform using context dimensions at offsets `+0x13C/+0x140` and several virtual methods on the object at `[context+0x04]`. The exact coordinate spaces and semantics of the indirect function slots remain to be named; do not yet describe this as a proven screen-to-client or client-to-world conversion.
+- The byte ranges `0x4223A9–0x422430`, `0x422464–0x422467`, and `0x443171–0x4431D7` are identical in the supplied vanilla, 1366x768 baseline, and BookFix EXEs. The Book-specific hook/candidate does not replace this shared coordinate producer.
 
-**Conclusion:** the fields are consumed as integer pointer coordinates by both generic pre-update hit-testing (`0x443171`/`0x47869B`) and Book grid hit-testing (`0x47037D`), but the writer remains outside the traced Book class and parent update path. No candidate from the broad offset scan is promoted to a Book writer without proof of object identity.
+**Conclusion:** the upstream writer is now established: enabled base input context `Book+0x44` → `0x4223A9` → `Book+0x5C/+0x60`. Remaining work is to identify the indirect input-provider slots and precisely characterize the `0x4078F1` transform, not to continue searching generic `+0x5C/+0x60` writes.
 
