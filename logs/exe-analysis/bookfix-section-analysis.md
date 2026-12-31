@@ -3455,3 +3455,30 @@ Screen registry ownership remains the controlling lifetime: registry destructor 
 ### Следующий шаг
 
 Проследить конкретный root screen registry, передаваемый в Book constructor: установить, какие методы наполняют именно его `+0x7C`, какие данные/условия определяют набор Fairy EntityIds и как этот набор соотносится с owned/inventory Fairy records. Для этого продолжить анализ parent screen lifecycle and callsites of `0x437EC1`, не перенося выводы из других screen contexts на Book без доказательства.
+
+## Root screen vtable method that registers Fairy entries (2026-12-31)
+
+### Root screen identity
+
+Constructor `0x41E99D` first invokes base screen constructor `0x4226D6` on root `this`. `0x4226D6` initializes `root+0x7C` via `0x437E32` (registry collection), stores root/context at `+0x78`, initializes the adjacent collection at `+0xC0`, and sets base vtable `0x5A5E40`. Later in the derived constructor `0x41EBC8` installs vtable `0x5A5DC0` on the same root object. The vtable at `0x5A5DC0` contains function `0x421F02` at slot `+0x28`.
+
+Book constructor receives this root screen pointer (the same pointer is saved in `[Book+0x0C]`). Book activation uses `[Book+0x0C]+0x7C`; therefore the registry queried by `0x43870E` is the root screen's own `+0x7C` registry.
+
+### Method 0x421F02
+
+`0x421F02` is not an unrelated helper: it is a method in the derived root screen vtable at slot `+0x28`. Its relevant path:
+1. Rejects a negative Fairy EntityId argument.
+2. Calls `0x437EC1(root+0x7C, EntityId, -1)` to create and append the 0xD4-byte Fairy UI entry.
+3. Calls the new entry's virtual slot `+0x04` to obtain the Fairy data record.
+4. Calls `0x492C13` with that record and a caller-supplied property/index parameter.
+5. Allocates a `0x324`-byte associated screen object and constructs it through `0x42CF4A`, passing the Fairy UI entry and root screen context.
+6. Adds the associated object to the separate collection at `root+0xC0` through `0x42FB9D`.
+7. For optional arguments at `[ebp+0x14]`, `[ebp+0x18]`, `[ebp+0x1C]`, `[ebp+0x20]`, creates additional 0x20-byte registry objects via `0x437F43` and links them to the associated screen object through `0x439960`.
+
+Thus the root screen method explicitly creates the Fairy wrapper in `+0x7C` and a separate associated visual/state object in `+0xC0`. This is a concrete producer for the exact root registry that Book later filters; it is no longer necessary to infer all Fairy UI entries from unrelated screen contexts.
+
+### Relationship to Book and unresolved population policy
+
+Book does not call `0x421F02` while building its local list. It enumerates Fairy records and selects the wrappers already created by root screen methods. This makes the root registry population policy a key part of Book's effective data source.
+
+Confirmed: `0x421F02` can register a Fairy entry by EntityId in the Book-visible root registry. Not yet confirmed: which caller/events invoke this virtual method for each owned Fairy, whether the registry is repopulated on inventory changes, and whether every owned Fairy is represented exactly once. The caller-side inventory/collection policy remains the next target.
