@@ -21,6 +21,8 @@ zzio — независимый проект реимплементации Zanz
 - [Spell Damage](spell-damage.md) — SpellRow/FairyRow поля и проверка отсутствия найденной формулы в изученном срезе zzio.
 - [Savegame: структура сохранения](savegame-format.md) — zzio/Savegame.cs, ZZVersion.cs и InventoryCard.cs.
 
+| CardId / Item-Spell-Fairy mapping | zzio/primitives/CardId.cs; zzio/db/ItemRow.cs; SpellRow.cs; FairyRow.cs | 16a1aa90e818e8b568727f7480d5835c22b5ad35 | CardType Item=0, Spell=1, Fairy=2; raw fields type byte at bits 8..15, entity ID at bits 16..31; row CardId cells 1/2/3 respectively | Original EXE dispatcher 0x00437E7C and constructors 0x00481375/0x0044ADBA/0x00438B66 independently align with type values and row property indices; Book vector 0x0043870E uses Fairy tag0/property3 | Static crosswalk in logs/exe-analysis/bookfix-section-analysis.md; runtime data and all row mappings still require independent original-data verification |
+
 ## Ограничения
 
 - Наличие класса, метода или алгоритма в zzio доказывает только то, что так реализовано в zzio.
