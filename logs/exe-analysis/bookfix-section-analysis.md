@@ -3382,3 +3382,76 @@ Call-sites 0x46767B, 0x46C4AF, 0x46C686, 0x46C7D5, 0x46D2CC, 0x47E33F и 0x58DE2
 ### Исправление прежних записей
 
 Ранее записанное утверждение, что Book registry сопоставляет pointer на property value/record с `[entry+0x04]`, неверно: `0x492980` возвращает pointer на локальный out DWORD, а `0x4381D1` сравнивает его содержимое — raw CardId. Ранее использованное сопоставление CardId с `UID` также неверно: CardId — отдельный packed type с EntityId в старшем WORD. Эти прежние формулировки superseded настоящим уточнением.
+
+## Fairy UI entry: constructor, CardId reconstruction, FairyRow resolution and ownership (2026-12-31)
+
+### 0x437EC1 creates the Fairy UI entry used by Book
+
+Разобран конкретный тип registry object, который соответствует Book grid entries:
+- `0x437EC1` выделяет `0xD4` bytes;
+- вызывает constructor `0x438B66` с 16-bit Fairy EntityId;
+- при append mode (`index == -1`) добавляет объект в screen registry через `0x43C03A`; при indexed mode записывает его в соответствующие backing arrays;
+- увеличивает reference count `[entry+0x0C]` и устанавливает registry dirty flag `[registry+0x24]`.
+
+Это отдельный класс от 0x18-byte wrapper, создаваемого `0x437FC2` через `0x481375`. Последний остаётся generic registry variant и не должен автоматически считаться Book Fairy entry.
+
+### 0x438B66 builds raw Fairy CardId from EntityId
+
+Constructor `0x438B66` получает 16-bit EntityId. Через `0x498F81` он формирует 4-byte query/value:
+- byte +0x01 = 2 (CardType.Fairy);
+- WORD +0x02 = переданный EntityId;
+- byte +0x00 = 0 (validation byte).
+
+Полученный DWORD имеет CardId packing `EntityId << 16 | 2 << 8`, то есть validation byte 0, CardType 2, EntityId в старшем WORD. Он передаётся в base initializer `0x481525`, который сохраняет его в `[entry+0x04]`.
+
+Затем constructor вызывает `0x439003` с тем же packed CardId. `0x439003` перечисляет global record registry, для каждой записи вызывает `0x492980(property index 3)` и сравнивает полученный raw DWORD CardId с переданным значением. При совпадении возвращает pointer на соответствующий Fairy record. Constructor сохраняет его в `[entry+0x14]`.
+
+Следовательно, объект содержит два уровня идентичности:
+- `[entry+0x04]` — полный packed CardId raw, построенный из Fairy EntityId;
+- `[entry+0x14]` — pointer на исходный FairyRow-like record, найденный по property index 3 CardId.
+
+Constructor устанавливает vtable `0x5A63E4`. Её virtual slot +0x04 ведёт к `0x481521`, который возвращает `[entry+0x14]`. Это объясняет Book draw loop: virtual getter +0x04 получает исходный Fairy record, после чего `0x492980` извлекает его CardId.
+
+### Exact Book matching chain
+
+Book initializer `0x43870E` перечисляет global records и для каждого получает raw CardId через `0x492980(property index 3)`. `0x4381D1` сравнивает этот raw DWORD с `[entry+0x04]` каждого screen registry object. Для Fairy entries, созданных `0x437EC1`/`0x438B66`, это точное сравнение одного и того же packed CardId.
+
+В Book draw loop:
+1. local list element — pointer на Fairy UI entry (0xD4-byte object);
+2. virtual slot +0x04 возвращает `[entry+0x14]`, pointer на Fairy data record;
+3. `0x492980` записывает property index 3 raw CardId в локальный DWORD;
+4. `WORD [localDWORD+2]` даёт Fairy CardId.EntityId и используется как globalIndex/page/cell identifier.
+
+Hit-test использует `WORD [entry+0x06]`, то есть high WORD из packed CardId, сохранённого в `[entry+0x04]`. Это связывает entry lookup, grid placement и hit-test через одну идентичность CardId.EntityId.
+
+### Lifecycle and ownership
+
+Fairy UI entry создаётся и регистрируется в parent screen registry через `0x437EC1`. Book `0x43870E` только находит существующие entries и сохраняет их pointers в local list; Book не создаёт эти 0xD4-byte objects и не владеет ими.
+
+Destructor path:
+- deleting destructor `0x438D41` вызывает `0x438D5D` и при delete flag вызывает allocator free `0x4D02E4`;
+- `0x438D5D` возвращает vtable к base `0x5A63E4`, очищает owned child components at `+0xA0` and `+0x8C`, затем вызывает base reset `0x48155E`;
+- `[entry+0x14]` Fairy record pointer не освобождается этим destructor; это non-owning reference to global record data.
+
+Screen registry ownership remains the controlling lifetime: registry destructor owns/deletes registered UI objects. Book local list owns only its pointer-array storage and is reset without deleting entries. This is consistent with the previously established registry ownership model.
+
+### One concrete producer path and its limits
+
+В `0x421F02` один из screen methods получает Fairy EntityId в аргументе, вызывает `0x437EC1` на `screen+0x7C` с append index `-1`, затем получает Fairy record через entry virtual slot +0x04 и использует его при создании/настройке соседнего `0x324`-byte screen object, который добавляется в collection около `screen+0xC0`.
+
+Отдельный путь `0x422048` вызывает `0x423621` для пяти параметров `1, 3, 7, 9, 11`. `0x423621` перечисляет Fairy records, извлекает CardId.EntityId, временно создаёт/использует Fairy UI object для проверки свойств, фильтрует candidates (в частности, проверяет EntityId < 0x4A и optional property constraint), случайно выбирает candidate и регистрирует его через `0x437EC1`. Это подтверждённый producer path для random Fairy UI selection, но не доказательство, что именно он формирует полный набор entries для Book.
+
+### Что теперь установлено и что остаётся открытым
+
+- Подтверждено: Book consumes 0xD4-byte Fairy UI entries created by `0x437EC1`/`0x438B66`, not the 0x18-byte wrapper created by `0x437FC2`.
+- Подтверждено: Fairy UI entry stores packed CardId raw at +0x04 and a non-owning Fairy record pointer at +0x14.
+- Подтверждено: constructor builds CardId from CardType 2 + 16-bit EntityId, then resolves the Fairy record by property index 3 CardId.
+- Подтверждено: virtual slot +0x04 returns Fairy record pointer; destructor does not own/free that global record.
+- Подтверждено: `0x421F02` and `0x423621` are concrete producers of Fairy UI entries in other screen paths.
+- Открыто: какой producer/population path наполняет именно root screen registry, который Book получает через `[Book+0x0C]+0x7C`, и создаёт ли он один entry на каждую принадлежащую игроку Fairy.
+- Открыто: точное значение optional property constraint в `0x423621`, а также семантика фиксированных параметров `1,3,7,9,11` у caller `0x422048`.
+- Открыто: поведение при повторной регистрации одного CardId в одном screen registry; `0x437EC1` append path сам по себе не выполняет явную дедупликацию.
+
+### Следующий шаг
+
+Проследить конкретный root screen registry, передаваемый в Book constructor: установить, какие методы наполняют именно его `+0x7C`, какие данные/условия определяют набор Fairy EntityIds и как этот набор соотносится с owned/inventory Fairy records. Для этого продолжить анализ parent screen lifecycle and callsites of `0x437EC1`, не перенося выводы из других screen contexts на Book без доказательства.
