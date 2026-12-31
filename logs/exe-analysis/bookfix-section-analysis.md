@@ -3978,3 +3978,28 @@ All three BookFix assets therefore use the default resource construction branch 
 The other descriptor members are passed through to `0x4E7FE0`, `0x4E79D0`, and `0x534AA0` during construction, but their precise schema and semantics are not yet established. The page and arrow descriptors currently contain zero in those fields, so their effect on these three assets is limited. Do not generalize this minimal BookFix descriptor to every engine resource descriptor.
 
 Also unresolved: the exact meaning of the resource handles stored at wrapper `+0x0C/+0x10`, and the concrete manager-side semantics of `0x4EA800` update and `0x4EA380` detach.
+
+## Resource-manager adapter family used by sprite wrappers (2026-12-31)
+
+Разбор соседних helpers `0x4EA2C0–0x4EA840` позволил уточнить, что wrapper operations are thin adapters over a shared manager object at global pointer `[0x606064]`.
+
+| Helper | Manager operation observed | Evidence / limit |
+|---|---|---|
+| `0x4EA380` | vtable `+0x5C`, then selected submanager object vtable `+0x144` | resource-handle detach/release path; returns 1 |
+| `0x4EA800` | vtable `+0x8C` | submits a two-DWORD coordinate payload and resource handle; returns original handle |
+| `0x4EA7C0` | vtable `+0x94` | submits handle plus two DWORD payload values; exact semantic label unknown |
+| `0x4EA6C0` | vtable `+0x88` | invokes manager operation on handle, returns original handle |
+| `0x4EA4E0` | vtable `+0x74` | manager lookup/creation path; further calls use selected manager array at offset `[0x605ED0]` |
+| `0x4EA460` | vtable `+0x78` | conditional update/registration path gated by flag bit `0x80` in resource record byte `+0x21` |
+| `0x4EA440` | none | returns DWORD `[record+0x10]` |
+| `0x4EA450` | none | returns `BYTE [record+0x23] << 8` |
+
+`0x56399F` specifically calls `0x4EA800` with `[wrapper+0]` and coordinates converted from floats `[wrapper+4]/[wrapper+8]` by `0x535370`. Thus the BookFix page/arrow sprite wrapper's update path is concretely a resource-manager vtable `+0x8C` call with a coordinate payload.
+
+`0x56397B` calls `0x4EA380`, which executes the vtable `+0x5C` and `+0x144` release sequence. `0x563984` refreshes cached wrapper handles `+0x0C/+0x10` by calling `0x4E7530` and `0x4EA440` on the resource handle.
+
+### What this does and does not establish
+
+Confirmed: sprite wrappers depend on one shared manager interface, with distinct manager operations for coordinate update, resource detach, and auxiliary handle refresh. This is not a self-contained sprite renderer.
+
+Not established: names or high-level meanings of the manager vtable methods, whether `+0x8C` performs immediate rendering or queues an update, and the ownership semantics of the auxiliary handles returned by `0x4E7530`/`0x4EA440`. Those require resolving the concrete manager implementation behind `[0x606064]` and its selected submanager.
