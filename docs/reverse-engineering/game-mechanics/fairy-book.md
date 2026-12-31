@@ -597,3 +597,16 @@ A separate, directly called producer path into the Book-visible registry was rec
 - Therefore `0x4665AD` performs a source-entry decrement/removal in contextWrapper+0x7C before resolving and creating the selected destination record. This is a transaction-like consume-and-create sequence, but its gameplay label (trade, reward, crafting, purchase, or another action) remains unproven.
 
 **Caller condition refined:** `0x4652F1` is reached in a state-machine branch after `0x4070F1` returns true. That branch calls `0x42CEED(component, 0)` and stores its return value in `[EBP-0x08]`; the `0x4665AD` branch is selected when this return value is exactly 3. `0x42CEED` accesses a pointer at component+0x18, updates its +0x58 state byte and a global pointer at `0x005F956C`, then returns the DWORD at component+0x14. Other callers compare this return value against object/type-like constants (for example `0x5001`, `0x9209`, and `0x0107`), so it is a type/selector code rather than a slot index. The meaning of code 3 in this component path and the global state flag remains unresolved.
+
+#### Active-slot to Book-registry reconciliation in host state handler (`0x4689B7`)
+
+A further host-component state handler contains a second direct operation that ensures the currently active Fairy has an entry in the Book-visible registry:
+
+- `0x4689B7` is a host-component method (`ESI=ECX`). The host constructor path `0x462F61` passes the shared context wrapper to base constructor `0x4430FF`, which stores it at host+0x0C. Therefore `[ESI+0x0C]` in this method is the context wrapper.
+- The method switches on DWORD `[host+0xB0C]` with cases 0–4. Case 3 enters the branch beginning at `0x468B28`; when its timer/threshold condition is met, it reaches the active-Fairy path at `0x468B7C`.
+- That path reads an active-slot index from `[host+0xB08]+0xF4`, then obtains the active-slot object from the collection rooted at `[host+0xB08]+0xC0` (through the internal array at +0x20). It reads the Fairy record pointer at activeSlot+0x284.
+- It resolves property 3/CardId through `0x492980`, extracts the high WORD as EntityId, then calls `0x437EC1(contextWrapper+0x7C, -1, EntityId)` at `0x468BB9`. The returned entry pointer is retained for subsequent UI/state work.
+- This is a separate active-slot-driven Book-registry ensure/create path. It reads the active slot from a host-owned manager, then inserts/obtains the corresponding Fairy entry in contextWrapper+0x7C. It does not use the saved rootScreen+0x7C collection as its target.
+- No direct call xref to `0x4689B7` was found in `.text`; its caller/virtual dispatch route remains unresolved. The state value 3 and timer condition also lack a gameplay label.
+
+**Interpretation:** Book-visible registry population is not limited to global-map enumeration or explicit transaction-like insertion. The host state machine also ensures that a Fairy currently present in an active slot is represented in the Book registry. This is a plausible synchronization route from active-slot state into the Book registry, but it does not yet prove synchronization from the full saved InventoryCard collection.
