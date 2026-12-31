@@ -3493,7 +3493,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 - 0x004A98C2 вызывает 0x0042106C с ECX=[eventObject+8]; следовательно, normalized dispatch value берётся из поля +0x284 отдельного linked object, а не вычисляется непосредственно из сравнения с "exit".
 - Setter 0x00421073 записывает DWORD в [object+0x284]; его callers существуют в нескольких ветвях родительской подсистемы, но producer именно значения 15 для объекта [eventObject+8] пока не установлен.
 
-Поэтому связь "exit" → dispatch value 15 остаётся гипотезой, основанной на соседстве в одном parser/control-flow path, а не доказанным прямым mapping. Надёжный факт остаётся прежним: когда linked object+0x284 == 15, dispatch method выбирает 0x004ADEB1; при condition=1 этот handler активирует Book state 6 и вызывает 0x004629CA.
+Позднейшая проверка control flow уточнила это предположение: ветвь, распознающая literal "exit" (0x004A2EFD–0x004A2F38), при наличии event object непосредственно вызывает 0x004A5CD3 с аргументом 4 и затем выходит на epilogue 0x004A3D11. Она не проходит через отдельный call site 0x004A3B04, который вызывает event object virtual +4. Следовательно, связь "exit" → dispatch value 15 не только не доказана, но противоречит прямому setter call в этой ветви: здесь устанавливается code 4. Dispatch code 15 по-прежнему является отдельной подтверждённой ветвью 0x004A98C2 → 0x004ADEB1; его producer ещё требует установления.
 
 
 ## Dispatch state field +0x284: setter and producer xref audit (2026-12-31)
@@ -3514,7 +3514,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB
 
 Таким образом, normalized dispatch value 15 — подтверждённая ветвь dispatch, но его producer в конкретном linked object не найден. Не приписывать его команде "exit": 0x004784D6 сравнивает строки, а 0x004A5CD3 отдельно меняет state code; прямого data-flow между ними нет.
 
-**Следующий приоритет:** установить точный тип объекта [eventObject+8] (его vtable/constructor, в текущем caller это parent+0x77E8) и все writes к его +0x284. Если code 15 формируется внешним script/event producer, потребуется проследить соответствующий setter/callback chain.
+**Следующий приоритет:** исследовать реальный linked object [eventObject+8] = parent+0x7320 (vtable 0x005A5DC0), его setter callsites и динамические значения. Поле +0x284 инициализируется в constructor 0x0041E99D и меняется через 0x00421073/0x004A5CD3.
 
 
 ## Уточнение typed-record property reads в Book content helper 0x004629CA (2026-12-31)
@@ -3595,3 +3595,77 @@ Function 0x00475065 copies three DWORDs starting at Book+0x1A8 into Book+0x1B4..
 - Book destructor очищает string +0x1AC.
 
 **Открыто:** идентифицировать объект 0x00474F3C/0x004750FB отдельно, если его механика окажется связанной с Book через конкретный pointer/data-flow. До этого он исключён из Book dependency graph.
+
+
+## Исправление event-dispatch owner pointer и трассировка поля +0x284 (2026-12-31)
+
+### 1. Исправление identity linked object
+
+Повторная проверка x86 stack argument order в call site 0x004A22E6 и тел 0x004A973D/0x004A5BA9 показала:
+- 0x004A22E6 передаёт в constructor 0x004A973D аргументы (слева направо): parent+0x77AC, parent+0x7320, parent+0x77E8;
+- 0x004A973D вызывает 0x004A5BA9 с base arguments 0x10000, arg1, arg2; base initializer сохраняет arg2 в [eventObject+0x08], arg1 — в [eventObject+0x0C];
+- третий аргумент arg3 записывается отдельно в [eventObject+0x2FC].
+
+Следовательно:
+- [eventObject+0x08] = parent+0x7320 — объект, из которого 0x004A98C2 получает dispatch code;
+- [eventObject+0x2FC] = parent+0x77E8 — отдельный linked object, не источник поля +0x284;
+- [eventObject+0x0C] = parent+0x77AC.
+
+Предыдущая запись, называвшая parent+0x77E8 объектом [eventObject+8], была ошибочной. Её заменяет это уточнение. Это исправление не меняет выводы о Book activation handler, но меняет направление поиска producer для dispatch code.
+
+### 2. Тип и lifecycle объекта parent+0x7320
+
+Outer constructor 0x004A1BD5 вызывает:
+- 0x0041E99D с ECX=parent+0x7320 (call site 0x004A1C24);
+- 0x0058F2A5 для parent+0x77AC;
+- 0x004A5B1C для parent+0x77E8.
+
+Constructor 0x0041E99D устанавливает vtable 0x005A5DC0 и инициализирует:
+- DWORD [this+0x284] = -1;
+- BYTE [this+0x280] = 0;
+- BYTE [this+0x288] = 0;
+- DWORD [this+0x294] = 0 и [this+0x298] = 0;
+- остальные embedded members, включая source child +0x188 и component +0xC0.
+
+Outer destructor вызывает 0x0041ED58 с ECX=parent+0x7320 (call site 0x004A1F6E). Это destructor/cleanup path того же класса/vtable.
+
+Таким образом, event dispatch code находится в поле +0x284 отдельного embedded owner/state object, а не в event object и не в объекте parent+0x77E8.
+
+### 3. Setter/getter и наблюдаемые producer paths
+
+- 0x0042106C возвращает DWORD [object+0x284].
+- 0x00421073 записывает DWORD в [object+0x284].
+- 0x004A5CD3 — state-change wrapper: сравнивает текущее значение через 0x0042106C, при отличии вызывает 0x00421073, затем обновляет state subobject [eventObject+0x25C] через 0x004B44C9.
+- 0x004A98C2 вызывает 0x0042106C с ECX=[eventObject+8], то есть читает [parent+0x7320+0x284], затем использует это значение как jump-table index.
+
+У 0x004A5CD3 найдены многочисленные callers с literal values (0, 1, 4, 6, 7, 10, 14, 16, 17, 21, 24, 27, 28, 31, 33, 36–46 и др.) и callers, передающих register values. Среди непосредственных literal arguments value 15 decimal (0x0F) в просмотренном call-site set не найдено. Immediate 0x15 на call site 0x004AEC7B означает 21 decimal, а не 15.
+
+Дополнительно найден parser branch для ASCII command "load":
+- string "load" at VA 0x005CC53C сравнивается в функции 0x004A2CCB;
+- при совпадении branch 0x004A3770–0x004A3799 вызывает 0x00420EAD, затем 0x00421073 с ECX=parent+0x7320 и value=ESI;
+- ESI в этой функции получен из helper 0x004A40D5, который ищет байт из одного string object в другом и возвращает позицию/offset; это не подтверждённый integer parser.
+- Поэтому ветвь "load" является кандидатом на динамический producer state value, но семантика ESI и конкретное получение 15 пока не доказаны.
+
+Ветка literal "exit" (VA 0x005C5B00) в той же функции устанавливает state code 4 через 0x004A5CD3 и затем выходит на epilogue. Она не является call path к 0x004A3B04. Ранее сделанная ассоциация "exit → dispatch code 15" отменена.
+
+### 4. Независимость от BookFix patch
+
+SHA-256:
+- BookFix: f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c;
+- baseline 1366x768: b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456.
+
+Побайтно сравнены диапазоны VA:
+- 0x0041E99D–0x0041ECAC (constructor parent+0x7320);
+- 0x0041ED58–0x0041F000 (destructor/adjacent methods);
+- 0x004A2CCB–0x004A3D11 (command parser);
+- 0x004A5BA9–0x004A5D20 (event object base init/state wrapper);
+- 0x004A98C2–0x004A9A2A (dispatch method);
+- 0x004ADEB1–0x004ADF1B (Book activation handler).
+
+Во всех шести диапазонах различий не найдено. Это подтверждает, что описанная parser/dispatch логика является общей частью baseline и BookFix образа; она не создана BookFix patch.
+
+**Подтверждено статически:** identity [eventObject+8] = parent+0x7320; vtable/constructor/destructor linked owner; +0x284 initialization/getter/setter; literal exit → code 4; load branch sets dynamic ESI value; Book activation case 15 остаётся без установленного конкретного producer.
+
+**Не установлено:** точная семантика ESI в load branch; какой конкретный input даёт ESI=15; source of eventObject payload +0x28/+0x2C/+0x30; все dynamic writers to +0x284; actual runtime ordering and conditions.
+
+**Следующий приоритет:** проследить parser command "load" и другие register-value setters до источника ESI, проверить все command handlers 0x004A2CCB и caller of event dispatcher 0x004A3B04; затем искать записи +0x284 по другим event/state paths, не ограничиваясь 0x004A5CD3.
