@@ -2204,3 +2204,16 @@ This generic-call evidence reduces confidence that the indexed-entry records are
 Подтверждено: lookup key — один DWORD, передаваемый по адресу; candidate +0x10 не сравнивается внутри lookup; shared iterator singleton освобождается в общем shutdown path.
 
 Не подтверждено: семантический тип ключа, назначение candidate +0x10, точный тип записей singleton, конкретная связь Book iterator sequence с владельцем/регистратором intrusive-list nodes, и runtime lifetime отдельных records. Эти сведения нельзя выводить только из общего использования sentinel.
+
+
+### Iterator backing structure: ordered-node traversal evidence
+
+Дополнительно проверены `0x0048CF06`, `0x0048CF42`, `0x0048CFC8`, `0x0042388B` и связанный global sentinel:
+
+- `0x0048CF06` создаёт локальный iterator state: вызывает `0x00489FFF`, сохраняет один byte mode/selector, повторно получает singleton, сохраняет указатель на его embedded region `singleton+4` в local state `+8`, затем вызывает `0x0048CF42`.
+- `0x0048CF42` вызывает `0x00423942` для получения начального узла/границы, затем `0x0048CF8E` и сохраняет найденный node pointer в local state `+4`. После повторного `0x00423942` выполняется проверка node key.
+- `0x0048CFC8` обходит структуру от `[container+4]`, использует global sentinel `0x005F8388`, сравнивает query DWORD с node field `+0x0C`, и переходит по links node `+0` либо `+8`. Это подтверждает ordered tree-like node traversal с key в +0x0C и sentinel termination для данного helper path.
+- `0x0042388B` — successor/next traversal по link fields: берёт node из iterator state, проходит links и сравнивает с тем же `0x005F8388`. Он не является простым increment указателя на массив.
+- `0x00423942` — более сложный helper, который строит/использует временные query objects и вызывает `0x00423ADF`; по одному этому фрагменту его точную роль (lower-bound, find, insert-or-find или иной container operation) не фиксирую.
+
+Это позволяет уточнить модель Book iteration: Book population получает records через локальный iterator, который читает shared singleton-backed ordered-node structure; продвижение использует sentinel-linked node navigation. Однако пока не доказано, что все узлы глобального sentinel принадлежат только этому singleton/container, и не установлен точный доменный тип node payload. Называть структуру конкретным STL-контейнером или C++ типом без RTTI/source evidence нельзя.
