@@ -431,7 +431,7 @@
 
 | ID | Исследовательская задача | Статус | Уже установлено | Следующий шаг / критерий закрытия |
 |---|---|---|---|---|
-| FBM-001 | Установить источник и семантику root Fairy registry за пределами пяти active slots: save-backed descriptor, runtime producers и roster synchronization | **Частично выполнена** | Caller chain пяти active slots: 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C → root vtable slot +0x28 / 0x421F02; отдельный save-backed rebuild: 0x420EAD → 0x420FBD → 0x420C65 → 0x438360. Детали — fairy-book.md и соответствующий раздел BookFix journal. | Проследить producer descriptor ..\Save\%04d.dat, установить типы/смысл его records и доказать, содержит ли он полный owned roster или только screen/UI state. Найти runtime writers пяти групп global pointer cells; определить triggers для rebuild/update. Не повторять уже закрытые конструкторы и active-slot setter/clear path. |
+| FBM-001 | Установить источник и семантику root Fairy registry за пределами пяти active slots: save-backed descriptor, runtime producers и roster synchronization | **Частично выполнена** | Caller chain пяти active slots: 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C → root vtable slot +0x28 / 0x421F02; отдельный save-backed rebuild: 0x420EAD → 0x420FBD → 0x420C65 → 0x438360. Детали — fairy-book.md и соответствующий раздел BookFix journal. | Проследить producer descriptor ..\Save\_%04d.dat, установить типы/смысл его records и доказать, содержит ли он полный owned roster или только screen/UI state. Найти runtime writers пяти групп global pointer cells; определить triggers для rebuild/update. Не повторять уже закрытые конструкторы и active-slot setter/clear path. |
 
 
 ## 11. Протокол сверки новых пользовательских сведений с базой знаний
