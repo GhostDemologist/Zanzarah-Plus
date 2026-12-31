@@ -2247,3 +2247,25 @@ This generic-call evidence reduces confidence that the indexed-entry records are
 - `0x00461DA0` вызывает deleting virtual slot +0x08 для вложенного object `[this+0x15C]`, затем передаёт `this+0x1C` в `0x004786D5` и `this+0x44` в `0x00422345`. `0x004786D5` обходит embedded collection через `0x0042386B` и вызывает per-entry virtual callback `0x00478C16` для entries с положительным внутренним selector `[entry+8]). Это доказывает, что collection teardown включает обход её records; точное владение каждым payload и последствия callback ещё требуют анализа.
 
 Важная связь: один и тот же shared singleton-backed ordered structure используется и в Book population iterator, и в constructor source object для поиска четырёх записей. Это усиливает вывод о shared registry/container infrastructure, но не доказывает, что конкретные Book records и четыре UI records находятся в одной и той же логической коллекции или имеют один доменный тип.
+
+
+### Уточнение teardown embedded collection: фактический parent-owned deleting path
+
+Разведены два ранее соседних, но разных cleanup path для source object:
+
+1. **Обычный virtual method slot +0x04 (0x00461DA0)**:
+   - вызывает deleting slot +0x08 вложенного object [this+0x15C];
+   - вызывает 0x004786D5(this+0x1C);
+   - вызывает 0x00422345(this+0x44).
+   Это отдельный virtual method; в просмотренном parent destructor нет прямого вызова slot +0x04.
+
+2. **Подтверждённый parent-owned deleting path**:
+   - parent destructor 0x00426DFF вызывает slot +0x08 объекта [parent+0x7C];
+   - vtable 0x005A6C98 slot +0x08 = 0x00455EAB;
+   - 0x00455EAB вызывает 0x0045D7FB;
+   - 0x0045D7FB переходит в 0x00443163;
+   - 0x00443163 меняет vtable/base view и переходит в 0x004785AF;
+   - 0x004785AF вызывает 0x004785F1, затем очищает embedded member +0x28 через 0x004222F4 и освобождает/сбрасывает member +0x04 через 0x0040D482;
+   - 0x004785F1 обходит entries embedded collection, для каждого ненулевого child pointer [entry+0x20] вызывает его virtual slot +0x08 с deleting flag 1; после обхода вызывает 0x004787A7 для дальнейшего cleanup backing structure.
+
+Таким образом, при уничтожении parent-owned source object embedded collection this+0x1C очищается через base destructor helper 0x004785AF / 0x004785F1, а не через обычный virtual method 0x00461DA0. Не следует считать slot +0x04 обязательной частью deleting sequence. Точный контракт 0x004787A7 и нижележащего allocator cleanup ещё требует отдельного анализа.
