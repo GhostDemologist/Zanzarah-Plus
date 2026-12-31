@@ -684,3 +684,18 @@ Reinspection of all statically visible calls to `0x421792` and `0x421775` refine
 
 **Transfer contract:** a compatible implementation must preserve the identity comparison on unbind, the distinction between current manager pointer (+0x294), retained lookup key (+0x298), and validity byte (+0x488), plus the ordering of clear → publish during replacement. Clearing +0x294 alone is not equivalent to resetting the binding record because the client path can use +0x298 to find a replacement manager.
 
+
+#### Manager lookup key identity: generated object ID at +0x74
+
+The retained rootScreen+0x298 key is not an arbitrary payload copied from a manager. The constructor chain shows it is the manager object's generated identity value:
+
+- `0x58F3A3` allocates a 0x1CC-byte object and constructs it through `0x474834`; the returned object is inserted into the owning collection at owner+0x10 through `0x43C03A`.
+- `0x474834` calls base constructor `0x4226D6` with type value 3, then sets the derived vtable to `0x005A71C4`. It initializes the object's nested +0x100 structure and related fields.
+- `0x4226D6` calls `0x4242E3`. That base constructor stores the supplied type value at object+0x10, initializes other base fields, reads the DWORD at global `0x005C8158` into object+0x74, and increments `0x005C8158`.
+- The same `0x4226D6` constructor initializes the five-slot subobject at object+0xC0 through `0x42F947`; the manager's selected-slot index is later read at +0xF4, and its pointer array is the internal array reached at +0xE0.
+- Therefore, for objects created through this constructor chain, +0x74 is a generated per-object identity/serial, and rootScreen+0x298 stores that identity when the object is published. Client re-resolution through `0x43AF97` matches candidate objects by this generated identity.
+- The only direct code references to global `0x005C8158` found in `.text` are its read and increment in `0x4242E3`. Its initial value and wraparound behavior are not established.
+- `0x58F3A3` has callers in several workflows (`0x4A7CBB`, `0x4AE869`, `0x58F634`, `0x58F86E`); these callers create/obtain the same structurally typed object through the shared constructor. Their complete gameplay roles are not yet established.
+
+**Interpretation:** rootScreen+0x298 is a stable lookup key for a generated object identity, not a raw pointer and not necessarily a network/player ID. The server and client can hold different object instances while resolving the same logical manager identity through this serial value; whether all these paths share the same lifetime domain remains to be validated.
+
