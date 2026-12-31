@@ -5212,3 +5212,16 @@ Follow-up on the documented F1/Book activation path distinguishes the Book main 
 
 **Conclusion:** the static F1-associated input action path selects the Book main object through `[parent+0x64]`. The separate `Book+0x198` state/tween object exists and is destroyed by the Book destructor, but its user-facing role and any direct F1 relationship remain unresolved. The physical key binding for internal input action code `0x18` remains grounded in the existing documented/user-observed mapping, not in this EXE code alone.
 
+
+## Book+0x198 child is a resource-state tween object (2026-12-31)
+
+The Book constructor's previously noted `+0x198` pointer is now traced to its constructor and virtual methods.
+
+- In Book constructor `0x46FC48`, a `0x6C`-byte object is allocated and initialized through `0x47E70C`; its returned pointer is stored at `[Book+0x198]` (`0x46FF3C`).
+- `0x47E70C` installs vtable `0x005A7300`. It initializes `+0x5C` with a resource/context pointer, `+0x60` with an inactive flag, `+0x64` with float `-1.0`, and `+0x68` with the initial target state copied from `+0x24`; it also calls `0x4789F4` with the supplied state/transition parameters.
+- `0x47E75C` is the update method: when `+0x60` is enabled it adds delta time from the supplied update object to float `[this+0x64]`; when the progress crosses the completion threshold, it resets progress and either clears or commits the target state at `[this+0x24]`.
+- `0x47E7A9` is the draw/apply method: if `[this+0x24] != -1`, it calls `0x55D5B1` with resource/context pointer `[this+0x5C]`, stored parameters `[this+0x14]`/`[this+0x18]`, and the current state value.
+- `0x47E7C3` copies target `[+0x68]` to current state `[+0x24]`, enables `[+0x60]`, and resets progress `[+0x64]` to `-1.0`. `0x47E7D5` copies the target, disables the flag, and resets progress.
+
+**Interpretation:** `[Book+0x198]` is a resource-state tween/transition object, not a scalar Book state and not a separately identified screen child. Its precise visual purpose depends on the resource/state values passed to `0x47E70C` and `0x55D5B1`; those semantics are still open. The F1-associated input action selects the Book main object, but no proof yet shows that F1 directly invokes `0x47E7C3` on this tween.
+
