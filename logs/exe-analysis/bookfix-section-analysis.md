@@ -3184,3 +3184,16 @@ Original EXE ActorEx manager constructor 0x560856 initializes:
 - body/wings AnimationPoolID fields также инициализируются -1.
 
 Это реальное различие default state между двумя реализациями. Неизвестно, является ли оно намеренным compatibility choice или несущественно, потому что игровые .aed files всегда содержат AttachWingsToBone. При переносе нельзя автоматически копировать zzio default -1 без проверки оригинального поведения.
+
+
+### AnimationType storage in runtime pools
+
+0x560BFE passes each Body/Wings animation filename and its parsed type to 0x4165C9 after building the ActorsEx .ska path.
+
+0x4165C9:
+- creates/loads the animation resource via 0x4062F7 and 0x406361;
+- stores the resulting resource pointer in the pool's pointer array;
+- stores the AnimationType as a BYTE in a parallel array;
+- records the resulting pool index in the per-animation lookup array.
+
+Следовательно, AnimationFilename sections в .aed — это пары (filename, AnimationType), а runtime ActorEx pool хранит resource pointers и отдельный 8-bit type tag. Для DLL переноса недостаточно загрузить набор .ska files: необходимо сохранить типы анимаций и mapping к pool indices.
