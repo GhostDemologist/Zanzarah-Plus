@@ -577,3 +577,16 @@ Further direct-call enumeration of `0x437EC1` found another host-subobject produ
 - A full `.text` direct-call scan finds no direct `call 0x46C560`; the method is reached through its vtable entry. Generic virtual call sites using slot +0xEC exist at `0x4076FB`, `0x4091BA`, and `0x490013`, but the receiver vtable at those sites has not been proven to be `0x005A6CF0`. Therefore this establishes a callable virtual path, not a confirmed runtime trigger.
 
 **Interpretation:** the Book-visible registry has at least two statically identified population mechanisms: the global-map reconciliation routine `0x46D282`/`0x46C16C` and the explicit Fairy insertion/active-slot routine `0x46C560`. The first has no proven runtime trigger; the second has no proven receiver-specific caller. Both are separate from the DAT InventoryCard collection updated by `0x4CED10`.
+
+#### Directly called context-wrapper registry mutation from the parent UI component (`0x4665AD`)
+
+A separate, directly called producer path into the Book-visible registry was reconstructed from the parent UI component:
+
+- Parent UI constructor `0x426835` receives the context-wrapper pointer as its second argument (`EDI=[EBP+0x0C]`). It constructs the component at parent+0x1C through `0x462F61`, passing that context wrapper and `&[parent+0x1C]`.
+- `0x462F61` constructs its embedded subcomponent at `component+0x150` through `0x463474`. The latter stores its first argument (the context wrapper) at subcomponent+0x00 and the component pointer at subcomponent+0x08. Therefore `[this]` inside `0x4665AD` is constructor-proven to be the shared context wrapper.
+- Direct caller `0x4652F1` sets `ECX=component+0x150` and calls `0x4665AD`. The call is reached in the branch where the component's +0x160 counter is positive and the local state selector at `[EBP-0x08]` is 3. This is a confirmed static caller; the user-facing/gameplay meaning of that state value is not yet known.
+- `0x4665AD` computes a per-entry index from `this+0x28`, reads a type/selector value from a 0x14-byte-stride table beginning at this+0x130, and reads the associated key from this+0x24. It first queries/updates contextWrapper+0x7C through `0x4381FF`/`0x4380B4`.
+- It then resolves a database record through singleton `0x489FFF` and `0x428379`, reads property 3 via `0x492980`, and branches on the selector value. Selector 2 calls `0x437EC1(contextWrapper+0x7C, -1, EntityId)`; selector 1 calls `0x437F43`; selector 0 calls `0x437FC2`. The exact meaning of these three selector values and the sentinel -1 is not yet established.
+- After insertion/lookup, the method updates the component's local state through `0x463643`, `0x466704`, `0x4666CD`, and `0x422453`. The sequence is consistent with a UI component processing a selected database-backed card, but it is not sufficient to name the action as acquisition, purchase, or equipping.
+
+**Interpretation:** unlike `0x46D282` and `0x46C560`, this path has a direct static caller and a constructor-proven owner pointer. It definitely mutates contextWrapper+0x7C, which is the Book-visible registry. It is the strongest currently traced non-reconciliation producer path; runtime frequency and exact user action remain unknown.
