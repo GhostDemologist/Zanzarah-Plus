@@ -3256,3 +3256,14 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 **Не установлено:** полная семантика 0x004222F4; точные vtable types всех Book+0x1C payloads; вызывается ли Book +0x10 при каждом выходе из Book state; lifetime Book+0x164/+0x180/+0x198 при abrupt teardown.
 
 **Следующий приоритет:** caller/state-switch graph для Book +0x10 (0x0047087B) и Book destructor +8 (0x00470323); проверить, есть ли сценарии финального cleanup без предварительного +0x10, и как parent state manager удерживает/освобождает Book pointer.
+
+
+### Поправка к формулировке 0x004785F1 (2026-12-31)
+
+Уточнение после повторной сверки регистров и базовых адресов: первый callback virtual +8 внутри 0x004785F1 вызывается не для каждого active entry коллекции. Функция использует:
+- EDI = Book+0x1C (subobject);
+- ESI = Book+0x20 (embedded collection);
+- DWORD [EDI+0x20] = отдельный current/selected payload pointer, для которого при ненулевом значении вызывается virtual +8 с аргументом 1;
+- затем 0x004787A7 проходит payload slots embedded collection и вызывает 0x004787CE для каждого ненулевого slot.
+
+Именно 0x004787CE выполняет virtual +8 cleanup для payload entries, если byte flag коллекции [collection+0x20] установлен. Не смешивать отдельный pointer [Book+0x3C] с полем byte flag [Book+0x40] коллекции. Предыдущий абзац § «0x004785F1» следует читать с этим уточнением.
