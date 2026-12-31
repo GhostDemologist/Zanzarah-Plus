@@ -221,46 +221,52 @@ Load path `0x438360` очищает старую root registry, читает ч�
 
 Эти пути нужно учитывать как consumers и view-building зависимости, но не считать источниками наполнения root registry.
 
-#### Book-side lazy registration of the selected Fairy
+#### Root-screen host lazy registration of the selected Fairy
 
-The Book-specific path is now confirmed separately from the five-slot bootstrap:
+The Book's Fairy list and lazy registration both use the saved root-screen InventoryCard collection. The key constructor arguments are:
 
-- During Book initialization, `0x470730` allocates a `0xB90`-byte detail child, constructs it through `0x487A22` with the root-screen pointer from `[Book+0x0C]`, and stores it at `Book+0x164`.
-- `0x47078B` then calls `0x43870E` with `ECX = [Book+0x0C] + 0x7C` and `Book+0x170` as the local-list output. This builds the Book local list from entries already present in the root registry; it is not itself a bulk producer of missing Fairy entries.
-- The Book main-object update method `0x4689B7` is called from the Book state handler at `0x465391` (after `0x46891B`). In the branch at `0x468B7C` (dispatch case `[Book+0xB0C] == 4`), it uses the Book object's `+0xB08` state and its `+0xF4` index to resolve the selected object and obtains its FairyRow pointer from `selectedObject+0x284`.
-- It reads property index 3 via `0x492980`, extracts `WORD [property3Value+0x02]` as EntityId, and calls `0x437EC1` with `ECX = [Book+0x0C] + 0x7C`, arguments `(-1, EntityId)`. It then initializes/updates the returned Fairy UI entry through `0x439124`, `0x439A3D` and `0x439589`.
-- If the secondary value returned through `0x42F6EB` has `AH == 1`, the method calls `0x437F43` against the same root registry and attaches that secondary wrapper through `0x439960`. It then checks the root active-slot collection at `+0xC0`; if the relevant slot is absent, it allocates a `0x324`-byte active-slot object and constructs it through `0x42CF4A`.
+- Root-screen instance is constructed at parent+0x7320 through `0x41E99D`; its first constructor argument is the context wrapper. The root-screen constructor stores that wrapper at rootScreen+0x08 and constructs its own collection at rootScreen+0x7C.
+- The root-screen host component is constructed at rootScreen+0x188 through `0x426835`/`0x462F61`. `0x426835` passes the root-screen pointer as the first argument to `0x462F61`; base constructor `0x4430FF` stores it at host+0x0C.
+- The Fairy Book object is constructed as a child of that component through `0x46FC48`, also receiving the root-screen pointer as its first argument. Its base constructor stores the pointer at Book+0x0C. Therefore `[Book+0x0C]+0x7C == rootScreen+0x7C`.
+- During Book initialization, `0x470730` allocates the `0xB90`-byte detail child, constructs it through `0x487A22` with the root-screen pointer from `[Book+0x0C]`, and stores it at `Book+0x164`.
+- `0x47078B` calls `0x43870E` with `ECX = [Book+0x0C] + 0x7C` and `Book+0x170` as the local-list output. This enumerates the global database map, extracts property 3/CardId, looks up each CardId in rootScreen+0x7C, and appends found entries. The Book grid therefore reads the same collection that DAT serializes.
+- Root-screen host component state handler calls `0x4689B7` directly at `0x465391` (after `0x46891B`). In `0x4689B7`, dispatch case `[host+0xB0C] == 3` enters the branch at `0x468B28`; when its timer condition is met, execution reaches the active-Fairy path at `0x468B7C`.
+- That path reads an active-slot index from `[host+0xB08]+0xF4`, obtains the selected active-slot object from the collection rooted at `[host+0xB08]+0xC0` (internal array at +0x20), and reads its Fairy record pointer at activeSlot+0x284.
+- It reads property index 3 via `0x492980`, extracts `WORD [property3Value+0x02]` as EntityId, and calls `0x437EC1` with `ECX = [host+0x0C] + 0x7C = rootScreen+0x7C`, arguments `(-1, EntityId)`. It then initializes/updates the returned Fairy entry through `0x439124`, `0x439A3D` and `0x439589`.
+- If the secondary value returned through `0x42F6EB` has `AH == 1`, the method calls `0x437F43` against rootScreen+0x7C and attaches that secondary wrapper through `0x439960`. It then checks rootScreen+0xC0; if the relevant active slot is absent, it allocates a `0x324`-byte active-slot object and constructs/inserts it through `0x42CF4A`/`0x42FB9D`.
 
-This is a confirmed Book main-object lazy-registration path for the currently selected Fairy and its related UI/active-slot state. It is not evidence that the full owned roster is bulk-loaded into `root+0x7C`; the Book local list is initially derived from wrappers already registered. The pointer `[Book+0x0C]` is the shared context wrapper at parent+0x38 (constructed through `0x443F90`), not the separate root-screen UI instance at parent+0x7320 constructed through `0x41E99D`. The root-screen UI instance is separate: its method `0x421F02` accesses its own embedded collection at `[rootScreen+0x7C]`, constructed by `0x4226D6` through `0x437E32`. The Book-visible registry is `[Book+0x0C]+0x7C` on the shared context wrapper at parent+0x38. No direct pointer alias between these two collection objects has yet been demonstrated; treat the five-slot root-screen initialization path and the Book-visible registry as distinct until that link is proven.
+This is a confirmed root-screen host lazy-registration path for the currently selected Fairy and its related active-slot state. It updates the saved InventoryCard collection consumed by the Fairy Book grid; it is not a separate context-wrapper registry path. It does not by itself prove that the entire Fairy roster is bulk-loaded.
 
-#### Separate Book-local registry at `Book+0x7C`
+#### Root-screen host transaction-like CardType update (`0x4665AD`)
 
-A separate path must not be conflated with the parent root registry used by the Book grid:
+The direct caller `0x4652F1` reaches `0x4665AD` with `ECX = hostComponent+0x150`. The owner pointer is constructor-proven:
 
-- The Book subobject at `Book+0x150` is constructed by `0x463474`; its first field is set to the outer Book pointer. The Book state handler calls `0x4665AD` with `ECX = Book+0x150`.
-- `0x4665AD` therefore uses `ECX = [Book+0x150] + 0x7C = Book+0x7C`, not `[Book+0x0C] + 0x7C`. It looks up/releases a previous entry by the subobject's UID/state, resolves the current record through `0x489FFF`/`0x428379`, and dispatches by CardType: type 2 → `0x437EC1`, type 1 → `0x437F43`, type 0 → `0x437FC2`.
-- In the Fairy branch it reads property index 3 via `0x492980`, extracts EntityId from WORD `+0x02`, and calls `0x437EC1(Book+0x7C, -1, EntityId)`. It then updates the Book subcomponent through `0x463643`/`0x466704`.
+- Root-screen host component `0x462F61` receives rootScreen as arg1. It constructs its +0x150 subcomponent through `0x463474`, passing rootScreen as arg1; `0x463474` stores that pointer at subcomponent+0x00.
+- Therefore `[this]` inside `0x4665AD` is rootScreen, and the collection used by the method is rootScreen+0x7C. This is the same serialized InventoryCard collection used by the Book grid and DAT writer.
+- The call is reached when the component's +0x160 counter is positive and `0x42CEED(component, 0)` returns 3. `0x42CEED` returns the DWORD at component+0x14 after updating a referenced object's +0x58 state byte and global pointer `0x005F956C`; other callers compare it against object/type-like constants. The meaning of value 3 in this branch remains unknown.
+- `0x4665AD` computes a per-entry index from this+0x28, reads CardType from a 0x14-byte-stride table beginning at this+0x130, reads source CardId from this+0x24 and the amount from this+0x134+index*0x14.
+- It finds the source CardId in rootScreen+0x7C through `0x4381FF`, then calls `0x4380B4` with the source entry's CardId field address, the per-entry amount, and state byte 0. `0x4380B4` subtracts the amount from entry+0x0C and removes the entry through `0x438879` when exhausted.
+- It resolves a destination database record through singleton `0x489FFF`/`0x428379`, reads property 3 via `0x492980`, and dispatches by CardType: type 2 → `0x437EC1` (0xD4-byte Fairy entry), type 1 → `0x437F43` (0x20-byte entry), type 0 → `0x437FC2` (0x18-byte entry). Passing -1 as atIdx appends the destination record.
+- It then updates host-local state through `0x463643`, `0x466704`, `0x4666CD`, and `0x422453`.
 
-This is a Book-local typed UI registry/update path. It is distinct from the parent screen registry `[Book+0x0C]+0x7C` that `0x43870E` enumerates to build the Book grid. Do not count `0x4665AD` as a producer for the Book-visible parent registry without separate evidence.
+**Interpretation:** this is a typed consume/decrement-and-create operation over rootScreen+0x7C, not a Book-local registry. Its exact gameplay label (trade, reward, purchase, crafting or another conversion) is not established by static evidence.
 
-#### Root-screen embedded +0xB4 registry reconciliation
+#### Root-screen embedded +0xB4 InventoryCard reconciliation
 
-The global-map scan in `0x46D282` is **not a method of the Fairy Book main object**. Constructor and parent-layout evidence distinguish three objects:
+The `0x46D282` global-map scan is a method of the root-screen host's embedded subobject, not a method of the Fairy Book object. Constructor arguments establish the owner:
 
-- Parent component constructor `0x426835` constructs the root-screen host at `parent+0x1C` through `0x462F61`, the Fairy-slot/preview component at `parent+0x60` through `0x47093C`, and the Fairy Book at `parent+0x64` through `0x46FC48`.
-- The root-screen host has its own vtable `0x005A6E3C`. Its embedded subobject at `host+0xB4` is initialized through `0x48EBD1` and receives vtable `0x005A6CF0` at `0x46316B`.
-- The Fairy Book is a separate object with vtable `0x005A6ED0`. Its own `Book+0xB4` member is initialized through `0x477BD9`, which initializes a four-byte visual/color field and a nested object at `+0x10`; it is not the `0x005A6CF0`-vtable subobject. Therefore the earlier label “Book+0xB4 method” for `0x46D282` was incorrect.
-- The host and Fairy Book constructors are called by the same parent constructor with the same first stack argument `EDI` (`0x42697F` for the host, `0x4268D7` for the Book). Their calls to shared base constructor `0x4430FF` store that argument at each object's `+0x0C` (`0x443126`). Thus `[host+0x0C]` and `[Book+0x0C]` are the same shared context-wrapper pointer.
-- This context wrapper is the object at the parent component's `+0x38`, constructed through `0x443F90`. Its first DWORD is set to the parent object's `+0x0C` pointer. It is not the root-screen host and not the root-screen UI instance at `parent+0x7320`, which is constructed separately through `0x41E99D`. The Fairy Book and host both receive the same wrapper; the Book-visible registry is reached through `[Book+0x0C]+0x7C`.
-- The root-screen UI instance is separate: its method `0x421F02` accesses its own embedded collection at `[rootScreen+0x7C]`, constructed by `0x4226D6` through `0x437E32`. The two collection objects are distinct inline members at different addresses: rootScreen+0x7C is constructed by `0x4226D6`/`0x437E32`, while the host/Book path passes the address of the context wrapper's +0x7C member (`add edi,0x7C` at `0x46D2C1`) to `0x4381D1`. No shared backing storage or synchronization between these two collections has been demonstrated; treat the five-slot root-screen initialization path and Book-visible registry as separate. The root-screen constructor also stores the same context-wrapper pointer at `rootScreen+0x08`: `0x4226D6` calls `0x4242E3`, which calls `0x44B71B` and writes the wrapper pointer at object+0x08. It then constructs the root-screen's own +0x7C collection via `0x437E32`. This proves the root screen and Book share a context wrapper, but the wrapper's +0x7C collection and rootScreen+0x7C collection are separate inline objects at different addresses. No shared backing storage has been demonstrated.
-- In `0x46D282` and `0x46C16C`, `[this-0xA8]` resolves to `[host+0x0C]` because `this=host+0xB4`. The methods therefore access `[host+0x0C]+0x7C`, which is the same registry pointer expression as `[Book+0x0C]+0x7C`. This exact host-to-Book context identity is constructor-proven. It establishes that the Book-visible collection is a separate inline member from the root-screen UI instance's `[rootScreen+0x7C]` collection; no shared backing storage has been demonstrated.
-- In the embedded-subobject vtable `0x005A6CF0`, slot `+0x54` at VA `0x005A6D44` points to `0x46C16C`; slot `+0x124` at `0x005A6E14` points to `0x46CD5B`; slot `+0x148` at `0x005A6E38` points to `0x46D282`. The virtual call at `0x46D30D` uses `[vtable+0x54]`, so its target for this host subobject is `0x46C16C`, not `0x46CD5B`.
-- `0x46D282` initializes an iterator via `0x48CF06` with index/category `0`, then walks the collection at singleton `0x005FA218` using `0x48CF3B` and `0x42388B`. The singleton is lazily initialized by `0x489FFF`/`0x489F22`; its `+0x04` field supplies the collection being iterated. The exact semantic membership of this global collection is not established.
-- For each object, `0x46D282` reads property index 3 via `0x492980`, checks whether a wrapper already exists in the registry `[host+0x0C]+0x7C` through `0x4381D1`, and, if absent and `WORD [property3Value+0x02] < 0x4D`, calls host-subobject vtable slot `+0x54` with `(1, BYTE [property3Value+0x01], WORD [property3Value+0x02])`.
-- The actual target `0x46C16C` treats the first argument as a count, the second as CardType, and the third as EntityId. It builds a typed descriptor through `0x498F81` and creates the entry through `0x437E7C` in the shared parent registry. For CardType 2 it performs Fairy-specific setup, including secondary wrapper creation/attachment through `0x437F43`/`0x439960` and conditional active-slot object creation through `0x42CF4A`/`0x42FB9D`.
-- The only direct code call found for virtual slot `+0x148` is `0x48F84B` inside generic event dispatcher `0x48F002`. All four direct callers of `0x48F002` (`0x4963B1`, `0x49687B`, `0x496965`, `0x497478`) construct temporary objects through `0x48EB3F`, which installs base vtable `0x005A75E4`; its slot `+0x148` resolves to `0x45D7B9`, not `0x46D282`. No observed caller passes the host's `+0xB4` subobject to `0x48F002`; runtime invocation/trigger of the `0x46D282` override remains unproven. A full static scan finds no direct `call`/`jmp` xref to `0x46D282`; its raw DWORD occurrence is the vtable entry at `0x005A6E38`.
+- Root-screen instance is at parent+0x7320 and is constructed by `0x41E99D`. Its first argument is the context wrapper; rootScreen+0x08 stores that wrapper, and rootScreen+0x7C is its inline InventoryCard collection.
+- `0x41E99D` constructs the host component at rootScreen+0x188 through `0x426835`. `0x426835` passes rootScreen as the first argument to `0x462F61`; base `0x4430FF` stores it at host+0x0C.
+- The host component's embedded subobject at host+0xB4 is initialized through `0x48EBD1` and receives vtable `0x005A6CF0` at `0x46316B`. For this subobject, `this-0xA8 == host+0x0C == rootScreen`.
+- The Fairy Book object is a separate child constructed through `0x46FC48`; it also receives rootScreen as its first argument and stores it at Book+0x0C. Thus `[Book+0x0C]+0x7C` and `[this-0xA8]+0x7C` in the host subobject are both rootScreen+0x7C.
+- The context wrapper is at the outer parent's +0x38 and is reachable through rootScreen+0x08. Its own +0x7C collection is a separate inline object; it is not the collection passed to `0x43870E` by the Book grid and is not the target of the host-subobject methods described here.
+- In embedded-subobject vtable `0x005A6CF0`, slot +0x54 at VA `0x005A6D44` points to `0x46C16C`; slot +0x124 at VA `0x005A6E14` points to `0x46CD5B`; slot +0x148 at VA `0x005A6E38` points to `0x46D282`. The virtual call at `0x46D30D` uses `[vtable+0x54]`, so its target for this subobject is `0x46C16C`, not `0x46CD5B`.
+- `0x46D282` initializes an iterator via `0x48CF06` with index/category 0, then walks the global singleton map at `0x005FA218` using `0x48CF3B` and `0x42388B`. The singleton is lazily initialized by `0x489FFF`/`0x489F22`; its +0x04 field supplies the collection being iterated. The exact semantic membership of this global map remains open.
+- For each object, `0x46D282` reads property index 3 via `0x492980`, checks whether a wrapper already exists in rootScreen+0x7C through `0x4381D1`, and, if absent and `WORD [property3Value+0x02] < 0x4D`, calls host-subobject vtable slot +0x54 with `(1, BYTE [property3Value+0x01], WORD [property3Value+0x02])`.
+- Actual target `0x46C16C` treats the first argument as count, the second as CardType, and the third as EntityId. It builds a typed descriptor through `0x498F81` and creates the entry through `0x437E7C` in rootScreen+0x7C. For CardType 2 it performs Fairy-specific setup, including secondary wrapper creation/attachment through `0x437F43`/`0x439960` and conditional active-slot creation through `0x42CF4A`/`0x42FB9D`.
+- The only direct code call found for virtual slot +0x148 is `0x48F84B` inside generic dispatcher `0x48F002`. Its four direct callers construct temporary objects through `0x48EB3F`; their vtable `0x005A75E4` resolves slot +0x148 to `0x45D7B9`, not `0x46D282`. No receiver-specific runtime trigger for the `0x46D282` override is yet proven; its raw DWORD occurrence is the vtable entry at `0x005A6E38`.
 
-**Interpretation (static only):** this host-subobject method implements a global-object reconciliation routine that can populate the exact parent registry consumed by the Fairy Book. The shared context-wrapper identity is proven, but normal runtime invocation is not. It enumerates objects exposed by a process-global singleton and requests missing entries only when EntityId is below `0x4D`. The threshold is a local precondition, not proof of a universal 77-Fairy limit. The singleton's membership and relation to the complete owned roster remain open.
+**Interpretation (static only):** this host-subobject method reconciles the global map into rootScreen+0x7C, the same saved InventoryCard collection consumed by the Book grid and DAT writer. The EntityId<0x4D condition is a local precondition, not proof of a universal 77-Fairy limit. The singleton's membership and the normal runtime trigger remain open.
 
 #### Root-screen five-slot random Fairy initialization (`0x422048` / `0x423621`)
 
@@ -521,38 +527,38 @@ The controller/registry findings above were initially disassembled in `zanthp.13
 **Scope:** the new host/controller/registry facts are not artifacts of the 1366×768 baseline; they are present in the original executable and BookFix target. The BookFix-specific behavior begins at the patched callsite `0x470407`; the constructor and synchronization code compared above remains unchanged.
 
 
-#### DAT inventory collection versus Book-visible registry
+#### Book grid and DAT use the same root-screen InventoryCard collection
 
-The two inline collections have now been assigned distinct owners and roles:
+The earlier distinction between a saved inventory list and a separate Book-visible parent registry was based on a misidentified constructor argument. The Book's +0x0C field is the root-screen pointer, not the context-wrapper pointer:
 
-- The DAT writer `0x420EAD) is called with `ECX=&[parent+0x7320]` at `0x4A20DC`. The object at parent+0x7320 is the root-screen UI instance constructed by `0x41E99D). Its `+0x7C) collection is the collection passed to `0x438306) by the save writer and rebuilt by `0x438360) on load. This is the serialized typed InventoryCard collection.
-- `0x438360) receives `ECX=&[rootScreen+0x7C]` and the root-screen pointer as its second argument. It clears/rebuilds that collection and active slots at `rootScreen+0xC0). The root-screen constructor `0x4226D6) also constructs its own inline collection at `rootScreen+0x7C) through `0x437E32).
-- The Book-visible registry is different: `[Book+0x0C]) is the shared context wrapper at parent+0x38, and the Book/host use the inline collection at `contextWrapper+0x7C). The root-screen instance stores this same wrapper pointer at `rootScreen+0x08), but its own inventory collection remains at `rootScreen+0x7C).
-- Book local-list builder `0x43870E) initializes `Book+0x170), iterates the global database map, reads each record's property 3 (CardId), looks up that CardId in `contextWrapper+0x7C) through `0x4381D1), and appends the found entry pointer. This function does not directly inspect the serialized inventory collection `rootScreen+0x7C) or filter on the entry's `+0x10) byte.
-- Both the DAT inventory path and Book registry path can create the same 0xD4 Fairy entry type through `0x437E7C)/`0x437EC1). This establishes shared entry structure, not shared collection identity or shared object pointers.
-- `0x4387E9) is a separate collection-count routine. It iterates a supplied collection, filters CardType 2, and checks entry byte `+0x10 == 1) before counting by Fairy class. This is consistent with the serialized `isInUse/isUsed) byte, but its exact gameplay meaning should not be expanded to “owned” without further evidence.
+- Root-screen instance at parent+0x7320 is constructed by `0x41E99D`; rootScreen+0x7C is constructed by `0x4226D6`/`0x437E32`, serialized by `0x438306`, and rebuilt by `0x438360`.
+- `0x426835` constructs the Fairy Book child through `0x46FC48` and passes rootScreen as its first argument. `0x46FC48` calls base `0x4430FF`, which stores this pointer at Book+0x0C.
+- Book local-list builder `0x43870E` uses `[Book+0x0C]+0x7C`, which is exactly rootScreen+0x7C. It iterates the global database map, reads property 3/CardId, looks up each CardId in that collection through `0x4381D1`, and appends found entry pointers to Book+0x170.
+- The Book grid therefore enumerates the saved InventoryCard collection; it does not use contextWrapper+0x7C. The collection is global-database-driven for candidate definitions but gated by CardId presence in rootScreen+0x7C.
+- RootScreen+0x7C and contextWrapper+0x7C are still distinct inline collections. RootScreen+0x08 points to the context wrapper, but no evidence shows that contextWrapper+0x7C is the Book grid's source. Its separate semantic role remains unresolved.
 
-**Interpretation:** the savegame InventoryCard collection and the Book-visible Fairy registry are separate containers that can hold the same entry type. The Book's current local-list construction is driven by the global database map plus presence in the context-wrapper registry; it does not directly filter the savegame inventory. The mechanism that synchronizes ownership/use state between these containers remains unresolved.
+**Correction:** Book-visible Fairy list and DAT InventoryCard serialization share rootScreen+0x7C. The prior claim that the Book used contextWrapper+0x7C is withdrawn.
 
 #### Book registry population and the +0x10 state byte
 
-Further tracing separates the Book-visible registry from the saved inventory list and clarifies how the Book local list is assembled:
+With the Book owner corrected, the state-byte consumers also resolve to rootScreen+0x7C:
 
-- `0x43870E` initializes the Book local list at `Book+0x170`, iterates the global database map with iterator `0x48CF06`, reads property 3/CardId for each map record, looks up that CardId in the context-wrapper collection at `[Book+0x0C]+0x7C` via `0x4381D1`, and appends the found entry pointer. This function does not consult the saved inventory collection at `rootScreen+0x7C` and does not test the entry +0x10 byte.
-- The host-subobject method `0x46C6A4` also resolves `[this-0xA8]` to the shared context wrapper, adds `0x7C`, and calls `0x4387E9`. Thus the class-count routine `0x4387E9` is being applied to the Book-visible registry, not the DAT inventory collection, on this path.
-- `0x4387E9` iterates the supplied collection, filters CardType 2, and counts only entries whose byte `+0x10 == 1`, using the Fairy EntityId to resolve class information. This proves the Book-visible registry entries carry and use the same common state byte that the DAT serializer writes. The external `zzio` name `isInUse/isUsed` remains a structural label; the exact original-game semantic (active, selected, discovered, or another state) is not yet proven.
-- Host-subobject method `0x46C7B8` looks up a Fairy CardId in contextWrapper+0x7C, checks the found entry's +0x10 byte, and only then takes a secondary random/effect path. The Book drawing method `0x470601` also checks each local-list entry's +0x10 byte and draws an additional overlay when nonzero. This confirms the byte affects Book/host presentation, but not that it means “owned”.
-- The local list is therefore database-driven and registry-gated: it includes global-map Fairy records for which a context-wrapper registry entry exists. The function itself does not filter to cards present in the saved rootScreen+0x7C inventory list. The host scan `0x46D282` can create missing CardType 2 entries for EntityIds below `0x4D`, so the Book may contain entries beyond the currently saved inventory; exact global-map membership and runtime state synchronization remain open.
+- `0x43870E` initializes Book+0x170, iterates the global database map, reads property 3/CardId, looks up each CardId in `[Book+0x0C]+0x7C` (rootScreen+0x7C) via `0x4381D1`, and appends found entries. The list builder itself does not test entry+0x10.
+- Host-subobject method `0x46C6A4` resolves `[this-0xA8]` to rootScreen, adds +0x7C, and calls `0x4387E9`. Thus the count routine is applied to the same saved collection consumed by the Book grid.
+- `0x4387E9` iterates the supplied collection, filters CardType 2, and counts only entries whose byte +0x10 == 1, using Fairy EntityId to resolve class information. This proves the common state byte is used by Book-related host queries; its exact original-game semantic (active, selected, discovered or another state) is not proven. The `zzio` label `isInUse/isUsed` remains only a structural reference.
+- Host-subobject method `0x46C7B8` looks up a Fairy CardId in rootScreen+0x7C, checks the found entry's +0x10 byte, and only then takes a secondary random/effect path. Book draw method `0x470601` checks the same byte on local-list entries and draws an extra overlay when nonzero.
+- The Book local list is therefore global-database-driven and rootScreen-inventory-gated. It does not directly test the +0x10 byte while building the list; that byte affects later host queries and presentation.
 
-#### Controller sync target: compatible model families, identity unresolved
+#### Controller sync target: root-screen InventoryCard collection
 
-The synchronizer `0x4CED10` repeatedly resolves its target as `[controller+0x74]+0x08`, then uses the inline collection at `target+0x7C` for `0x43823D`, `0x43998C`, `0x43810D`, and `0x437EC1`. This target must therefore expose the same generic collection/entry interface as the Fairy inventory/registry containers.
+The synchronizer `0x4CED10` resolves its target as `[controller+0x74]+0x08`, then uses target+0x7C for `0x43823D`, `0x43998C`, `0x43810D`, and `0x437EC1`.
 
-- The saved InventoryCard collection belongs to the root-screen instance at parent+0x7320, whose base constructor `0x4226D6` constructs `rootScreen+0x7C` through `0x437E32` and whose save/load path uses this collection.
-- A separate model instance constructor `0x58ED7E` also calls the same base constructor `0x4226D6`; it therefore has a compatible inline +0x7C collection and +0xC0 active-slot layout. Wrapper constructor `0x4CF6B0` creates this model and stores it at wrapper+0x08. The wrappers created by `0x4C83D0`/`0x4CD0D0` use this model-wrapper path and are stored in manager+0x0C arrays.
-- The context wrapper at parent+0x38 has its own Book-visible collection at contextWrapper+0x7C. It is not the root-screen instance and is not proven to be the `0x4CED10` target.
-- The controller target could be the root-screen instance or a `0x58ED7E` model instance; both share the `0x4226D6` collection layout. The wrapper+0x08 pointer source and the actual runtime vtable of the target remain unresolved. Do not equate controller target+0x7C with either rootScreen+0x7C or contextWrapper+0x7C without a pointer-flow proof.
-
+- Server initialization chain proves the initial target is rootScreen at parent+0x7320: parent constructor `0x4A272E` passes `&[parent+0x7320]` to `0x4B0D95`, which stores it at serverParent+0x3D0; `0x4BB990` wraps that pointer and `0x4CEBC0` stores the wrapper at controller+0x74.
+- Client path also resolves to the same rootScreen: `0x4B0F96` stores rootScreen at clientManager+0x3D0; method `0x4B21F0` operates on a subobject at parent+0x270 and passes `[subobject+0x160]`, which equals parent+0x3D0, to `0x4BDAD0`.
+- Therefore both initial server and client controller paths use rootScreen+0x7C, the saved InventoryCard collection also consumed by the Book grid.
+- Server vtable slot +0x1C method `0x4C7F00` can rebind controller+0x74 under state guards. Client slot +0x1C method `0x4CCCE0` does not directly write controller+0x74 in its analyzed body; no client rebind has been identified.
+- A separate model constructor `0x58ED7E` also uses the `0x4226D6` collection layout, but it is not the initial target proven by these server/client constructor chains.
+- ContextWrapper+0x7C is a different collection and is not the target of the initial `0x4CED10` paths.
 
 #### Global map source used by Book list/reconciliation
 
@@ -565,65 +571,38 @@ The singleton map iterated by `0x46D282` and `0x43870E` is database-backed, not 
 
 
 **Important resource cross-check:** the existing raw FBS audit identifies `_fb0x00.fbs` as the 51-entry column-name index, while `_fb0x01.fbs` is the Fairy table with 79 rows. Therefore the fact that `0x48A05A` constructs a path containing `_fb0x00.fbs` does **not** prove that the singleton map is simply a map of Fairy rows or that it is identical to FBS01. The loader may use the index to resolve/load further tables; the singleton's complete semantic contents remain unestablished. Keep the original-EXE call path and raw FBS table inventory as separate evidence until the loader's subsequent table-resolution path is reconstructed.
-#### Additional Book-registry mutation methods in the host subobject
+#### Additional root-screen InventoryCard mutation methods in the host subobject
 
-Further direct-call enumeration of `0x437EC1` found another host-subobject producer path, distinct from reconciliation method `0x46D282`:
+Further direct-call enumeration of `0x437EC1` found another root-screen producer path, distinct from reconciliation method `0x46D282`:
 
-- `0x46C560` is present in the host embedded-subobject vtable `0x005A6CF0` at slot +0xEC (vtable entry VA `0x005A6DDC`). It receives one argument used as a Fairy EntityId. Its receiver-relative `this-0xA8` resolves to the shared context wrapper.
-- The method reads current active-slot state from contextWrapper+0xC0, checks/updates the registry at contextWrapper+0x7C, and calls `0x437EC1(contextWrapper+0x7C, -1, EntityId)` to create or obtain the Fairy entry. It then allocates a 0x324 active-slot object through `0x42CF4A`, inserts it into contextWrapper+0xC0 through `0x42FB9D`, calls `0x42E0EA`, creates a secondary wrapper through `0x437F43`, and attaches it to the Fairy entry via `0x439960`.
-- This is a Book-visible registry mutation path: unlike the server/client `0x4CED10` path, it explicitly operates on contextWrapper+0x7C and its active-slot collection at +0xC0. Its exact caller/action semantics are not yet established.
-- `0x46C663` is another host-vtable method (slot +0x68 at VA `0x005A6D58`). It builds a typed descriptor via `0x498F81` and inserts it into contextWrapper+0x7C via `0x4380B4`. The exact CardType/descriptor argument semantics are not yet named.
-- `0x46C690` is host-vtable slot +0x60 (VA `0x005A6D50`) and exposes several registry/active-slot queries: it calls `0x4387E9` for a state-filtered Fairy count, `0x438B37` for a typed count/query, and `0x42FA54` against contextWrapper+0xC0 for active-slot state. This complements the previously traced +0x10 state-byte usage.
-- A full `.text` direct-call scan finds no direct `call 0x46C560`; the method is reached through its vtable entry. Generic virtual call sites using slot +0xEC exist at `0x4076FB`, `0x4091BA`, and `0x490013`, but the receiver vtable at those sites has not been proven to be `0x005A6CF0`. Therefore this establishes a callable virtual path, not a confirmed runtime trigger.
+- `0x46C560` is present in embedded host-subobject vtable `0x005A6CF0` at slot +0xEC (entry VA `0x005A6DDC`). Its receiver-relative `this-0xA8` resolves to rootScreen through host+0x0C.
+- The method reads active-slot state from rootScreen+0xC0, checks/updates rootScreen+0x7C, and calls `0x437EC1(rootScreen+0x7C, -1, EntityId)` to create or obtain the Fairy entry. It then allocates a 0x324 active-slot object through `0x42CF4A`, inserts it into rootScreen+0xC0 through `0x42FB9D`, calls `0x42E0EA`, creates a secondary wrapper through `0x437F43`, and attaches it via `0x439960`.
+- `0x46C663` is another host-vtable method (slot +0x68 at VA `0x005A6D58`). It builds a typed descriptor via `0x498F81` and inserts it into rootScreen+0x7C via `0x4380B4`.
+- `0x46C690` is host-vtable slot +0x60 (VA `0x005A6D50`) and exposes registry/active-slot queries: it calls `0x4387E9` for a state-filtered Fairy count, `0x438B37` for a typed count/query, and `0x42FA54` against rootScreen+0xC0.
+- No direct call to `0x46C560` exists in `.text`; it is a virtual entry. Generic slot+0xEC call sites exist at `0x4076FB`, `0x4091BA`, and `0x490013`, but receiver vtable identity at those sites is not proven. This establishes a callable virtual path, not a confirmed runtime trigger.
 
-**Interpretation:** the Book-visible registry has at least two statically identified population mechanisms: the global-map reconciliation routine `0x46D282`/`0x46C16C` and the explicit Fairy insertion/active-slot routine `0x46C560`. The first has no proven runtime trigger; the second has no proven receiver-specific caller. Both are separate from the DAT InventoryCard collection updated by `0x4CED10`.
+**Interpretation:** host-subobject methods `0x46D282`/`0x46C16C` and `0x46C560`/`0x46C663` mutate or query rootScreen+0x7C, the saved InventoryCard collection consumed by the Book grid. They are not operating on contextWrapper+0x7C.
 
-#### Directly called context-wrapper registry mutation from the parent UI component (`0x4665AD`)
+#### Directly called root-screen InventoryCard mutation from the host component (`0x4665AD`)
 
-A separate, directly called producer path into the Book-visible registry was reconstructed from the parent UI component:
+A directly called producer path into rootScreen+0x7C was reconstructed from the root-screen host component:
 
-- Parent UI constructor `0x426835` receives the context-wrapper pointer as its second argument (`EDI=[EBP+0x0C]`). It constructs the component at parent+0x1C through `0x462F61`, passing that context wrapper and `&[parent+0x1C]`.
-- `0x462F61` constructs its embedded subcomponent at `component+0x150` through `0x463474`. The latter stores its first argument (the context wrapper) at subcomponent+0x00 and the component pointer at subcomponent+0x08. Therefore `[this]` inside `0x4665AD` is constructor-proven to be the shared context wrapper.
-- Direct caller `0x4652F1` sets `ECX=component+0x150` and calls `0x4665AD`. The call is reached when the component's +0x160 counter is positive and the result of `0x42CEED(component, 0)` equals 3. The caller stores this helper's return value at `[EBP-0x08]`; the helper returns a field at `this+0x14` after updating a selected-object state flag. The meaning of result 3 is not yet known.
-- `0x4665AD` computes a per-entry index from `this+0x28`, reads a type/selector value from a 0x14-byte-stride table beginning at this+0x130, and reads the associated key from this+0x24. It first queries/updates contextWrapper+0x7C through `0x4381FF`/`0x4380B4`.
-- It then resolves a database record through singleton `0x489FFF` and `0x428379`, reads property 3 via `0x492980`, and branches on the selector value. Selector 2 calls `0x437EC1(contextWrapper+0x7C, -1, EntityId)`; selector 1 calls `0x437F43`; selector 0 calls `0x437FC2`. The exact meaning of these three selector values and the sentinel -1 is not yet established.
-- After insertion/lookup, the method updates the component's local state through `0x463643`, `0x466704`, `0x4666CD`, and `0x422453`. The sequence is consistent with a UI component processing a selected database-backed card, but it is not sufficient to name the action as acquisition, purchase, or equipping.
+- Root-screen host constructor `0x462F61` receives rootScreen as arg1. It constructs the embedded subcomponent at host+0x150 through `0x463474`, passing rootScreen as arg1; `0x463474` stores it at subcomponent+0x00. Thus `[this]` inside `0x4665AD` is rootScreen.
+- Direct caller `0x4652F1` sets `ECX=host+0x150` and calls `0x4665AD`. The call is reached when host+0x160 is positive and `0x42CEED(host, 0)` returns 3. `0x42CEED` returns the DWORD at host+0x14 after updating a referenced object's +0x58 state byte and global pointer `0x005F956C`; other callers compare it against object/type-like constants. The meaning of value 3 in this branch remains unknown.
+- `0x4665AD` computes a per-entry index from this+0x28, reads CardType from a 0x14-byte-stride table beginning at this+0x130, and reads source CardId from this+0x24. It first finds the source in rootScreen+0x7C through `0x4381FF` and decrements/removes it through `0x4380B4` using state byte 0 and the per-entry amount.
+- It resolves a destination database record through singleton `0x489FFF`/`0x428379`, reads property 3 via `0x492980`, and dispatches by CardType: type 2 → `0x437EC1` (Fairy entry), type 1 → `0x437F43`, type 0 → `0x437FC2`. Passing -1 as atIdx appends the destination entry.
+- It then updates host-local state through `0x463643`, `0x466704`, `0x4666CD`, and `0x422453`.
 
-**Interpretation:** unlike `0x46D282` and `0x46C560`, this path has a direct static caller and a constructor-proven owner pointer. It definitely mutates contextWrapper+0x7C, which is the Book-visible registry. It is the strongest currently traced non-reconciliation producer path; runtime frequency and exact user action remain unknown.
-**Additional behavior established from the called collection helpers:**
+**Interpretation:** this is a typed consume/decrement-and-create operation over the saved rootScreen InventoryCard collection. It is not a separate Book-local or context-wrapper registry. The exact gameplay feature name remains unproven.
 
-- `0x4381FF` is a CardId lookup in the supplied collection: it iterates entries and compares the full DWORD at entry+0x04 with the supplied CardId, returning the matching entry pointer or null.
-- `0x4380B4` is not a plain insertion. It iterates the collection, matches the full CardId at entry+0x04 and the state byte at entry+0x10, subtracts the supplied amount from entry+0x0C, and calls `0x438879` to remove the entry when the amount is exhausted. In `0x4665AD`, the call uses the found entry's CardId field address, the per-entry amount from the +0x134+index*0x14 table, and state value 0.
-- Therefore `0x4665AD` performs a source-entry decrement/removal in contextWrapper+0x7C before resolving and creating the selected destination record. This is a transaction-like consume-and-create sequence, but its gameplay label (trade, reward, crafting, purchase, or another action) remains unproven.
+#### Root-screen InventoryCard consumer in the host component (`0x4676B6`)
 
-**Caller condition refined:** `0x4652F1` is reached in a state-machine branch after `0x4070F1` returns true. That branch calls `0x42CEED(component, 0)` and stores its return value in `[EBP-0x08]`; the `0x4665AD` branch is selected when this return value is exactly 3. `0x42CEED` accesses a pointer at component+0x18, updates its +0x58 state byte and a global pointer at `0x005F956C`, then returns the DWORD at component+0x14. Other callers compare this return value against object/type-like constants (for example `0x5001`, `0x9209`, and `0x0107`), so it is a type/selector code rather than a slot index. The meaning of code 3 in this component path and the global state flag remains unresolved.
+The host component also contains a direct consumer of rootScreen+0x7C:
 
-**CardType dispatch is now confirmed:** generic constructor `0x437E7C` reads BYTE CardType at arg+0x01 and WORD EntityId at arg+0x02, then dispatches type 0 → `0x437FC2`, type 1 → `0x437F43`, type 2 → `0x437EC1`. Their allocation sizes are 0x18, 0x20 and 0xD4 respectively; type 2 calls Fairy-specific initializer `0x438B66`. Thus the per-entry selector read by `0x4665AD` is CardType, not an unexplained selector. Its CardType-2 branch creates the Fairy entry; CardType 1 and 0 use their corresponding typed constructors.
-
-`0x437EC1` receives EntityId as its first stack argument and slot/atIdx as its second. Passing -1 takes the append path through `0x43C03A`, rather than selecting a fixed collection index. The same -1 append convention is used by the typed creation branches in `0x4665AD`.
-#### Active-slot to Book-registry reconciliation in host state handler (`0x4689B7`)
-
-A further host-component state handler contains a second direct operation that ensures the currently active Fairy has an entry in the Book-visible registry:
-
-- `0x4689B7` is a state-handler-shaped routine whose `this` layout is compatible with the host component constructed by `0x462F61` (`ESI=ECX`). That constructor passes the shared context wrapper to base `0x4430FF`, which stores it at host+0x0C, and initializes host+0xB08/+0xB0C at `0x4630A1`/`0x4630A6`. `0x4689B7` reads those same offsets. However, no direct call xref or absolute function-pointer reference to `0x4689B7` has been found, so its receiver identity is not fully proven. If it is the `0x462F61` host component, `[ESI+0x0C]` is the context wrapper and the +0x7C target is the Book-visible registry.
-- The method switches on DWORD `[host+0xB0C]` with cases 0–4. Case 3 enters the branch beginning at `0x468B28`; when its timer/threshold condition is met, it reaches the active-Fairy path at `0x468B7C`.
-- That path reads an active-slot index from `[this+0xB08]+0xF4`, then obtains the active-slot object from the collection rooted at `[this+0xB08]+0xC0` (through the internal array at +0x20). It reads the Fairy record pointer at activeSlot+0x284.
-- It resolves property 3/CardId through `0x492980`, extracts the high WORD as EntityId, then calls `0x437EC1([this+0x0C]+0x7C, -1, EntityId)` at `0x468BB9`. If the receiver is the `0x462F61` host component, this collection is contextWrapper+0x7C. The returned entry pointer is retained for subsequent UI/state work.
-- This is a separate active-slot-driven registry ensure/create path. It reads the active slot from a manager at this+0xB08, then inserts/obtains the corresponding Fairy entry in the collection at [this+0x0C]+0x7C. The exact receiver and collection-owner identity remain conditional as described above; it is not shown to target the saved rootScreen+0x7C collection.
-- No direct call xref to `0x4689B7` was found in `.text`; its caller/virtual dispatch route remains unresolved. The state value 3 and timer condition also lack a gameplay label.
-**Lifecycle boundary:** the handler clears this+0xB08 at `0x468D28` when it advances to state 4. The code path that sets this+0xB08 to a non-null active-slot manager before state 3 has not yet been identified. No direct call xref or absolute function-pointer reference to `0x4689B7` was found; its invocation route and receiver identity remain open.
-
-**Interpretation:** a state handler with host-compatible layout ensures that a Fairy currently present in an active slot is represented in the collection at [this+0x0C]+0x7C. If the receiver is the host component, this is a synchronization route into the Book registry. Receiver identity and normal runtime invocation are not yet proven, so this remains a candidate path rather than a confirmed Book synchronization mechanism.
-
-#### Book-registry consumer in the host component (`0x4676B6`)
-
-The host component also contains a direct consumer of contextWrapper+0x7C, distinct from the insertion paths:
-
-- Parent state handler calls `0x4676B6` at `0x464FBB` with `ECX=component+0x300`. Constructor `0x46366C` initializes this subcomponent and stores the context wrapper at subcomponent+0xCC; it stores the wrapper's +0x08 target at subcomponent+0xD4.
-- `0x4676B6` queries `contextWrapper+0x7C` through `0x43808D`, passing constant key `0x0A` (10). `0x43808D` constructs a descriptor through `0x498F81` and calls `0x438199`; the latter returns a matching entry only when CardId at entry+0x04 and state byte at entry+0x10 match the descriptor.
-- The result controls whether the component allocates/builds a local UI object and continues the associated branch. The method is therefore a Book-registry presence check for a descriptor keyed by 10, not a direct check of the saved rootScreen+0x7C inventory collection.
-- This establishes another use of the Book-visible registry by the parent UI state machine. The semantic identity of the key-10 descriptor and the gameplay purpose of this branch remain unresolved.
-
+- Parent state handler calls `0x4676B6` at `0x464FBB` with `ECX=host+0x300`. Constructor `0x46366C` stores rootScreen at subcomponent+0xCC and the pointer `rootScreen+0x08` (context wrapper) at subcomponent+0xD4.
+- `0x4676B6` queries rootScreen+0x7C through `0x43808D`, passing constant key `0x0A` (10). `0x43808D` builds a descriptor through `0x498F81` and calls `0x438199`; the latter returns a matching entry only when CardId at entry+0x04 and state byte at entry+0x10 match the descriptor.
+- Presence of this descriptor-key-10 entry controls allocation/setup of a local UI object. This is a rootScreen InventoryCard presence check, not a query against contextWrapper+0x7C.
+- The semantic identity of descriptor key 10 and the UI action gated by its presence remain unresolved.
 
 #### DAT load-time active-slot pointer fix-up (`0x439ED1` / `0x4399CA`)
 
@@ -633,5 +612,18 @@ The end of DAT inventory rebuild performs a pointer fix-up for active Fairy slot
 - `0x439ED1` loops four positions. For each position whose stored index at activeSlot+0x18+index is not `0xFFFFFFFF`, it calls `0x4399CA` with the collection and that index, then stores the returned pointer at activeSlot+0x28+index.
 - `0x4399CA` calls `0x43823D` when the cached pointer is null. `0x43823D` indexes the collection's internal pointer array at collection+0x10 by the supplied index and returns the entry pointer. This is an atIdx/index-based relink, not a CardId lookup.
 - Thus active-slot objects contain four serialized/indexed references at +0x18..+0x24 and four runtime pointer caches at +0x28..+0x34. After load, the pointer caches are reconstructed from the rebuilt rootScreen+0x7C collection using the stored indices.
-- This fix-up is confined to the saved root-screen InventoryCard collection. It does not populate or synchronize the separate contextWrapper+0x7C Book registry.
+- This fix-up is confined to rootScreen+0x7C, which is also the collection consumed by the Book grid. It does not populate or synchronize the separate contextWrapper+0x7C collection.
 
+
+## Critical collection-owner correction (2026-12-31)
+
+A constructor-argument audit corrected the earlier claim that Book+0x0C points directly to the context wrapper. It points to the root-screen instance.
+
+- `0x41E99D` constructs rootScreen at parent+0x7320 with contextWrapper as arg1. Root-screen constructor stores contextWrapper at rootScreen+0x08 and constructs rootScreen+0x7C.
+- `0x41E99D` then constructs the host component at rootScreen+0x188 through `0x426835`. That constructor passes rootScreen as the first argument to `0x462F61`; `0x4430FF` stores it at host+0x0C.
+- The same `0x426835` call constructs the Fairy Book through `0x46FC48`, passing rootScreen as its first argument; its base `0x4430FF` stores it at Book+0x0C.
+- Consequently, `host+0x0C == Book+0x0C == rootScreen`. The Book grid builder `0x43870E` uses `[Book+0x0C]+0x7C == rootScreen+0x7C`, the same collection serialized by DAT.
+- Host embedded-subobject methods `0x46D282`, `0x46C560`, `0x46C663`, `0x46C690`, root-screen host methods `0x4665AD`/`0x4689B7`, and consumer `0x4676B6` therefore operate on or query rootScreen+0x7C, not contextWrapper+0x7C.
+- contextWrapper+0x7C is still a separate inline collection, but no evidence in these paths shows it is the Book grid's source. Its semantic role remains open.
+
+**Withdrawn:** the previous split “DAT InventoryCard collection = rootScreen+0x7C” versus “Book-visible registry = contextWrapper+0x7C” was incorrect. The Book grid and DAT use the same rootScreen+0x7C collection.
