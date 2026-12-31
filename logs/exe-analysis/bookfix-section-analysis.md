@@ -3362,15 +3362,15 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 - 15 — значение, возвращённое helper 0x0042106C и используемое как индекс dispatch table; его нельзя без дополнительных данных называть raw event ID или пользовательским действием.
 - Назначение condition state 1 в [this+0x25C] не установлено.
 - Значения аргументов event object +0x28/+0x2C/+0x30 и контракт Book method 0x004629CA требуют отдельного анализа.
-- Не доказано, что все вызовы dispatch value 15 происходят именно при открытии Fairy Book пользователем; подтверждён только путь выбора Book child и вызов его метода.
+- Не доказано, что все вызовы dispatch value 16 происходят именно при открытии Fairy Book пользователем; подтверждён только путь выбора Book child и вызов его метода.
 
 ### Статус
 
 **Подтверждено статически:** 0x004A98C2 dispatch value 16 → 0x004ADEB1; при condition=1 функция вызывает state 6; после этого active child pointer Book передаётся в 0x004629CA.
 
-**Открыто:** источник dispatch value 15; caller graph 0x004A98C2; смысл condition state; контракт 0x004629CA и его аргументов; связь с пользовательским действием/конкретным экранным сценарием.
+**Открыто:** источник dispatch value 16; caller graph 0x004A98C2; смысл condition state; контракт 0x004629CA и его аргументов; связь с пользовательским действием/конкретным экранным сценарием.
 
-**Следующий приоритет:** разобрать 0x004629CA и происхождение полей event object +0x28/+0x2C/+0x30; затем найти caller/producer event object и установить, когда dispatch value 15 формируется.
+**Следующий приоритет:** разобрать 0x004629CA и происхождение полей event object +0x28/+0x2C/+0x30; затем найти caller/producer event object и установить, когда dispatch value 16 формируется.
 
 
 ## Контракт Book content helper 0x004629CA и аргументы dispatch case 15 (2026-12-31)
@@ -3407,7 +3407,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 ### Открытые вопросы
 
 1. Кто создаёт event object class с vtable 0x005A7888 и откуда приходят +0x28/+0x2C/+0x30?
-2. Что возвращает 0x0042106C и как raw event/message превращается в dispatch value 15?
+2. Что возвращает 0x0042106C и как raw event/message превращается в dispatch value 16?
 3. Каковы значения arg1/arg2/arg3 в реальном сценарии и какие из трёх режимов реально достигаются?
 4. Что означают Book fields +0x1A8/+0x1AC/+0x1B4/+0x1BC и как их использует renderer?
 5. Связано ли это с обычным открытием Fairy Book, показом конкретной fairy entry или другим content mode?
@@ -3432,7 +3432,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 
 0x004A5BA9 сохраняет аргументы и derived pointers в +0x04/+0x08/+0x0C/+0x10/+0x14, создаёт string field +0x18, обнуляет область размером 0x20C bytes начиная с +0x28, инициализирует subobject +0x234 и state object +0x25C. Поэтому поля +0x28/+0x2C/+0x30, используемые 0x004ADEB1 как аргументы Book method 0x004629CA, лежат в большом payload/state block, который изначально очищается конструктором.
 
-В 0x004ADEB1 source event object +0x28/+0x2C/+0x30 читаются и передаются в Book. В constructor 0x004A5BA9 эти поля обнуляются; отдельный producer, который записывает реальные значения перед dispatch value 15, пока не найден.
+В 0x004ADEB1 source event object +0x28/+0x2C/+0x30 читаются и передаются в Book. В constructor 0x004A5BA9 эти поля обнуляются; отдельный producer, который записывает реальные значения перед dispatch value 16, пока не найден.
 
 ### Lifecycle
 
@@ -3465,7 +3465,7 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 
 **Подтверждено:** event dispatch object +0x7860 вызывается через vtable +4 из 0x004A3B04; передаваемый argument — локальный record/string-like object, построенный с использованием source 0x005C5B00; Book handler использует separate internal payload fields.
 
-**Открыто:** значение source string 0x005C5B00 и семантика локального record; кто записывает eventObject+0x28/+0x2C/+0x30; как event dispatch value 15 связан с этим payload; почему Book handler игнорирует непосредственный argument.
+**Открыто:** значение source string 0x005C5B00 и семантика локального record; кто записывает eventObject+0x28/+0x2C/+0x30; как event dispatch value 16 связан с этим payload; почему Book handler игнорирует непосредственный argument.
 
 
 ## Уточнение command path: caller dispatch case 15 формирует literal "exit" (2026-12-31)
@@ -3646,7 +3646,7 @@ Outer destructor вызывает 0x0041ED58 с ECX=parent+0x7320 (call site 0x0
 - ESI в этой функции получен из helper 0x004A40D5, который ищет байт из одного string object в другом и возвращает позицию/offset; это не подтверждённый integer parser.
 - Поэтому ветвь "load" является кандидатом на динамический producer state value, но семантика ESI и конкретное получение 15 пока не доказаны.
 
-Ветка literal "exit" (VA 0x005C5B00) в той же функции устанавливает state code 4 через 0x004A5CD3 и затем выходит на epilogue. Она не является call path к 0x004A3B04. Ранее сделанная ассоциация "exit → dispatch code 15" отменена.
+Ветка literal "exit" (VA 0x005C5B00) в той же функции устанавливает state code 4 через 0x004A5CD3 и затем выходит на epilogue. Она не является call path к 0x004A3B04. Ранее сделанная ассоциация "exit → dispatch code 16" отменена.
 
 ### 4. Независимость от BookFix patch
 
@@ -3709,3 +3709,69 @@ Vtable event object 0x005A7888:
 **Не установлено:** кто вызывает 0x004AE523; actual reachability of input tag 17 branch; origin/type of input record and values at +4/+8/+0C; whether 0x004A98C2 is invoked in all observed state-16 transitions or only some event contexts.
 
 **Следующий приоритет:** recover caller/registration path for 0x004AE523 and input record type 17; then trace event object virtual slot +8 invocation path. Compare candidate source record fields with Book mode/property data to determine whether arg1/arg2/arg3 map to mode, record key, and count/descriptor.
+
+
+## Восстановление event update → virtual dispatch → Book handler chain (2026-12-31)
+
+### 1. Реальный call site 0x004A98C2
+
+Найден caller event object's vtable slot +8:
+- Outer update function 0x004A3E5F вызывается из 0x0040340B с ECX=[EDI+0x2B98].
+- В 0x004A3E5F ESI устанавливается в [this+0x08]+0x28 (update/context pointer).
+- В конце update вызывается 0x004A3D6B(this, ESI) на call site 0x004A4099.
+- 0x004A3D6B проверяет [parent+0x7860]. Если event object ненулевой, загружает его vtable и вызывает virtual slot +8 с аргументом [caller+4] (переданный ESI).
+- Vtable 0x005A7888 slot +8 = 0x004A98C2. Это подтверждённый call path state-code dispatcher.
+- После dispatch 0x004A3D6B повторно читает state code через 0x0042106C с ECX=parent+0x7320 и выполняет state-specific branches (в том числе значения 6, 7 и другие).
+
+Call site 0x004A3B10 с CALL [EAX+4] — отдельная операция: vtable slot +4 = 0x00413587, stub, возвращающий AL=0. Он не вызывает dispatcher и не является частью этого call path.
+
+### 2. Update order of embedded contexts
+
+В 0x004A3E5F до вызова 0x004A3D6B выполняются update callbacks:
+1. parent+0x7320, vtable slot +0 = 0x0041F3F3;
+2. parent+0x77AC, vtable slot +0 (конкретная реализация определяется vtable этого embedded object);
+3. parent+0x77E8, vtable slot +0 = 0x0058C443.
+
+Object parent+0x77E8 имеет vtable 0x005A7840. Его update method 0x0058C443 проходит два callback lists:
+- [this+0x2C] .. [this+0x30], stride 0x14;
+- [this+0x3C] .. [this+0x40], stride 0x14;
+для каждого entry вызывает virtual slot +0 объекта, pointer которого хранится в первом DWORD entry. Затем вызывает 0x0058C65C.
+
+Destructor/cleanup path 0x0058D91D проходит обе коллекции, для каждого entry выполняет cleanup subobject +0x98 и virtual slot +8, затем освобождает backing storage через 0x0058E396/0x0058E20A и auxiliary objects +0x48/+0x4C/+0x50/+0x5C. Это подтверждает, что parent+0x77E8 — отдельный callback/update manager, а не state-code source; его точные callback classes и связь с 0x004AE523 ещё не установлены.
+
+### 3. Code 16 producer and payload
+
+В 0x004AE523 branch for input DWORD [input+0] == 17:
+- вызывает 0x004A5CD3(eventObject, 16);
+- копирует [input+0x08] → [eventObject+0x28];
+- копирует [input+0x04] → [eventObject+0x2C];
+- копирует [input+0x0C] → [eventObject+0x30].
+
+В event object vtable 0x005A7888 slot +8 dispatcher 0x004A98C2, table entry 16 target = 0x004A9976 → 0x004ADEB1. Этот handler при condition state == 1:
+- сбрасывает event state через 0x004A5CD3(eventObject, 0);
+- запрашивает parent child state 6 через 0x0042701F(parent+0x188, 6);
+- получает active Book child через 0x00428308;
+- вызывает 0x004629CA(Book, [event+0x28], [event+0x2C], [event+0x30]).
+
+Это даёт полную статическую data-flow связь между payload fields, code16 и Book content setup. Важно, что input DWORD type 17 в 0x004AE523 и dispatch state code 16 — разные числовые пространства/роли.
+
+### 4. Reachability limitation for 0x004AE523
+
+Entry 0x004AE523 не имеет найденного прямого CALL/JMP xref и не обнаружен как абсолютный function pointer в статических таблицах образа. Поэтому:
+- тело функции и code16/payload branch подтверждены;
+- конкретный caller/registration и runtime reachability branch type17 не подтверждены;
+- parent+0x77E8 callback manager является возможным контекстом, но связь с 0x004AE523 пока только гипотеза, не доказанный data-flow.
+
+Не считать code16 writer fully integrated into runtime call graph, пока не найден caller или динамическая трасса. Следующий приоритет — разобрать callback entry classes и registration paths у manager parent+0x77E8, а также проверить альтернативные writers state code 16.
+
+### 5. Sample comparison
+
+Побайтное сравнение BookFix и baseline показало ноль отличающихся байтов в диапазонах:
+- 0x004A3D6B–0x004A3E5C (event dispatch caller);
+- 0x004A3E5F–0x004A40CD (outer update order);
+- 0x004AE523–0x004AEDFE (type-tag handler/code16 writer);
+- 0x0058C443–0x0058C482 (callback manager update);
+- 0x0058D193–0x0058D2AB (manager callback processing);
+- 0x0058D91D–0x0058DA00 (manager teardown).
+
+Таким образом, вся исследованная event-state pipeline присутствует одинаково в baseline и BookFix samples и не является новой логикой BookFix patch.
