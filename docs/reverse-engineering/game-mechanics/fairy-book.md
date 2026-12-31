@@ -186,6 +186,8 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 
 Следовательно, `.dat` — composite root-screen state descriptor, а не доказанно отдельная таблица Fairy inventory. Его producer установлен (`0x420D1A`), но наличие в registry полного owned roster остаётся отдельным вопросом: сериализуется то, что находится в `root+0x7C` в момент записи.
 
+**Граница с внешней DAT-схемой:** `zzdocs Resources/DAT` и `zzio.Savegame` описывают игровой savegame с отдельной секцией `Inventory`, где `InventoryCard` для CardType Fairy содержит `InventoryFairy` payload (level/XP, spell data, deck slot, HP, name и др.; см. [внешний референс savegame-format](../../../references/savegame-format.md)). Не установлено, что файл `..\\Save\\_NNNN.dat`, создаваемый `0x420D1A`, является этим же форматом/файлом сохранения: прослеженная EXE-структура включает composite root-screen state и typed UI registry. До сравнения с реальным оригинальным DAT-файлом нельзя переносить схему `InventoryFairy` на payload `0x439AB2` или считать этот descriptor полным inventory.
+
 #### Сериализация generic registry и Fairy UI entry
 
 `0x438306` сохраняет registry collection: записывает её header/count field, проходит элементы через iterator `0x42386B` и для каждого элемента:
