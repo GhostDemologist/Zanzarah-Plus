@@ -6050,3 +6050,14 @@ The manager object consumed by host state handler `0x4689B7` is published to roo
 **Layout confirmation:** manager+0xF4 is the selected index; manager+0xE0 is the active-slot pointer array (also reached as manager+0xC0 subobject +0x20). This is exactly the layout consumed by `0x4689B7` through host+0xB08.
 
 **Impact:** host+0xB08 is a cached binding to a manager that can originate from server/game-state, client lookup, or UI selection paths. The selected active Fairy is then used to ensure the Fairy entry in rootScreen+0x7C and update active-slot state.
+## rootScreen manager binding API semantics refined (2026-12-31)
+
+`0x421775` and `0x421792` are a set/clear pair, not a setter plus a pure comparison helper.
+
+- `0x421775(rootScreen, manager)` stores manager at rootScreen+0x294, copies manager+0x74 to rootScreen+0x298, and sets byte rootScreen+0x488 to 1.
+- `0x421792(rootScreen, manager)` compares the argument with the current rootScreen+0x294; if equal, it clears rootScreen+0x294 and rootScreen+0x488. It does not replace the manager itself.
+- Host embedded-subobject method `0x46B2E4` first calls `0x421792` with the current rootScreen+0x294 pointer, then calls `0x421775` with its candidate manager from +0xA54. This is an explicit clear-then-publish sequence.
+- UI path `0x474E97` uses the same pair: candidate mismatch may call `0x421775`; candidate match may call `0x421792` to clear the binding.
+- Client handler `0x4AF0FA` uses `0x43AF97` to find a manager whose +0x74 field matches rootScreen+0x298, then republishes it with `0x421775`.
+
+**Interpretation:** rootScreen+0x294/+0x298/+0x488 form a manager binding plus stable lookup key and validity flag. This is more precise than describing +0x294 as a simple manager pointer.
