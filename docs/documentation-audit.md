@@ -37,7 +37,7 @@
 ### Исторический fixed-resolution candidate
 
 - Уникальные факты из отдельного отчёта перенесены в [инвентаризацию EXE, §5.5](reverse-engineering/exe-analysis/current-executable-inventory.md#55-исторический-fixed-resolution-patch-в-itemfx-candidate).
-- Прежний самостоятельный отчёт сохранён в `archive/obsolete/`; активная копия удаляется после проверки ссылок.
+- Прежний самостоятельный отчёт сохранён в `archive/obsolete/`; активная копия удалена после переноса фактов и проверки основных ссылок.
 - Этот EXE-патч не является текущей спецификацией разрешения.
 
 ### SMALL_ENEMY_ICONS
