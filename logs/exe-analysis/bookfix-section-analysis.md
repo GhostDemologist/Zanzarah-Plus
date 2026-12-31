@@ -3333,3 +3333,41 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 **Подтверждено статически:** Book state numeric 6; state 7 — другой child at +0x90; state dispatcher вызывает active-child deactivation before storing/selecting new child.
 
 **Открыто:** кто и при каких условиях запрашивает state 6; как часто state 6 повторно активируется; в каких ветвях validation заменяет state на 1; runtime sequence не проверена.
+
+
+## Caller state 6: dispatch value 15 → Book activation (2026-12-31)
+
+Найден конкретный caller, запрашивающий numeric state 6 для nested source object.
+
+### Dispatch chain
+
+В 0x004A98C2:
+1. ECX=this event/dispatch object.
+2. Получает dispatch value через 0x0042106C([this+8]).
+3. Проверяет диапазон 0..0x1D.
+4. Выполняет jump table по адресу 0x004A9A2A.
+5. Для dispatch value 15 (table index 15) управление попадает в case 0x004A9976, который вызывает 0x004ADEB1.
+
+В 0x004ADEB1:
+- проверяется state/condition object по [this+0x25C] через 0x004064A4;
+- если результат равен 1, вызывается 0x004A5CD3(this, 0), затем вызывается 0x0042701F с ECX=[this+8]+0x188 и аргументом 6;
+- после state switch getter 0x00428308 получает active child [sourceObject+0x38];
+- этот Book pointer передаётся в 0x004629CA с тремя аргументами из event object +0x28, +0x2C, +0x30;
+- если condition result равен 0, вместо этого проверяется наличие active child через 0x0042794C и при отсутствии вызывается 0x004B44C1; другие значения condition приводят к выходу без state 6.
+
+Это связывает event-dispatch case 15 с активацией Book child state 6 и последующим вызовом Book method 0x004629CA. Это уже конкретный static caller path, а не только вывод по наличию Book pointer в state table.
+
+### Ограничения интерпретации
+
+- 15 — значение, возвращённое helper 0x0042106C и используемое как индекс dispatch table; его нельзя без дополнительных данных называть raw event ID или пользовательским действием.
+- Назначение condition state 1 в [this+0x25C] не установлено.
+- Значения аргументов event object +0x28/+0x2C/+0x30 и контракт Book method 0x004629CA требуют отдельного анализа.
+- Не доказано, что все вызовы dispatch value 15 происходят именно при открытии Fairy Book пользователем; подтверждён только путь выбора Book child и вызов его метода.
+
+### Статус
+
+**Подтверждено статически:** 0x004A98C2 dispatch value 15 → 0x004ADEB1; при condition=1 функция вызывает state 6; после этого active child pointer Book передаётся в 0x004629CA.
+
+**Открыто:** источник dispatch value 15; caller graph 0x004A98C2; смысл condition state; контракт 0x004629CA и его аргументов; связь с пользовательским действием/конкретным экранным сценарием.
+
+**Следующий приоритет:** разобрать 0x004629CA и происхождение полей event object +0x28/+0x2C/+0x30; затем найти caller/producer event object и установить, когда dispatch value 15 формируется.
