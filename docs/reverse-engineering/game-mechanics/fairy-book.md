@@ -172,7 +172,7 @@ The Book-specific path is now confirmed separately from the five-slot bootstrap:
 - It reads property index 3 via `0x492980`, extracts `WORD [property3Value+0x02]` as EntityId, and calls `0x437EC1` with `ECX = [Book+0x0C] + 0x7C`, arguments `(-1, EntityId)`. It then initializes/updates the returned Fairy UI entry through `0x439124`, `0x439A3D` and `0x439589`.
 - If the secondary value returned through `0x42F6EB` has `AH == 1`, the method calls `0x437F43` against the same root registry and attaches that secondary wrapper through `0x439960`. It then checks the root active-slot collection at `+0xC0`; if the relevant slot is absent, it allocates a `0x324`-byte active-slot object and constructs it through `0x42CF4A`.
 
-This is a confirmed Book main-object lazy-registration path for the currently selected Fairy and its related UI/active-slot state. It is not evidence that the full owned roster is bulk-loaded into `root+0x7C`; the Book local list is initially derived from wrappers already registered.
+This is a confirmed Book main-object lazy-registration path for the currently selected Fairy and its related UI/active-slot state. It is not evidence that the full owned roster is bulk-loaded into `root+0x7C`; the Book local list is initially derived from wrappers already registered. The parent pointer `[Book+0x0C]` is the root-screen instance constructed through `0x41E99D` (vtable `0x5A5DC0`), so this path and root vtable method `0x421F02` target the same parent registry `[Book+0x0C]+0x7C`.
 
 #### Separate Book-local registry at `Book+0x7C`
 
