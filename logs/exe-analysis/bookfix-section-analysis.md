@@ -1954,3 +1954,15 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 - Runtime поведение при ошибках resource acquisition и повторном открытии/закрытии.
 
 Эта сводка не является готовой DLL implementation spec: она фиксирует уже подтверждённые ABI/lifetime constraints и отделяет их от оставшихся вопросов.
+
+
+### Подтверждение BookFix state selection и cleanup при смене child state
+
+Дополнительно разобран state-switch path 0x004270C5–0x0042710D:
+
+- Перед переключением state функция вызывает 0x004278E9(this), то есть сначала выполняет teardown текущего child, сохранённого в [parent+0x38].
+- Затем сохраняет новый state argument из [ebp+8] в [parent+0x3C]. Для аргумента 1..0x23 выполняется jump table по адресу 0x0042785D с индексом arg-1.
+- Case 7 (jump-table index 6) ведёт в 0x004272E0, где загружается [parent+0x64] и записывается в [parent+0x38]. Это то же поле +0x64, куда parent constructor 0x00426835 записывает BookFix child pointer после вызова 0x0046FC48.
+- Следовательно, state value 7 выбирает BookFix child как current child. При последующем state switch 0x004278E9 вызывает vtable slot +0x10 текущего child; для BookFix это 0x0047087B. Это не просто потенциальная generic dispatch: связь с BookFix owner field +0x64 подтверждена статическим data-flow.
+
+В сочетании с parent destructor 0x00426DFF получается более полная последовательность: переход из state 7 вызывает BookFix slot +0x10 через 0x004278E9; при полном уничтожении parent этот helper также вызывается в начале cleanup, после чего parent вызывает BookFix slot +0x08 для deleting/free child object. Значение state 7 связано с BookFix child по коду и owner field; точное пользовательское имя enum/state остаётся неустановленным, поэтому в документации оно обозначено числом, а не именем «Book».
