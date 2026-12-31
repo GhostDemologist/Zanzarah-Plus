@@ -1899,3 +1899,18 @@ BookFix вызывает 0x56397B для wrapper, а тот вызывает 0x4
 3. Затем parent cleanup обходит owning field `[parent+0x64]` и вызывает slot +0x08. Для BookFix это `0x00470323`: base/embedded cleanup и освобождение самого child object при deleting flag.
 
 Это статически восстановленный штатный порядок при условии, что BookFix child — текущий child. Global arrow wrappers `0x00682F04/0x00682F08` остаются отдельным вопросом: они не принадлежат `[this+0x180]` и не включены в slot +0x10 cleanup тела `0x0047087B`.
+
+
+### Уточнение selector: фактический acquisition path для page и arrow descriptors
+
+Разобраны DWORD поля descriptors в .zbook:
+
+- Page descriptor `0x00682600`: `+0x04 = 0x00682620` (resource name `col001t.bmp`), `+0x14 = 0`.
+- Left-arrow descriptor `0x00682D00`: `+0x04 = 0x00682D30` (resource name `dnd001t.bmp`), `+0x14 = 0`.
+- Right-arrow descriptor `0x00682D18`: `+0x04 = 0x00682D3C` (resource name `dnd002t.bmp`), `+0x14 = 0`.
+
+В `0x005637DA` descriptor `+0x14` при null заменяется fallback pointer `0x005A54A8`; затем `0x00534AA0` сравнивает его с `0x005EF440`. Это C-string comparison, и обе области начинаются с NUL (для `0x005EF440` это подтверждается zero-initialized .data tail; `0x005A54A8` в raw .rdata также начинается с нулевого DWORD). Поэтому сравнение равно нулю и для всех трёх BookFix descriptors выбирается `0x004FC560`. Это уточняет предыдущую общую формулировку: для этих конкретных page/arrow resources вызов `0x004FC4D0` не является фактической веткой по их descriptor contents.
+
+При ненулевом descriptor `+0x14` функция использовала бы переданный pointer для сравнения и при первом символе не-NUL выбрала бы `0x004FC4D0`; это общий альтернативный path, но не путь текущих трёх descriptors. Не назначать семантическое имя полю +0x14 без исследования других descriptor constructors.
+
+Также `0x005EF440` многократно передаётся в string construction/copy helpers по другим call sites как source/default; это согласуется с ролью empty-string sentinel, но точный C++-тип/объект по адресу пока не установлен.
