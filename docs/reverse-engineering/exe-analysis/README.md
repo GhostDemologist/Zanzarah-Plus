@@ -12,7 +12,7 @@
 - [Формула урона заклинаний](spell-damage-formula.md) — восстановленная по оригинальному EXE формула SpellF/FinalF/Damage, ClassF matrix и открытые effect IDs.
 - [Анализ небольших исправлений в clear candidate](clear-candidate-analysis.md) — полная карта четырёх малых модулей в `clear.exe`: сворачивание, значение Spell Damage 3, XP60 и номер заклинания для технических стихий.
 - [Сравнение оригинала и itemfx candidate](original-vs-itemfx-candidate.md) — PE-структура и бинарные диапазоны, отличающиеся между двумя образцами.
-- [Первичный анализ секции .itemfx](itemfx-section-analysis.md) — исходный диспетчер `modifyWizform` ID 0–18, используемые поля объекта и дизассемблирование трёх участков кода конкретного itemfx candidate.
+- [Анализ секции .itemfx и исходного диспетчера modifyWizform](itemfx-section-analysis.md) — исходный диспетчер `modifyWizform` ID 0–18, используемые поля объекта и дизассемблирование трёх участков кода конкретного itemfx candidate.
 - [ItemFix + Enemy XP prototype](itemfx-enemyxp-prototype-analysis.md) — сопоставление нового образца с известной реализацией ItemFix и отдельное описание гипотезы о формуле расчёта опыта после боя.
 - [Анализ resurrection_candidate](resurrection-candidate-analysis.md) — предварительный поиск и выполнение ID 16, защита от повторного вызова и HP-проверки для выбранных ID.
 - [Анализ xp60_fix_candidate](xp60-fix-candidate-analysis.md) — двухчастный патч: при EXP ≥ 15000 возвращает уровень 60, иначе продолжает оригинальную функцию.
