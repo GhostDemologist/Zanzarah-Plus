@@ -5894,3 +5894,15 @@ Additional xref analysis shows the value returned by `0x42CEED` should not be ca
 - In the `0x4665AD` caller branch, the code checks whether this value equals 3. The exact semantic label of code 3 is still unresolved, although that branch proceeds to the typed-card consume/create sequence.
 
 **Correction:** avoid describing the `0x42CEED` return as an active-slot index. It is a type/selector field; the particular meaning of value 3 remains unknown.
+## Active-slot-driven Book registry ensure/create path (`0x4689B7`) (2026-12-31)
+
+A second host state handler contains an active-slot-driven path into contextWrapper+0x7C.
+
+- `0x4689B7` runs with ESI=ECX. Host constructor `0x462F61` passes context wrapper into base `0x4430FF`, which stores it at host+0x0C. Thus `[ESI+0x0C]` is the shared context wrapper.
+- It switches on `[host+0xB0C]` with cases 0–4. Case 3 enters `0x468B28`; when the local timer/threshold condition is met, execution reaches `0x468B7C`.
+- It reads active-slot index from `[host+0xB08]+0xF4` and active-slot object from the collection at `[host+0xB08]+0xC0` (internal array at +0x20).
+- From activeSlot+0x284 it resolves a Fairy record, reads property 3/CardId through `0x492980`, extracts the high WORD EntityId, and calls `0x437EC1(contextWrapper+0x7C, -1, EntityId)` at `0x468BB9`.
+- This path ensures/creates the active Fairy's entry in the Book-visible registry. It is distinct from the server/client controller path that targets rootScreen+0x7C.
+- No direct call xref to `0x4689B7` was found; caller/virtual dispatch remains unresolved. State case 3 and timer threshold semantics are also unresolved.
+
+**Interpretation:** a potential synchronization bridge exists from the host's active-slot manager to the Book registry, but the code shown only ensures the active Fairy entry. It does not establish a full mirror of saved InventoryCard records.
