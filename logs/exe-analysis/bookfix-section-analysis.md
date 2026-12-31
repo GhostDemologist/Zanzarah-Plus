@@ -5268,3 +5268,22 @@ Follow-up on the `0x466704` and `0x468528` formatted-string consumers identifies
 
 **Interpretation:** the `%s {3%d}x%d` formatted outputs feed a resource-state component, not a proven plain text-label setter. This makes an internal resource key/state identifier more likely than a visible Fairy-name label. Exact resource naming convention and the role of the FBS02 ForeignKey remain unresolved.
 
+
+## Server/client game slot controller synchronizes Fairy entries into root registry (2026-12-31)
+
+New direct-caller scan of `0x437EC1` identified a further path that was not part of the five-slot bootstrap or Book-specific lazy-registration chains. The shared method is reached from two server/client game slot-controller classes.
+
+**Samples:** vanilla `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`; `zanthp.1366x768.exe` SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+
+- Server-game constructor `0x4BB990` allocates its `+0x54` subobject and constructs it through `0x4C75D0` (`0x4BBB1C`). It references diagnostic string VA `0x005CEA78`, bytes `G: Server game created.`.
+- Client-game constructor `0x4BDAD0` allocates its `+0x54` subobject and constructs it through `0x4CC4B0` (`0x4BDC0D`). It references diagnostic string VA `0x005CEC08`, bytes `G: Client game created !`.
+- Both derived constructors call shared base constructor `0x4CEBC0`. The base installs vtable `0x005A7D94`, stores a context pointer at `[controller+0x74]`, and initializes ten slot subobjects referenced by the pointer array at `[controller+0x7C]`. Derived vtables are `0x005A7BA8` (server) and `0x005A7CF8` (client).
+- Shared method `0x4CED10` is called from server-side methods at `0x4C7B6F` and `0x4C7BBD`, and client-side method at `0x4CC8CC`. These callers pass one slot subobject from their `[controller+0x7C]` pointer array.
+- `0x4CED10` obtains the root-screen pointer from `[controller+0x74]+0x08`, then uses `[root+0x7C]` as the typed registry. It first checks an existing entry with `0x43823D`. In its CardType-2 branch (`0x4CEEAA–0x4CEECA`) it extracts the EntityId from the packed CardId and calls `0x437EC1(root+0x7C, -1, EntityId)` at `0x4CEEC6`.
+- The method also reconciles associated wrapper/state records through `0x43998C` and `0x43810D`, and updates the Fairy UI entry through `0x439124`. This is a root-registry producer/update path driven by server/client game slot records, not the Book-local registry at `Book+0x7C`.
+- The root pointer is a field reached through the game-context object's `+0x08`. Its `+0x7C` registry is the same structural root-screen registry offset used by the Book. The exact runtime identity between this root pointer and `[Book+0x0C]` for a specific Book instance has not been proven.
+- Direct code paths establish server/client slot controllers, but not their complete gameplay semantics. The ten slot subobjects are not evidence of ten owned Fairies; the method processes the slot records supplied by its callers. Whether these records are battle/session subsets or mirror a larger owned roster remains open.
+- Byte-for-byte comparisons between vanilla and 1366x768 baseline succeeded for `0x4CEBC0–0x4CFB90` (4048 bytes), `0x4C75D0–0x4C7BC8` (1528), `0x4CC4B0–0x4CC90C` (1116), `0x4B0F96–0x4B1144` (430), `0x4BB990–0x4BBB6C` (476), and corrected client constructor range `0x4BDAD0–0x4BDC50` (384).
+
+**Conclusion:** `0x4CED10` is a further statically confirmed path that can create missing Fairy UI entries in a root-screen registry from server/client game slot records. It strengthens the set of known registry producers, but does not establish that the registry is the full owned roster or that this root pointer is always the exact Book parent instance.
+
