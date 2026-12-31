@@ -5865,3 +5865,13 @@ A separate producer path into contextWrapper+0x7C is now tied to a direct static
 - It then updates local component state through `0x463643`, `0x466704`, `0x4666CD`, and `0x422453`.
 
 **Conclusion:** this is a confirmed static producer into the Book-visible registry, not the saved DAT collection. Its triggering state branch is known, but its gameplay label and the meaning of selector values are unresolved.
+## `0x4665AD` source-card decrement semantics refined (2026-12-31)
+
+Tracing the helper calls shows that the direct Book-registry producer performs a source-entry decrement/removal before creating the destination record.
+
+- `0x4381FF` iterates the supplied collection and matches the full CardId DWORD at entry+0x04; it returns the matching entry pointer or null.
+- `0x4380B4` matches the full CardId at entry+0x04 and the state byte at entry+0x10. It subtracts the supplied amount from entry+0x0C; when the amount is exhausted it calls `0x438879` to remove the entry.
+- In `0x4665AD`, the first call finds the source CardId at subcomponent+0x24. The subsequent `0x4380B4` call passes the address of the found entry's CardId field, the per-entry amount read from subcomponent+0x134+index*0x14, and state value 0.
+- The method then resolves the destination database record and branches on the selector. Selector 2 creates/obtains a Fairy entry through `0x437EC1`; selectors 1 and 0 use `0x437F43` and `0x437FC2` respectively.
+
+**Interpretation:** `0x4665AD` is a consume/decrement-and-create operation over the Book-visible registry, not merely a passive list refresh. This is consistent with a transaction/reward/conversion workflow, but the exact gameplay label cannot yet be assigned from the static branch alone.
