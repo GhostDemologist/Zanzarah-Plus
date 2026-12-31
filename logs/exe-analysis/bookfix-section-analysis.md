@@ -2739,9 +2739,9 @@ zzio здесь подтверждает архитектурную аналог
 
 В zzio `FairyRow.cs` CardId создаётся как `new UID((uint)cells[3].AsInt32())`. В `zzio/primitives/UID.cs` UID хранится как 32-bit raw value, а `EntityId` вычисляется сдвигом raw на 4 бита; `Module` — raw modulo 16.
 
-Оригинальный Book path после 0x492980 читает только WORD [value+0x02]. Это не эквивалентно чтению полного 32-bit UID raw и не доказывает прямое равенство с `CardId.EntityId`.
+Оригинальный accessor 0x492980 получает property index 3, читает DWORD [cellValue], записывает его в переданный out-параметр и возвращает адрес этого out-параметра. Book draw path читает WORD [outValue+0x02], то есть старшие 16 бит сохранённого 32-bit значения. Для CardId это ровно CardId.EntityId по раскладке zzio CardId.cs.
 
-Поэтому CardId hypothesis остаётся сильной по совпадению property index 3 и Fairy schema metadata, но точная операция над оригинальным value (16-bit ID, часть UID, short cell payload или иной encoded identifier) не установлена.
+Сопоставление property index 3 с FairyRow.CardId поддерживается оригинальным accessor path и raw FBS01: все 79 CardId values имеют CardType=2 (Fairy), UnknownValidation=0, а high WORD содержит EntityId из набора 0–76, 140 и 141. Следовательно, Book globalIndex соответствует CardId.EntityId, а не полному CardId raw и не UID.
 
 
 ## Теоретическое ограничение page count из 16-bit grid index
@@ -3240,7 +3240,7 @@ This is a useful candidate mapping for interpreting .aed animation type values, 
 3. **Book+0x164 is the details child; detailsChild+0x148 is a different object**, the ActorEx descriptor/resource manager. These offsets belong to different object layers and must not be conflated.
 4. **DetailsChild+0x140/+0x144 are Body/Wings model resource wrappers**, not generic 2D icon/marker wrappers. Their source is ActorExDescriptionFile fields ModelFilename_Body/Wings.
 5. **ActorExDescriptionFile filename source is FairyRow.Mesh (property 0)**. Earlier provisional candidates EvolCId/EvolVar are superseded for the .aed path; those fields are used in adjacent detail lookups but do not directly form the .aed filename.
-6. **Book globalIndex remains a strong CardId hypothesis, not a confirmed equality to CardId.EntityId.** Property index 3 maps strongly to CardId, but original code reads WORD [value+2], while zzio CardId is a 32-bit UID. FBS03 sample data/runtime values are still needed to resolve encoding.
+6. **Book globalIndex is CardId.EntityId.** Original accessor 0x492980 reads the 32-bit property-index-3 value into an out DWORD; Book reads its high WORD. The FBS01 sample CardId layout and zzio `CardId.cs` define that high WORD as EntityId. CardId is not UID and FBS03 is the spell table, not the fairy table.
 
 ### Current object ownership graph
 
@@ -3331,3 +3331,60 @@ Call-sites 0x46767B, 0x46C4AF, 0x46C686, 0x46C7D5, 0x46D2CC, 0x47E33F и 0x58DE2
 2. Проследить producer для property index 3 pointers и вызовы 0x437FC2/родственных add helpers, особенно в контексте Fairy inventory/card records.
 3. Сопоставить record pointer, raw property payload и WORD [value+0x02] на реальных FBS03 данных, если доступный в проекте набор файлов это позволяет.
 4. Продолжить восстановление 0x438360/0x43848D и связанной screen collection только в той мере, в какой они влияют на жизненный цикл Book entries.
+
+## КРИТИЧЕСКОЕ УТОЧНЕНИЕ: Book globalIndex = Fairy CardId.EntityId (2026-12-31)
+
+### Исправление контракта 0x492980
+
+Повторный просмотр дизассемблирования 0x492980 уточнил, что helper не возвращает pointer на property value object. Он:
+- проверяет наличие property index 3 через 0x4995EE;
+- получает адрес ячейки через 0x4995DB;
+- читает DWORD [cellValue];
+- записывает этот DWORD в out-параметр, переданный вызывающей стороной;
+- возвращает адрес out-параметра.
+
+Следовательно, когда Book после вызова читает WORD [outValue+0x02], он получает старшие 16 бит исходного 32-bit property value. Это принципиально отличается от прежнего описания «WORD внутри возвращённой структуры».
+
+### Подтверждение через исходный FBS01 и CardId schema
+
+В репозитории существует raw sample `research-temp/fbs/_fb0x01.fbs` (Git blob SHA `2d2c030d7e5bb01c52a87bdce7149c7b2c9a64f4`, 35 730 bytes, 79 rows). Файл разобран по уже задокументированной FBS serialization schema; полный разбор потребляет ровно 35 730 bytes.
+
+Для всех 79 FairyRow records property/cell position 3 имеет on-disk type Integer и ColumnIndex 4 (`CardId`). Все значения CardId имеют:
+- CardType byte = 2;
+- low validation byte = 0;
+- high WORD / EntityId values: полный набор 0–76 плюс 140 и 141;
+- 79 уникальных EntityId для 79 rows.
+
+В pinned zzio reference `zzio/primitives/CardId.cs` определяет `Type = (raw >> 8) & 0xFF`, `EntityId = raw >> 16`, `UnknownValidation = raw & 0xFF`; `zzio/db/FairyRow.cs` читает `CardId` из `cells[3].Integer`. Это независимая схема/реимплементация, не доказательство идентичного reader оригинала, но она совпадает с фактическим raw FBS01 и с тем, какую часть значения использует EXE.
+
+Пример raw FBS01 CardId: `0x00130200` → CardType 2, EntityId 0x0013 (19), validation 0. Оригинальный Book read WORD [outValue+2] извлекает именно 19.
+
+### Исправленная цепочка registry → Book grid
+
+В 0x43870E:
+1. Для каждой записи глобального registry вызывается 0x492980(property index 3, out pointer).
+2. Возвращённый 0x492980 адрес out DWORD передаётся в 0x4381D1.
+3. 0x4381D1 разыменовывает аргумент и сравнивает raw DWORD CardId с DWORD [registeredEntry+0x04].
+4. Совпавший registeredEntry pointer добавляется в Book local list.
+
+Таким образом, screen registry entry `[entry+0x04]` хранит полный raw CardId value (не pointer на FairyRow и не pointer на cell). Book list сопоставляет уже зарегистрированный UI entry с Fairy record по CardId raw equality.
+
+В draw path:
+- virtual slot +0x04 у entry разрешает связанный record object;
+- 0x492980 читает его property index 3 CardId raw в локальный DWORD;
+- WORD [localDWORD+2] становится CardId.EntityId и используется как Book globalIndex.
+
+В hit-test 0x47037D сравнивается WORD [entry+0x06]. При raw CardId в [entry+0x04] это upper WORD того же 32-bit CardId, то есть EntityId. Тем самым grid placement, hit-test и selection работают в пространстве Fairy CardId.EntityId, а не в порядке обхода списка и не в полном 32-bit CardId raw.
+
+### Статус исправлений
+
+- Подтверждено оригинальным EXE: 0x492980 возвращает out pointer и записывает в него DWORD property index 3.
+- Подтверждено оригинальным EXE: Book извлекает high WORD этого DWORD; 0x4381D1 сопоставляет full DWORD с [entry+0x04].
+- Подтверждено raw FBS01: property index 3 / ColumnIndex 4 — Integer CardId; все 79 records имеют Fairy type 2 и validation byte 0.
+- Подтверждено pinned zzio reference: CardId.EntityId — raw >> 16; это не UID layout.
+- Вывод с высокой уверенностью: Book globalIndex = FairyRow.CardId.EntityId.
+- Остаётся неустановленным: точный класс/vtable всех возможных screen registry entry variants и конкретный producer каждого Fairy UI entry. Generic registry может содержать разные классы; не следует автоматически приписывать всем найденным entries constructor 0x481375.
+
+### Исправление прежних записей
+
+Ранее записанное утверждение, что Book registry сопоставляет pointer на property value/record с `[entry+0x04]`, неверно: `0x492980` возвращает pointer на локальный out DWORD, а `0x4381D1` сравнивает его содержимое — raw CardId. Ранее использованное сопоставление CardId с `UID` также неверно: CardId — отдельный packed type с EntityId в старшем WORD. Эти прежние формулировки superseded настоящим уточнением.
