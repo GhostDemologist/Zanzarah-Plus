@@ -5703,3 +5703,17 @@ The root-screen and Book-visible registry collections are not merely “unproven
 - No evidence of shared backing storage, mirrored contents, or synchronization between the two collection objects has been found. The root-screen five-entry test-layout path and Book-visible registry must remain separate in the data model.
 
 **Impact:** previous statements that the root-screen path populates “the same registry” as the Book are withdrawn. Only the host+0xB4 reconciliation method is currently tied directly to the Book-visible registry by the shared context-wrapper pointer.
+
+
+## DAT inventory owner versus Book-visible registry (2026-12-31)
+
+The DAT path and Book path now resolve to two different collection owners.
+
+- Parent constructor `0x4A1BD5) constructs root-screen UI instance at `parent+0x7320) through `0x41E99D). In the save flow at `0x4A20DC), `ECX=parent+0x7320) when calling `0x420EAD). Therefore the save writer's `this) is the root-screen UI instance, not the context wrapper at parent+0x38.
+- `0x420C65) passes `&[rootScreen+0x7C]` into `0x438360). `0x438360) rebuilds that collection and active slots at `rootScreen+0xC0). This is the typed InventoryCard collection serialized into DAT by `0x438306).
+- The Book and root-screen host use the other collection: `contextWrapper+0x7C), where `contextWrapper=[Book+0x0C]=[host+0x0C]). Root-screen+0x08 stores the same context-wrapper pointer, but rootScreen+0x7C remains its own inline inventory collection.
+- Book local-list builder `0x43870E) iterates the global database map, extracts property 3/CardId, looks up each CardId in contextWrapper+0x7C with `0x4381D1), and appends found entries to `Book+0x170). It does not directly inspect rootScreen+0x7C or test the entry +0x10 byte.
+- Both collections can contain objects created by `0x437EC1) (the 0xD4 Fairy entry constructor), but they are separate container instances. The same record type does not imply shared pointer identity.
+- Routine `0x4387E9) separately counts CardType 2 records in a supplied collection when byte +0x10 equals 1. This is structurally consistent with the DAT common field named `isInUse/isUsed`; the semantic meaning of this byte in the Book UI registry remains to be traced.
+
+**Correction to previous interpretation:** the savegame InventoryCard list is rootScreen+0x7C, while the Book-visible registry is contextWrapper+0x7C. The host reconciliation method `0x46D282) populates the latter. The five-slot root-screen initialization path `0x422048)/`0x423621) operates on the former. Their synchronization and ownership semantics are still open.
