@@ -2353,3 +2353,12 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 `global record map (0x5FA218) → record pointer → parent screen UI registry (+0x7C) → Book local list (+0x170) → page-aware draw/hit-test`
 
 Пока не установлено, что именно представляет глобальная map (все game objects, fairy records или более общий registry). Строка `<undefined>` и generic tree iterator не дают права называть её Fairy database. Также не установлено, кто и когда наполняет singleton 0x5FA218; это следующий отдельный вопрос.
+
+
+### Проверка generic usage singleton 0x5FA218
+
+Поиск всех прямых call-sites 0x48CF06/0x48CF42/0x48CF3B показывает использование этого iterator/map helper далеко за пределами Book UI (например, call-sites в 0x40FDxx, 0x410Fxx–0x411Bxx, 0x41F1xx, 0x4233xx–0x4236xx, 0x42BFxx и 0x42C2xx–0x42C7xx).
+
+Поэтому singleton 0x5FA218 следует классифицировать как generic process-wide registry/map, а не Fairy-specific database. Book использует его как общий источник записей, после чего фильтрует их по наличию соответствующего UI object в registry внешнего screen object.
+
+Это сужает корректное описание зависимости: Book зависит от общего object registry и screen-local UI registry; принадлежность всех элементов глобального registry к Fairy data не подтверждена.
