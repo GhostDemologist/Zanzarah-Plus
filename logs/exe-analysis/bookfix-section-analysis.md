@@ -2479,3 +2479,24 @@ Slot +0x00 (0x00477AC5) — крупный update/render-like method, испол
 - Не установлено, где именно source-object root arrays становятся populated и какие записи они индексируют относительно nested collection.
 - Не восстановлен полный runtime порядок Book slot `+0x04` (`0x00470506`), slot `+0x08` (`0x00470323`) и slot `+0x10` (`0x0047087B`) при state transitions и destruction.
 - Результат статический; runtime object snapshots и dynamic trace отсутствуют.
+
+
+### Коррекция identity lookupBase: Book root lookup и source object 0x004615B0 — разные owner-relative объекты (2026-12-31)
+
+Дополнительная сверка caller `0x0041E9A2` выявила ошибку в предыдущей секции «Разрешение identity lookupBase». Её вывод, что Book update передаёт адрес того же source-object slot, куда `0x00426835` сохраняет allocation `0x004615B0`, был слишком сильным и теперь отменяется.
+
+**Подтверждённое распределение `this` и owner pointers:**
+- В `0x0041E9A2`: `ESI` — внешний объект, а `EDI = [EBP+8]` — отдельный аргумент/owner context. Вызов `0x00426835` получает `ECX = ESI+0x188`, stack args `EDI`, `ESI` и `[EDI]+0x2780`.
+- Следовательно, внутри `0x00426835` его `this` — subobject `outer+0x188`, а `[EBP+0x0C]`/локальный `EDI` — outer object из `0x0041E9A2`.
+- `0x00426835` создаёт Book allocation `0x19C` и вызывает `0x0046FC48` с `ECX = Book allocation`, аргументом owner = outer object. `0x004430FF` записывает этот аргумент в `[BookThis+0x0C]`.
+- Поэтому `0x0047078B` передаёт в `0x0043870E` `ECX = outerObject+0x7C`. Это адрес slot внутри **outer object**, а не `[childThis+0x7C]`.
+- Отдельно `0x00426835` создаёт source allocation `0x160` для своего `this = outerObject+0x188` и сохраняет его в `[childThis+0x7C]`; этот allocation инициализируется `0x004615B0`. Таким образом, Book root lookup и объект `0x004615B0` имеют разные owner-relative bases: `outer+0x7C` против `(outer+0x188)+0x7C`.
+
+**Последствия для интерпретации root fields:**
+- `0x004381D1` использует `+0x08/+0x10/+0x14/+0x18/+0x1C` относительно `outerObject+0x7C`, потому что именно этот адрес приходит в `ECX` из Book update.
+- Эти поля нельзя приписывать source allocation `0x160` из `0x004615B0` только потому, что его constructor также инициализирует base structures и содержит похожие offsets.
+- Более того, `0x004430FF` в source constructor записывает `[this+0x08] = *([arg+0x08]) + 0x2780`, `[this+0x0C] = arg`, `[this+0x10] = 0`, `[this+0x18] = 0`. Эти значения описывают base initializer source allocation, но не объясняют автоматически root container, начинающийся по `outer+0x7C`.
+
+**Коррекция статуса:** прежнее утверждение об идентичности lookupBase и `0x004615B0` source object отменено. Подтверждён только адресный источник `outerObject+0x7C`. Тип/назначение структуры по этому адресу и её связь (если есть) с child source object ещё не установлены. Root-array investigation нужно перенести на owner `0x0041E9A2` и его constructor/setup paths, а не продолжать приписывать эти массивы `0x004615B0`.
+
+**Следующий приоритет:** восстановить constructor и writes для outer object, передаваемого как `BookThis+0x0C`, затем найти, где инициализируется/пополняется структура по `outer+0x7C`. Параллельно отдельно оставить lifecycle source object `(outer+0x188)+0x7C` и не смешивать его с root lookup.
