@@ -84,48 +84,38 @@
 
 ### EXE-F-008 — пятислотовая структура объектов SMALL_ENEMY_ICONS и незакрытый источник индекса
 
-- **Статус:** подтверждено — оригинальный EXE для структуры, инициализации и прослеженной передачи аргумента; связь пятислотовых записей с Fairy CardId/индексом атласа остаётся гипотезой.
-- **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
-- **Подтверждённая структура:** конструктор VA `0x004B4C50` инициализирует встроенную структуру `S = parent+0x30`. `S+0x00` получает второй аргумент конструктора (также сохранённый в `parent+0x0C`); `S+0x04..+0x14` — пять DWORD-констант `0, 5, 7, 13, 16`; `S+0x18..+0x57` — пять шаблонных записей по 16 байт; `S+0x68..+0x78` — пять обнуляемых DWORD; `S+0x7C` — нулевой BYTE. Содержимое пяти записей и констант подтверждено машинным кодом, но их семантика не установлена.
-- **Потребление:** VA `0x004CFBE0` проходит пять элементов и передаёт поля соответствующей записи в конструктор D4-объекта VA `0x004CF9E0`. Это подтверждает пятиэлементную конфигурацию объектов, но само по себе не доказывает, что значения `0,5,7,13,16` являются Fairy EntityId или индексами атласа.
-- **Отдельный event/update path:** VA `0x004BC370` сохраняет первый DWORD переданного указателя в `manager+0x3C0` и при условии `[manager+0x228]==1` передаёт исходный аргумент через виртуальный слот `+0x1C` объектам с vtable `0x005A7C10`; их метод `0x004C85C0` передаёт аргумент в `0x004C9C60` через слот `+0x0C`. В `0x004C9C60` первый DWORD аргумента записывается в `parent+0x168`, а не в пять индексных слотов `parent+0x34..+0x44`.
-- **Ограничение:** источник аргумента `0x004BC370`, смысл `manager+0x3C0`, runtime-изменения пяти слотов и связь с CardId из FBS01 не установлены. Совпадение формата CardId и ширины поля D4 `+0x06` — основание для дальнейшей проверки, но не завершённое доказательство полного пути.
-- **Основной документ:** [журнал SMALL_ENEMY_ICONS](../../logs/exe-analysis/small-enemy-icons-investigation-log.md), особенно §§20–39. В нём сохранены исправления прежних интерпретаций и последовательность трассировки; при продолжении начинать с §39.4, не повторяя §§13–38.
+- **Статус:** пятислотовая структура, её инициализация и прослеженная передача аргумента подтверждены оригинальным EXE; связь шаблонных записей с Fairy CardId/индексом атласа не доказана.
+- **Суть:** parent содержит пять 16-byte template records и пять дополнительных DWORD slots; объекты D4 создаются по пятиэлементному пути. Значения шаблонов и источник runtime-аргумента не получили окончательной семантической атрибуции.
+- **Основной источник:** [журнал SMALL_ENEMY_ICONS](../../logs/exe-analysis/small-enemy-icons-investigation-log.md), §§20–39; навигация по адресам — [address-value-index.md](exe-analysis/address-value-index.md), §4.
+- **Ограничение:** не отождествлять пять записей с Fairy EntityId или индексами атласа без нового доказательства. При продолжении начинать с §39.4, не повторять закрытые трассировки §§13–38.
 
 ### EXE-F-009 — расширение Help Tables с пяти до десяти объектов
 
-- **Статус:** подтверждено — статический анализ оригинальной базы и Help Tables candidate; пользователь подтвердил работоспособность модификации. Полный runtime-охват всех сценариев не заявлен.
-- **Образец:** `zanthp.1366x768_help_tables.exe`, SHA-256 `4213429ce71cb8ecd66e57b07cae76448b7865d98bfa36a417fd6339afbc0919`; база прямого сравнения `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
-- **Подтверждённый механизм:** исходная структура содержит десять DWORD-слотов с `object+0x0C`; оригинальная инициализация заполняет первые пять, а штатная очистка уже обходит все десять. Candidate добавляет создание объектов 5–9 с ID `hlp005t`–`hlp009t`, использует штатные построитель описания ресурса и загрузчик, позиционирует их тем же центрированием относительно 640×480 и расширяет циклический выбор активной таблицы с индексов 0–4 до 0–9. Это десять переключаемых изображений, а не десять одновременно открытых окон.
-- **Бинарные изменения:** 21 диапазон, 222 байта относительно базы; два основных hook находятся по FO `0x47C31` и `0x47D6C`, дополнительные изменения переключателя — FO `0x47E26` и `0x47E88`; добавленный код и строки занимают raw-padding `.text` начиная с FO `0x1A3EE0` / VA `0x5A3EE0`.
-- **Ограничения:** механизм ресурсного менеджера исследован только в объёме, необходимом для подтверждения того же пути bitmap-ресурсов; отдельная runtime-проверка всех десяти таблиц и граничных сценариев не проводилась. Технические точки конкретного candidate не являются обязательными адресами будущей DLL.
-- **Основной документ:** [инвентаризация текущих EXE, §5.2](exe-analysis/current-executable-inventory.md#52-help-tables).
+- **Статус:** статически подтверждено на конкретной базе и Help Tables candidate; пользователь подтвердил работоспособность. Полный runtime-охват не заявлен.
+- **Образец:** `zanthp.1366x768_help_tables.exe`, SHA-256 `4213429ce71cb8ecd66e57b07cae76448b7865d98bfa36a417fd6339afbc0919`; база — `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+- **Суть:** расширен цикл создания/переключения Help Tables с пяти до десяти изображений; используются штатные resource builder/loader и очистка.
+- **Ограничение:** runtime-проверка всех десяти таблиц и граничных сценариев не проводилась; адреса candidate не являются обязательными адресами будущей DLL.
+- **Основной документ:** [инвентаризация EXE, §5.2](exe-analysis/current-executable-inventory.md#52-help-tables).
 
 ### EXE-F-010 — Book Fix / ZBook: расширенная Fairy Book с постраничным отображением
 
-- **Статус:** назначение и работоспособность модификации подтверждены пользователем; основные хуки, paging, resource lifecycle и зависимости реконструированы статически. Runtime-проверка всех сценариев не выполнена.
-- **Образец:** `zanthp.1366x768_book_fix.exe`, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`; база `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
-- **Подтверждено статически:** восемь активных JMP-хуков из `.text` в `.zbook` и одна подстановка указателя имени ресурса; 9×9 grid, 81 запись на страницу, zero-based current page, преобразование глобального индекса через 81; INI `ZanzarahBook.ini` рядом с EXE, `[FairyBook]/Pages`, default 5, clamp 1–999; ресурсы `colNNNt.bmp`, `dnd001t.bmp`, `dnd002t.bmp`; штатный resource manager; wrapper страницы per-Book и часть состояния process-global.
-- **PE и совместимость:** `.zbook` RVA `0x282000` / VA `0x682000`, размер `0x1000`, RWX, без base-relocation directory. Байты восьми patch sites совпадают с исходными в пяти предоставленных EXE; это ограниченное подтверждение только этих адресов и образцов, не произвольных игровых сборок.
-- **Ограничения:** не доказаны адреса, вычисляемые только во время выполнения, и возможные записи Launcher/patcher до старта; runtime-валидность всех continuation paths, владелец глобальных arrow wrappers при shutdown, поведение при missing resources, поддержка нескольких одновременно активных Book и практический предел EntityId/page count. Clamp 999 не является доказанным игровым пределом.
-- **Основная сводка:** [инвентаризация EXE, §5.3](exe-analysis/current-executable-inventory.md#53-book-fix--zbook). **Хронология и подробные доказательства:** [журнал BookFix/ZBook](../../logs/exe-analysis/bookfix-section-analysis.md).
-- **Задачи:** BKF-001–006 выполнены в пределах оговорённого статического анализа; BKF-007 не начата (runtime); BKF-008 частично выполнена. Критерии и актуальные статусы находятся в §10 этого реестра.
-
-
----
+- **Статус:** назначение и работоспособность подтверждены пользователем; основные хуки, paging, resource lifecycle и зависимости реконструированы статически. Runtime-проверка всех сценариев не выполнена.
+- **Образец:** `zanthp.1366x768_book_fix.exe`, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`; база — `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+- **Суть:** восемь активных JMP hooks и один resource-name pointer, 9×9 grid, 81 запись на страницу, INI `ZanzarahBook.ini` и штатный resource manager; часть состояния process-global.
+- **Ограничения:** не доказаны все runtime-computed paths, shutdown ownership глобальных arrows, поведение missing resources, multi-instance и практический предел страниц/EntityId. Clamp 999 не является доказанным пределом игры.
+- **Основная сводка:** [инвентаризация EXE, §5.3](exe-analysis/current-executable-inventory.md#53-book-fix--zbook). **Хронология:** [журнал BookFix/ZBook](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Задачи:** BKF-001–006 выполнены в пределах выбранного статического анализа; BKF-007 не начата (runtime); BKF-008 частично выполнена. Текущие критерии находятся в §10.
 
 ### EXE-F-011 — Оригинальная Fairy Book: registry, CardId.EntityId и выбор Fairy
 
-- **Статус:** основные object model, registry flow, CardId identity, grid selection и active-slot state подтверждены статическим анализом оригинального EXE. Семантика ресурсов/overlay частично подтверждена пользователем. Полная runtime-проверка и все UI input/text paths не завершены.
-- **Основные образцы:** zanthp.1366x768.exe, SHA-256 b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456; BookFix-specific path — zanthp.1366x768_book_fix.exe, SHA-256 f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c.
-- **Подтверждено оригинальным EXE:** root screen +0x7C — generic owning UI registry, root +0xC0 — отдельная five-slot collection; Fairy UI entry — 0xD4-byte object от 0x437EC1, не 0x18-byte generic wrapper от 0x437FC2; Book формирует non-owning local list по совпадению полного raw CardId; Book globalIndex — старший WORD CardId, то есть Fairy EntityId; selection передаётся details child и повторно разрешает Fairy record по EntityId.
-- **Подтверждён caller path пяти active slots:** parent constructor 0x4A1BD5 создаёт root screen subobject по +0x7320; state path 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C вызывает root vtable slot +0x28 (0x421F02) пять раз с slot indices 0–4. Каждый вызов создаёт Fairy UI entry, 0x324-byte active-slot object и до четырёх optional generic wrappers. Шесть аргументов на slot передаются через runtime-populated global pointer cells.
-- **Подтверждён save-backed rebuild path:** 0x420EAD → 0x420FBD → 0x420C65 → 0x438360 перестраивает root registry из descriptor, путь к которому формируется как ..\Save\%04d.dat. 0x438360 очищает registry/slots, пересоздаёт typed entries и восстанавливает active-slot objects для помеченных Fairy entries. Пока не доказано, что descriptor содержит полный roster всех owned Fairies, а не только текущий screen/UI state.
-- **Подтверждено статически для details path:** property indices 0, 1, 2, 3 и 15–23 используются при построении данных/представления; Mesh (property 0) является источником имени ActorEx .aed description file; Body/Wings wrappers находятся в details child +0x140/+0x144, manager — +0x148. Точная подпись всех пяти параметров и полный FBS02 descriptive-text path не установлены.
-- **Пользовательские подтверждения:** COL000T — фон, DND001T/DND002T — стрелки, INF000T/M — overlay активной Fairy; FBS01 — Fairy database, FBS03 — spell database. Это происхождение сохраняется отдельно от EXE-фактов.
-- **Ограничения:** не установлены producer save-backed descriptor, смысл всех descriptor records, writers пяти active-slot global pointer groups, полный open/close/input state machine, upstream producer Book mouse coordinates, FBS02 text linkage, все UI labels и runtime edge cases. Причина ранее обсуждавшегося crash/memory corruption в прослеженном Book path не доказана.
-- **Основной документ:** [fairy-book.md](game-mechanics/fairy-book.md). **Хронология и подробные дизассемблированные доказательства:** [журнал BookFix/ZBook](../../logs/exe-analysis/bookfix-section-analysis.md). Данные FBS01 и ограничения schema — [level-xp-and-fairy-roster.md](game-mechanics/level-xp-and-fairy-roster.md) и [fbs-original-resource-audit.md](../../references/fbs-original-resource-audit.md).
+- **Статус:** основные object model, registry flow, CardId identity, grid selection и active-slot state подтверждены статическим анализом оригинального EXE. Семантика ресурсов/overlay частично подтверждена пользователем; полный runtime и все UI input/text paths не закрыты.
+- **Образцы:** оригинальная база `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`; BookFix-specific path — `zanthp.1366x768_book_fix.exe`, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`.
+- **Суть:** root screen содержит отдельные generic registry и five-slot active collection; Fairy UI entry — самостоятельный 0xD4-byte объект; Book local list сопоставляет полный raw CardId, а grid index использует Fairy EntityId. Подробные object/selection/caller paths находятся в профильном документе.
+- **Пользовательские подтверждения:** COL000T — фон, DND001T/DND002T — стрелки, INF000T/M — active-Fairy overlay; FBS01 — Fairy database, FBS03 — spell database. Это не подменяет EXE-доказательства.
+- **Открыто:** producer и полная семантика save-backed descriptor, runtime writers пяти active-slot global pointer groups, полнота owned roster, open/close/input state machine, FBS02 text linkage, UI labels и runtime edge cases.
+- **Основной документ:** [fairy-book.md](game-mechanics/fairy-book.md). **Хронология доказательств:** [журнал BookFix/ZBook](../../logs/exe-analysis/bookfix-section-analysis.md). **Сырые FBS01-данные:** [аудит исходных FBS](../../references/fbs-original-resource-audit.md).
 
+---
 
 ## 3. Подтверждено игровыми тестами и пользовательскими исследованиями
 
