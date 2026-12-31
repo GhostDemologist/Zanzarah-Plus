@@ -3371,3 +3371,45 @@ Book destructor helper 0x00443163 устанавливает vtable 0x005A64C0 �
 **Открыто:** источник dispatch value 15; caller graph 0x004A98C2; смысл condition state; контракт 0x004629CA и его аргументов; связь с пользовательским действием/конкретным экранным сценарием.
 
 **Следующий приоритет:** разобрать 0x004629CA и происхождение полей event object +0x28/+0x2C/+0x30; затем найти caller/producer event object и установить, когда dispatch value 15 формируется.
+
+
+## Контракт Book content helper 0x004629CA и аргументы dispatch case 15 (2026-12-31)
+
+Проверено полное тело 0x004629CA; в исследуемом EXE найден один прямой caller — 0x004ADEB1.
+
+### Аргументы и операции
+
+Вызов из 0x004ADEB1 передаёт:
+- ECX = Book active child, полученный через 0x00428308 после state switch 6;
+- arg1 = DWORD [eventObject+0x28];
+- arg2 = DWORD [eventObject+0x2C];
+- arg3 = DWORD [eventObject+0x30].
+
+В 0x004629CA:
+- arg3 сохраняется в [Book+0x1BC];
+- arg1 выбирает одну из трёх ветвей (0, 1, 2); другие значения выходят из основной ветви;
+- arg2 проходит через string/property helpers; разные режимы используют 0x00492A63, 0x004947D4 или 0x00490782, затем строят/обновляют строковый объект через 0x00477E84;
+- полученное значение сохраняется в [Book+0x1A8];
+- формируется строковый объект в [Book+0x1AC];
+- если [Book+0x1BC] > 1, значение форматируется как десятичное число и включается в составную строку через helpers 0x0042CD4A и 0x00419108 с format strings 0x005CA60C и 0x005CA604;
+- итоговая строка сохраняется в Book+0x1AC.
+
+Это подтверждает, что после выбора Book child event handler вызывает Book-specific content/property setup, который выбирает режим 0/1/2, разрешает строковые/property данные и строит отображаемую строку. Называть arg1 типом страницы, arg2 fairy ID, arg3 количеством страниц/уровнем без дополнительных доказательств нельзя.
+
+### Связь с Book state 6
+
+Теперь статическая цепочка выглядит так:
+
+dispatch object method 0x004A98C2 → normalized dispatch value 15 → 0x004ADEB1 (при condition [event+0x25C] == 1) → parent state switch 0x0042701F(state 6) → active Book pointer [source+0x38] → 0x004629CA(arg1=[event+0x28], arg2=[event+0x2C], arg3=[event+0x30]).
+
+Это сильное доказательство, что dispatch case 15 не просто выбирает Book child, но сразу вызывает Book content setup method. При этом raw source event и пользовательское имя действия остаются неизвестными.
+
+### Открытые вопросы
+
+1. Кто создаёт event object class с vtable 0x005A7888 и откуда приходят +0x28/+0x2C/+0x30?
+2. Что возвращает 0x0042106C и как raw event/message превращается в dispatch value 15?
+3. Каковы значения arg1/arg2/arg3 в реальном сценарии и какие из трёх режимов реально достигаются?
+4. Что означают Book fields +0x1A8/+0x1AC/+0x1B4/+0x1BC и как их использует renderer?
+5. Связано ли это с обычным открытием Fairy Book, показом конкретной fairy entry или другим content mode?
+
+**Следующий приоритет:** caller/producer graph event object и field initialization +0x28/+0x2C/+0x30; затем сопоставить Book+0x1A8/+0x1AC с rendering path и text/glyph subsystem. Runtime-трассировка остаётся желательной для определения реальных значений аргументов.
