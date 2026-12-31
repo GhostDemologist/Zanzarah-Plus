@@ -624,3 +624,14 @@ The host component also contains a direct consumer of contextWrapper+0x7C, disti
 - The result controls whether the component allocates/builds a local UI object and continues the associated branch. The method is therefore a Book-registry presence check for a descriptor keyed by 10, not a direct check of the saved rootScreen+0x7C inventory collection.
 - This establishes another use of the Book-visible registry by the parent UI state machine. The semantic identity of the key-10 descriptor and the gameplay purpose of this branch remain unresolved.
 
+
+#### DAT load-time active-slot pointer fix-up (`0x439ED1` / `0x4399CA`)
+
+The end of DAT inventory rebuild performs a pointer fix-up for active Fairy slot objects; this is separate from Book registry population:
+
+- After `0x438360` rebuilds rootScreen+0x7C and active slots at rootScreen+0xC0, it iterates active-slot objects through rootScreen+0xD0 (`0x438451–0x438473`). For each active-slot object it reads the Fairy record pointer at activeSlot+0x284 and calls `0x439ED1`, passing the rebuilt rootScreen collection.
+- `0x439ED1` loops four positions. For each position whose stored index at activeSlot+0x18+index is not `0xFFFFFFFF`, it calls `0x4399CA` with the collection and that index, then stores the returned pointer at activeSlot+0x28+index.
+- `0x4399CA` calls `0x43823D` when the cached pointer is null. `0x43823D` indexes the collection's internal pointer array at collection+0x10 by the supplied index and returns the entry pointer. This is an atIdx/index-based relink, not a CardId lookup.
+- Thus active-slot objects contain four serialized/indexed references at +0x18..+0x24 and four runtime pointer caches at +0x28..+0x34. After load, the pointer caches are reconstructed from the rebuilt rootScreen+0x7C collection using the stored indices.
+- This fix-up is confined to the saved root-screen InventoryCard collection. It does not populate or synchronize the separate contextWrapper+0x7C Book registry.
+
