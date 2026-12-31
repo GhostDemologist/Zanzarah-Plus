@@ -2685,3 +2685,40 @@ Helper увеличивает `[collection+0x18]`, сравнивает инде
 **Не установлено:** смысл byte flag +0x20; контракт `0x0056BE9B`; освобождение массивов; runtime success/failure allocation; семантика key/value fields и причина столь большой начальной capacity; выполняется ли эта очистка при каждом закрытии Book или только при уничтожении owner object.
 
 **Следующий приоритет:** разобрать `0x0056BE9B` и `0x0040D482`, затем callers/constructor lifecycle `0x004226D6` (включая альтернативные call sites `0x0047484D`, `0x0058ED99`) и функцию `0x0042116A`, чтобы связать реальное наполнение owner root collection с Book data path.
+
+
+## Завершение контракта root collection cleanup (2026-12-31)
+
+Продолжен разбор двух helpers, оставшихся открытыми в предыдущем проходе: `0x0056BE9B` и `0x0040D482`.
+
+### 0x0056BE9B — удаление payload из slot
+
+По телу функции подтверждено:
+
+- увеличивает free-slot count `[collection+0x0C]` и уменьшает active count `[collection+0x08]`;
+- получает slot/payload index из аргумента;
+- ищет этот slot index в логическом index array `[collection+0x14]`;
+- при необходимости перемещает последний активный index в освободившуюся позицию (компактирует логический список);
+- записывает `0xFFFFFFFF` в последнюю позицию index array;
+- если byte `[collection+0x20]` ненулевой, загружает payload pointer из `[collection+0x10][slot]` и вызывает его virtual slot +0 с аргументом 1;
+- после этого обнуляет payload pointer в `[collection+0x10][slot]`.
+
+Это подтверждает, что byte flag +0x20 управляет вызовом virtual cleanup payload при удалении. Для root collection этот flag установлен в 1 initializer-ом `0x0055E604`, следовательно, root collection при очистке вызывает виртуальный cleanup каждого непустого payload. Точный смысл аргумента 1 в payload virtual slot требует анализа соответствующих vtables, но это не просто освобождение массива указателей.
+
+### 0x0040D482 — освобождение backing arrays
+
+Функция вызывает `0x004D02E4` отдельно для указателей `[collection+0x10]` и `[collection+0x14]`. В контексте root collection это освобождает два backing arrays, выделенных `0x0055E604`.
+
+В результате cleanup chain становится значительно полнее:
+
+`0x00422774` → `0x00437E4D` → `0x004382F4` → `0x0055E660` → `0x0056BE9B` (для каждого занятого slot, с virtual cleanup payload при +0x20 != 0) → `0x0040D482` → `0x004D02E4` для обоих backing arrays.
+
+`0x0055E660` проходит capacity slots и для каждого ненулевого payload pointer вызывает `0x0056BE9B`; `0x004382F4` после прохода сбрасывает +0x28 и выставляет dirty byte +0x24. Затем `0x00437E4D` освобождает два массива. Это статически подтверждённый teardown root collection; runtime выполнение и поведение allocator-а не проверялись.
+
+### Уточнение статуса
+
+**Подтверждено:** root collection владеет payload lifecycle через virtual cleanup slot +0; при teardown entries удаляются с обновлением active/free counters, index array compaction и очисткой payload slots; оба backing arrays затем освобождаются.
+
+**Не установлено:** конкретные типы payload, их vtable cleanup semantics, поведение при частично неудачной инициализации/исключении, и когда owner object destructor реально вызывается в игровых сценариях.
+
+**Следующий приоритет:** сопоставить vtables/virtual +0 payload cleanup с реальными entry types, особенно entry type, создаваемым `0x00481375`; затем разобрать call sites owner constructor `0x004226D6` и Book-relevant population path `0x0042116A`.
