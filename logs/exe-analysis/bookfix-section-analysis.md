@@ -2217,3 +2217,15 @@ This generic-call evidence reduces confidence that the indexed-entry records are
 - `0x00423942` — более сложный helper, который строит/использует временные query objects и вызывает `0x00423ADF`; по одному этому фрагменту его точную роль (lower-bound, find, insert-or-find или иной container operation) не фиксирую.
 
 Это позволяет уточнить модель Book iteration: Book population получает records через локальный iterator, который читает shared singleton-backed ordered-node structure; продвижение использует sentinel-linked node navigation. Однако пока не доказано, что все узлы глобального sentinel принадлежат только этому singleton/container, и не установлен точный доменный тип node payload. Называть структуру конкретным STL-контейнером или C++ типом без RTTI/source evidence нельзя.
+
+
+### Соседние indexed-entry helpers: где BYTE +0x10 действительно участвует
+
+Проверка соседних функций в диапазоне `0x0043808D–0x004383xx` уточнила, откуда возникла путаница с BYTE +0x10:
+
+- `0x0043808D` — wrapper: строит query через `0x00498F81`, затем вызывает `0x00438199` и возвращает boolean.
+- `0x004380B4` — отдельный обход indexed entries через `0x0042386B`; сравнивает candidate DWORD `+0x04), BYTE `+0x10) и затем использует DWORD `+0x0C` для уменьшения/обновления накопленного значения. В конце устанавливает byte flag `[this+0x24]`.
+- `0x004382BB` — ещё один отдельный обход: сравнивает DWORD `+0x04) и BYTE `+0x10), суммирует DWORD `+0x0C) совпавших entries и возвращает сумму.
+- `0x004381D1` — более узкий helper: сравнивает только DWORD `+0x04) с `*queryPointer` и возвращает первый совпавший entry pointer.
+
+Таким образом, candidate layout действительно содержит как минимум поля +0x04, +0x0C и +0x10, к которым обращаются разные generic helpers. Наблюдаемая роль +0x0C в этих двух функциях — числовое значение, участвующее в сложении/вычитании; роль +0x10 — byte критерий отбора в этих конкретных функциях. Это не даёт основания называть поля «типом», «состоянием», «количеством предметов» и т. п. без caller/data provenance. Особенно важно: наличие этих полей в общем record layout не означает, что Book lookup `0x004381D1` фильтрует по всем ним.
