@@ -192,7 +192,7 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 
 1. `0x498FB0` записывает DWORD `[entry+0x04]` — packed CardId.
 2. Записывается DWORD из параллельного массива коллекции `[container+0x14 + index*4]`; по положению в последовательности это соответствует полю `atIdx` в схеме zzdocs, но точное имя поля в оригинале отдельно не установлено.
-3. `0x48156F` записывает DWORD `[entry+0x08]`, DWORD `[entry+0x0C]` и BYTE `[entry+0x10]`, после чего вызывает virtual slot `+0x18` для type-specific payload. По порядку полей это структурно соответствует `dbUID`, `amount`, `isUsed` из внешней модели `InventoryCard`; это сопоставление имён остаётся schema-based interpretation, а не доказательством названий исходных полей.
+3. `0x48156F` записывает DWORD `[entry+0x08]`, DWORD `[entry+0x0C]` и BYTE `[entry+0x10]`, после чего вызывает virtual slot `+0x18` для type-specific payload. По порядку полей это структурно соответствует `dbUID`, `amount` и boolean `isInUse` в `zzio/InventoryCard.cs` (zzdocs называет последний флаг `isUsed`); это сопоставление имён остаётся внешней schema correspondence, а не доказательством оригинальных символов.
 
 У Fairy UI entry vtable `0x5A63E4` slot `+0x18` указывает на `0x439AB2`. На стороне EXE функция записывает:
 - шесть DWORD из `entry+0x38..+0x4C`;
@@ -204,7 +204,7 @@ Raw FBS01 sample содержит 79 Fairy records с EntityId 0–76, 140 и 14
 - DWORDs `entry+0x58` и `entry+0x5C`;
 - строковое поле по `entry+0x8C` через string writer `0x4190B1`.
 
-Порядок и ширины этих полей соответствуют внешней схеме `InventoryFairy` из zzdocs/zzio: шесть счётчиков/значений level и XP; четыре SpellReq по три байта; четыре 32-bit spell indices; slot index; status; 20-byte unknown block; два поля HP; имя. Это сильное структурное совпадение, но названия отдельных полей оригинальной структуры не подтверждены одними только смещениями. Fairy-specific read/update virtual slot `+0x1C` указывает на `0x439B98`, который читает те же группы полей и восстанавливает derived/runtime state через `0x439A3D`.
+Порядок и ширины этих полей соответствуют внешней схеме `InventoryFairy` из zzdocs/zzio: шесть полей level/XP; четыре SpellReq по три байта; четыре 32-bit spell indices; slotIndex; status; 20-byte unknown3; `mhpChangeCount`; `currentMHP`; имя. Эти имена и порядок подтверждаются внешним `zzio/InventoryCard.cs` (`InventoryFairy.ReadSub/Write`, commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`), тогда как оригинальный EXE подтверждает соответствующие offsets/widths, но не имена. Это сильное структурное совпадение, но названия отдельных полей оригинальной структуры не подтверждены одними только смещениями. Fairy-specific read/update virtual slot `+0x1C` указывает на `0x439B98`, который читает те же группы полей и восстанавливает derived/runtime state через `0x439A3D`.
 
 Load path `0x438360` очищает старую root registry, читает число записей и для каждой вызывает `0x437E7C` (typed object construction) и `0x4815A5` (common + virtual payload read). После чтения CardType 2 с установленным state byte создаётся/восстанавливается отдельный active-slot object размером `0x324` и добавляется в root+0xC0. Следовательно, `root+0x7C` в этом save path — сериализуемая typed card/inventory collection, а не только временный UI list. Это не доказывает, что в ней всегда присутствует полный roster всех owned Fairies: состав определяется содержимым коллекции в момент сохранения.
 
