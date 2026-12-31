@@ -2068,3 +2068,30 @@ This confirms the navigation model is a left/right hit band aligned with the two
 ### Следующий необходимый проход
 
 Нужно исследовать vtable `0x005A6C98` и record population внутри `0x004615B0`, а также helpers `0x0042392B`, `0x00492980`, `0x004381D1`, чтобы установить, какие source records проходят фильтрацию и что именно возвращает DWORD, добавляемый в Book vector. До этого не называть элементы конкретным типом и не считать весь source object's internal layout восстановленным.
+
+
+### Дальнейший разбор настоящего source object [parent+0x7C]
+
+Проверены constructor, vtable и teardown настоящего объекта, используемого Book population path:
+
+- `0x004615B0` — constructor для allocation `0x160` в `[parent+0x7C]`. Он вызывает generic base initializer `0x004430FF`, инициализирует float state `+0xB4/+0xB8/+0xBC = 1.0`, очищает `+0xC0), инициализирует embedded component `+0xC4) через `0x005641F7`, затем записывает vtable `0x005A6C98`. Далее создаёт набор UI/resource records через `0x0047795F`, включая IDs `0x3001–0x3004`; constructor также создаёт вложенные allocations размером `0x6C`.
+- Vtable `0x005A6C98` (данные .rdata) содержит slots: +0x00 `0x00461BB6`, +0x04 `0x00461DA0`, +0x08 `0x00455EAB`, +0x0C `0x00461DC0`, +0x10 `0x0046200A`.
+- `0x00461DA0` выполняет cleanup вложенного object `[this+0x15C]` через virtual slot +0x08, затем очищает embedded members `this+0x1C` и `this+0x44` через `0x004786D5` и `0x00422345`.
+- Slot +0x08 ведёт в generic deleting destructor `0x00455EAB`: вызывает `0x0045D7FB` (переход в `0x00443163`, embedded/base cleanup) и освобождает allocation при deleting flag.
+- Slot +0x10 `0x0046200A` очищает allocation `[this+0xC0]` через `0x00412978` + `0x004D02E4`, затем вызывает deleting virtual slot +0x00 на вложенном object `[this+0x15C]` и обнуляет оба поля.
+- В parent destructor `0x00426DFF` поле `[parent+0x7C]` проверяется и его virtual slot +0x08 вызывается в общем проходе child fields. Значит, этот sibling object имеет штатный parent-owned teardown; его cleanup не является частью Book child cleanup.
+
+### Уточнение Book population pipeline
+
+`0x0047078B` передаёт source object `parent+0x7C` в `0x0043870E`, а destination vector address `&book+0x170` — отдельным stack argument. По внутренней последовательности `0x0043870E`:
+
+1. Destination Book vector логически очищается: `0x005693F6` получает его begin/end range, копирует DWORDs с шагом 4 при необходимости и в данном call path выставляет end = begin.
+2. Создаётся/инициализируется iterator object через `0x0048CF06`; helper использует `0x00489FFF` и global iterator infrastructure. Проверка продолжения выполняется `0x0042392B`, текущий record извлекается через `0x0048CF3B` и `0x00492980`, advancement выполняется `0x0042388B`.
+3. Для каждого извлечённого record вызывается `0x004381D1` на source object `parent+0x7C`; этот helper обходит source object's indexed entries через `0x0042386B` и возвращает найденный entry pointer либо null.
+4. Возвращённое DWORD значение вставляется в destination Book vector через `0x0055A5DD` → `0x0040D741`. Последний helper явно оперирует элементами stride 4, подтверждая размер элемента Book vector = DWORD.
+
+Это уточняет прежнее описание: Book vector не просто копирует внутренний список source object. Он строится как результат итерации отдельного iterator/registry sequence с поиском соответствующего entry в `parent+0x7C`. Точный доменный тип iterator records, matching key и возвращаемого entry pointer остаётся открытым: stack/register calling convention у `0x004381D1` требует дополнительной проверки, поэтому поля record не получают семантических имён.
+
+### Разграничение похожих контейнерных helper-ов
+
+В районе `0x004388D3` действительно присутствует отдельный контейнерный helper с копированием пар DWORD stride 8. Однако Book destination vector использует `0x0040D741`, где allocation/copy/index arithmetic выполняются со stride 4. Следовательно, 8-byte helper не опровергает DWORD-sized Book vector и относится к соседнему, отдельному container path.
