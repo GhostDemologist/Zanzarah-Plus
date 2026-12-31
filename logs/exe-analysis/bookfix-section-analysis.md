@@ -4962,7 +4962,7 @@ FBM-001 частично выполнена: caller chain пяти active slots 
 Следующие пункты более раннего раздела «General Book-mechanics completeness audit» уточнены более поздними проходами:
 
 - **Book identity:** globalIndex подтверждён как Fairy CardId.EntityId; 0xD4-byte Fairy UI entry отделён от 0x18-byte generic wrapper.
-- **Root registry population:** установлены root screen method 0x421F02, который создаёт Fairy entry в root +0x7C, и descriptor rebuild 0x438360. Неизвестным остаётся caller/event policy для каждой owned Fairy и обновление roster.
+- **Root registry population:** для пяти active slots установлен caller chain 0x4A7A98 → 0x4A7B03 → 0x4A7BFC → 0x42301C → root vtable slot +0x28 / 0x421F02; отдельный save-backed descriptor rebuild идёт через 0x420EAD → 0x420FBD → 0x420C65 → 0x438360. Не доказано, что descriptor содержит полный roster owned Fairies; его producer/semantics и обновление roster остаются открытыми.
 - **Active-deck overlay:** setter/clear path теперь прослежен: пять slots в root +0xC0, active index +0x7C, state flag +0x10; Book отображает это состояние, а sibling component управляет слотами. Ранее открытый вопрос о самом setter закрыт; caller/event timing остаётся открытым.
 - **ActorEx model filename:** прежняя гипотеза о прямом построении .aed имени из EvolCId/EvolVar superseded. Источник имени — FairyRow.Mesh (property 0).
 - **77-Fairy limit:** guard <0x4D в 0x46D282 не является доказательством лимита Fairy EntityId; downstream handler игнорирует CardType 2.
