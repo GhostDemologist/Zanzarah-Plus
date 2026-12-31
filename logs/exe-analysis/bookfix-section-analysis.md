@@ -2755,3 +2755,18 @@ BookFix config parser ограничивает `Pages` диапазоном 1..9
 Это не доказывает runtime bug: реальное количество Fairy entries может быть намного меньше, а Pages=999 — только защитный верхний предел конфигурации. Но если пользователь задаст Pages > 810, BookFix сможет показывать/перелистывать такие страницы, тогда как 16-bit globalIndex не сможет адресовать элементы на страницах 810+.
 
 Статус: теоретический edge case, подтверждённый шириной поля и арифметикой; runtime manifestation не проверена.
+
+
+## Grid placement is ID-driven, not local-list-order-driven
+
+Сопоставлены 0x43870E, 0x470547, 0x47037D и BookFix hooks 0x682000/0x682057:
+
+- 0x43870E наполняет Book local list в порядке обхода global map/tree и поиска совпадающих UI objects в screen registry.
+- 0x470547 для каждого entry получает record через virtual getter +0x04 и 0x492980(property index 3), затем извлекает WORD [record+0x02].
+- BookFix делит это значение на 81: quotient — page index, remainder — cell index; из remainder вычисляются row/column.
+- Hit-test 0x47037D сопоставляет target globalIndex с WORD [entry+0x06], а не с порядковым номером entry в local list.
+- Selection marker и details update используют тот же globalIndex.
+
+Следовательно, визуальное место элемента определяется его ID/property value, а не порядком указателя в Book local list. Global map/tree order влияет на порядок обхода, но не является непосредственной координатной системой сетки.
+
+Рабочая гипотеза: WORD [record+0x02] и WORD [entry+0x06] — два представления одного Fairy/card identifier. Их точная семантика (CardId, ElementId или внутренний Fairy index) остаётся открытой до проверки реальных FBS03 values.
