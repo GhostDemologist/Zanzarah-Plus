@@ -603,3 +603,29 @@ Provenance:
 - Итоговая строка: 83 scene Blt rectangles substituted, matched-but-skipped=0, site state=1. PresentTrace: Blt toPrimary=0, other=12 408, bypassed=0; Flip onPrimary=258, other=0, bypassed=0; 119 registered surfaces, registry overflow=0, hooked vtables=1. DirectDraw totals: 4 DirectDrawCreateEx, 1 SetDisplayMode, 121 CreateSurface.
 
 **Ограниченный вывод:** в этой сессии старый `KeepAspect=1` реально приводил к замене NULL destination RECT для наблюдаемого scene Blt callsite на центрированный прямоугольник 1024×768 внутри output 1366×768. Это более конкретное свидетельство реализации старого режима, чем одно наличие ключа в INI. Оно не означает, что поведение полностью совпадает с более поздним `AspectMode=2`: кодовые пути и критерии подстановки требуют отдельного сравнения, а визуальный результат по одному логу не подтверждён.
+
+
+### 4.25. Сравнение `AspectMode=2` и `AspectMode=0` в логах 28.12.2026
+
+Сопоставлены `Zanzarah(20261228-123652).log` (payload `file_00000000989891f486cb6c1fdeadc5fc.dat`, 119 013 B, blob `2bd168ddc4a48f844b45bdd4e9b27d86e21c1ef9`; точный дубликат `Zanzarah(20261228-124024).log`) и `Zanzarah(20261228-125418).log` (`file_00000000276491f4b41168ad2a4f3885.dat`, 101 213 B, blob `1c42ed5ca58b85fa42fc4edd33d277fce998d137`). У обоих одинаковый INI-путь, output 1366×768×32, Graphics.Enabled=1, Gameplay.Enabled=0, Logging=1, LogSurfaces=1, TraceUIBlt=1, PresentTrace=0. Основное явное отличие — AspectMode/ScaleUI: 2/1 против 0/0.
+
+| Наблюдение | AspectMode=2 / ScaleUI=1 | AspectMode=0 / ScaleUI=0 |
+|---|---:|---:|
+| Effective sceneSubstitution / uiScaling | 1 / 1 | 0 / 0 |
+| SetDisplayMode input | 1366×768×32 | 640×480×16 |
+| GetDisplayMode after call | 1366×768×32, refresh 60 | 1366×768×32, refresh 60 |
+| CreateSurface calls | 137 | 142 |
+| UI callsite 0x00507B42 | 11 589 | 16 667 |
+| Scaled at this callsite | 3 245 | 0 |
+| Skipped by shape check | 8 344 | 0 |
+| logicalOnOutputSurface | 3 245 | 16 661 |
+| Scene Blt substitutions | 79 | Не включены / не зарегистрированы в итоговой строке |
+| Final UI totalBlt | 13 589 | 18 655 |
+
+**Ключевая деталь режима 2:** лог фиксирует один пример `call NOT scaled (#8192)` с причиной `dest RECT extends beyond logical 640x480 (already screen coordinates, or overscan)`. В итоговой сводке callsite 0x00507B42 имеет 11 589 вызовов, из них 3 245 масштабированы, 8 344 пропущены shape check, fallback после ошибки scaled Blt равен нулю. Поэтому значение `ScaleUI=1` не означает, что каждый вызов этого callsite масштабируется: фильтр пропускает RECT, выходящие за логическую область.
+
+**Ключевая деталь режима 0:** effective config явно выключает scene substitution и UI scaling. При этом у callsite 0x00507B42 все 16 667 вызовов остаются без масштабирования; 16 661 классифицированы как logicalOnOutputSurface. Это согласуется с отсутствием UI scaling в effective config, но не доказывает визуальное качество/дефект без кадра.
+
+В обоих логах SetDisplayMode завершается успешно и GetDisplayMode сообщает 1366×768×32. Однако исходный запрос в режиме 2 уже равен 1366×768×32, тогда как в режиме 0 он равен 640×480×16 и модифицируется hook. Это различие нужно сохранять при сравнении: нельзя приписывать всю разницу только AspectMode/ScaleUI без проверки состояния EXE, DLL и среды запуска.
+
+**Ограниченный вывод:** эти две сессии дают полезную пару для понимания эффективного поведения конфигурации: AspectMode=2 включает scene substitution и UI scaling, но shape check пропускает значительную долю вызовов, чьи RECT уже находятся за пределами логической 640×480 области; AspectMode=0 оставляет UI Blt без масштабирования. Сравнение не является строгим контролируемым A/B-тестом — запуски разделены по времени и имеют разные исходные SetDisplayMode request; подтверждённые парные скриншоты отсутствуют.
