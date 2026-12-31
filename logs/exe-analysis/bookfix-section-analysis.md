@@ -2466,3 +2466,24 @@ Destructor 0x437E4D вызывает 0x4382F4 и затем 0x40D482 для оч
 - сами UI objects остаются owned внешним screen registry, локальный Book list хранит только ссылки.
 
 Это важное различие ownership: Book local list не уничтожает элементы при clear/destruction; их lifetime принадлежит внешнему screen registry.
+
+
+## Ownership local grid list +0x170 и destructor path
+
+Проверен полный deleting-destructor Book object:
+
+- 0x470323 — deleting-destructor wrapper; вызывает 0x47033F и затем освобождает основной блок.
+- 0x47033F — body destructor; вызывает 0x489CF0 на встроенном list container this+0x170, затем 0x443163 на базовом объекте.
+- 0x489CF0 вызывает 0x40D482 для backing storage по +0x04, затем очищает begin/end/capacity поля list container.
+- 0x40D482 освобождает только динамический buffer; деструкторы элементов не вызываются.
+
+0x55A5DD — append wrapper над 0x40D741, который добавляет указатель в dynamic array [this+0x170].
+
+Таким образом:
+- Book object владеет памятью local vector/list +0x170;
+- элементы списка — non-owning pointers на UI objects, принадлежащие parent screen registry;
+- при повторной активации 0x5693F6 сбрасывает end=begin, не уничтожая UI objects;
+- при уничтожении Book object 0x489CF0 освобождает только backing buffer, не сами UI objects;
+- parent screen registry остаётся владельцем соответствующих UI objects и освобождает их по собственному lifecycle.
+
+Это завершает ownership-контракт grid list: локальный контейнер принадлежит Book object, а его элементы — внешнему screen object.
