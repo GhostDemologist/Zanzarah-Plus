@@ -241,7 +241,7 @@ Details child не полагается на pointer из Book local list как
 | Property index | Установленное поле / роль |
 |---:|---|
 | 0 | Mesh; источник имени ActorEx description file (.aed) |
-| 1 | используется в Name text lookup path; полная цепочка FBS02 name/description ещё не закрыта |
+| 1 | Name ForeignKey; first DWORD is consumed by the Book details path at `0x46638E` and stored at details `+0x110`; full user-visible text resolution remains unproven |
 | 2 | Class0 |
 | 3 | CardId |
 | 5–14 | Level0–Level9, packed LevelData |
@@ -272,6 +272,18 @@ Details child не полагается на pointer из Book local list как
 - Вызовы по VA `0x004A1FE5`, `0x004A20FE`, `0x004A2188` и другим передают в ECX адрес `object+0x74A8`, что указывает на использование метода как UI-компонента.
 
 Эти смещения относятся к runtime-объекту построителя UI-строк, а не к позициям ячеек FBS01. Источник заполнения объекта и связь его полей с FairyRow пока не установлены. Следующий шаг — найти constructor/initializer этого объекта и проследить заполнение полей; только затем проверять связь с FBS01 reader.
+
+#### 5.5. FBS01 Name ForeignKey: Book details consumer (static trace)
+
+Static analysis of `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) identifies a concrete consumer of FBS01 property 1, but does **not** yet prove that the resulting string is the visible Fairy name.
+
+- Generic accessor `0x490741` checks property index 1 with `0x4995EE` and returns the cell payload pointer through `0x4995DB`. In the Book details path around `0x4662BE`, the row obtained from the local iterator is passed to `0x490741` at `0x46638E`; the first DWORD at the returned payload is read and stored in `[details+0x110]` (`0x466393–0x466398`). The raw FBS audit classifies FBS01 position 1 as `ForeignKey` / Name. Only the first DWORD is consumed at this site; the second DWORD of the 8-byte raw ForeignKey is not interpreted here.
+- Method `0x468528` later consumes `[this+0x110]`. It looks up the fixed key `0x070EE421` through `0x48CF06`/`0x48CF3B`, reads property 0 of the returned record via `0x492920`, then calls the variadic formatter `0x40C561` with format string at VA `0x005CA678` (`"%s {3%d}x%d"`) and arguments including that property-0 string, integer `4`, and `[this+0x110]`.
+- `0x468528` is called from Book-details code at `0x467849` and `0x467CB5`. Its formatted result is passed into subsequent detail/resource setup. The current static trace does not establish whether the output is a user-visible name, an internal resource key, or a filename component; do not label it as the displayed Fairy name.
+- The fixed lookup key `0x070EE421` has low nibble 1. This is consistent with the Text module convention recorded in the FBS audit and external `zzio/primitives/UID.cs` (`UID.Module = raw % 16`), but that external convention is corroboration only. The original EXE evidence proves the key is used in the generic record-map lookup; without the raw FBS02 source, the exact content and semantic role of that record cannot be verified.
+- The compared code ranges `0x46638E–0x4663BB`, `0x468528–0x468570`, `0x490741–0x490776`, `0x492920–0x492928`, `0x48CF06–0x48CF42` and `0x4995DB–0x4995EE` are byte-identical between vanilla `zanthp.exe` and `zanthp.1366x768.exe` (SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`).
+
+**Conclusion:** the Book details code reads the first DWORD of FBS01 Name ForeignKey and uses it in a formatted-string/resource path. This narrows the original EXE consumer but does not close the FBS02 name lookup: no direct lookup of that ForeignKey UID as a row key, nor a confirmed visible-name assignment, has yet been demonstrated.
 
 ## 6. Активная Fairy и corner overlay
 
