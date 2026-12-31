@@ -4051,3 +4051,15 @@ Correct distinction:
 - In Book helper 0x004629CA, arg2 is passed to generic wrapper 0x0048CF06; its low nibble selects a registry bucket, but the runtime value and semantic bucket for Book remain unknown. Mode 0/1/2 property triples still match ItemRow/SpellRow/FairyRow schemas, but no runtime proof yet shows arg1 mode equals arg2 low-nibble tag.
 
 Do not conflate: (a) wrapper registry tag from arg2 low nibble, (b) Book mode arg1, and (c) CardId.Type byte stored at Book+0x1A9. They are separate fields with potentially related semantics; only (c)'s use by the icon renderer is directly confirmed.
+
+
+## Book CardId default sentinel and low-byte usage (2026-12-31)
+
+Book constructor path 0x00462699 initializes DWORD [Book+0x1A8] through 0x005840AC → 0x00498FAC; the latter writes 0xFFFFFFFF. Therefore the initial CardId-like field is the all-ones sentinel, not zero. In renderer 0x00462E3C, byte +0x1A9 (type) is passed to 0x0044794D; type 0xFF falls through to NULL, so no type-specific icon collection is selected for the default sentinel. The word +0x1AA is not consumed after a null selector result in the valid path.
+
+The Book render path reads only type byte +0x1A9 and entity word +0x1AA; it does not read the low byte +0x1A8. Getter 0x00462EF0 returns the full DWORD unchanged. Thus the low byte is preserved as part of the raw ID but its valid-value semantics are not used by the Book icon renderer.
+
+Cross-reference to pinned zzio CardId.cs: CardType.Unknown = -1; Type is decoded from bits8..15; EntityId from bits16..31; UnknownValidation from bits0..7. The EXE all-ones sentinel is consistent with the raw representation decoding to Unknown/-1 and entity 65535 in that independent model. This corroborates the packed CardId interpretation, but does not prove that the original EXE names the field CardId or that valid low-byte values follow zzio's constructors.
+
+**Confirmed in EXE:** constructor default DWORD -1; renderer uses byte +1 and word +2; type values >2 produce no collection; low byte is not consumed in this Book render path.
+**Unknown:** valid low-byte values in original item/spell/fairy rows; whether -1 is globally designated CardId.None or only a Book-local empty sentinel.
