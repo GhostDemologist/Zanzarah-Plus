@@ -4520,3 +4520,45 @@ This is a more precise description of ZBook's own implementation surface than th
 5. Inventory the precise original-code assumptions made by each active hook (registers, stack layout, object offsets and continuation address). This is needed to understand the modification's coupling to the target EXE, but is not yet a DLL implementation plan.
 
 No runtime behavior was tested in this pass. No code was changed in the executable, and no DLL implementation is proposed.
+
+
+## ZBook global page-state persistence and draw ordering (2026-12-31)
+
+A follow-up pass traced the active initialization and draw hooks together, then searched the full disassembly for all references to the page-state globals.
+
+### Page index is process-global and is not reset on every Book initialization
+
+The active page index is stored at absolute address `0x6823FC`, not in the Book object. Across the complete disassembly, its writes are limited to:
+
+- active left/right arrow handling at `0x682800`;
+- the dormant fixed-five-page handler at `0x682076` (not reached by any direct disassembled branch/call reference);
+- configuration range correction in `0x682AB0`, which writes zero only when the current index is greater than or equal to the configured page count.
+
+There is no unconditional assignment of zero to `0x6823FC` in the active Book initialization path. `0x682A90` calls the configuration reader and then `0x6824A0`; the latter resets only the page-image cache key `0x682640` and stores the initially created image wrapper in `[Book+0x180]`.
+
+Consequently, based on the static code:
+- the current page starts at its zero-initialized image value when the process loads;
+- page changes update the global index;
+- constructing/initializing another Book does not itself reset the page to zero if the index remains within the newly read page-count range;
+- if the configured page count is reduced so the old index is out of range, initialization clamps the index back to zero.
+
+This is a confirmed static state-lifetime property. Whether the user can practically observe persistence across separate Book openings depends on the surrounding screen lifecycle and should not be inferred from this finding alone.
+
+### Draw-hook ordering
+
+The Book draw method at `0x470506` executes the following order:
+
+1. Calls the original base-component draw routine at `0x477CB9`.
+2. Transfers to ZBook `0x682400` to ensure the page-image wrapper matches the current page.
+3. Returns to the original method, which calls the fairy-grid draw loop at `0x470547`.
+4. Transfers to ZBook `0x682910` to update arrow visibility, positions and draw calls.
+5. Returns to the original method's continuation.
+
+This establishes that page-image replacement is checked before the fairy grid is drawn, and arrows are updated after the grid draw loop. It is a static call-order fact, not a measured GPU/render-order test.
+
+### Implications and open questions
+
+- Page navigation state is global while the page-image wrapper is per Book object. This asymmetry should be retained in any future compatibility model.
+- The cache key is reset to zero during Book initialization even if the global current page is nonzero. On the next draw, the page-image updater detects the mismatch and loads the resource corresponding to the retained page index.
+- A runtime check is still needed to establish whether a second Book instance can exist concurrently and whether any lifecycle path reinitializes the page index indirectly.
+- No conclusion is made here about persistence between process launches; the static image's initial zero value is not a persistence mechanism.
