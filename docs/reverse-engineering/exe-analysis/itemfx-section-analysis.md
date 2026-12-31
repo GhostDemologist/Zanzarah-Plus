@@ -1,4 +1,4 @@
-# Первичный анализ секции .itemfx
+# Анализ секции .itemfx и исходного диспетчера modifyWizform
 
 **Образец:** `zanthp.1366x768_itemfx_candidate.exe`  
 **SHA-256:** `c7e7581772f2e42964ca3f10c686b8861077ad63f23d1766c0d58d06ea3083a5`  
