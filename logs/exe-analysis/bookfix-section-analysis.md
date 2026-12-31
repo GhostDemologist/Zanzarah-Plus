@@ -5522,4 +5522,13 @@ A further pass mapped the prefix helper `0x420AC1` rather than leaving it as gen
 - Thus the original writer places two DWORDs after the save name before the location block: first `[root+0x474]` (likely corresponding by position to `secondsPlayed` in `zzio.Savegame.ReadNew`, but the original semantic name is not proven), then the progress-like `count*100/102` value. This supports the ordering used by `ReadNew` and shows that the omission of these fields in `zzio.Savegame.Write` is not a faithful representation of the original writer for this sample.
 - The exact semantics/source of `[root+0x474]` remain open. Its initialization and other uses need separate tracing before calling it a play-time counter. The user-provided three dumps still lack source filenames/paths, so they cannot yet be matched directly to `_NNNN.dat`.
 
+### Fairy payload field-name cross-check against the pinned zzio implementation
+
+The exact external source was checked at commit `16a1aa90e818e8b568727f7480d5835c22b5ad35`, file `zzio/InventoryCard.cs`:
+
+- `InventoryCard.ReadNew/Write` orders common fields as CardId, atIndex, dbUID, amount, isInUse. The original EXE writer's CardId DWORD, parallel-array DWORD, two DWORDs and one BYTE have the same order/widths. zzdocs labels the final boolean `isUsed`; zzio calls it `isInUse`.
+- `InventoryFairy.ReadSub/Write` orders the payload as levelChangeCount, level, unknown1, unknown2, xpChangeCount, xp; four SpellReq triplets; four spellIndices; slotIndex; status; 20-byte unknown3; mhpChangeCount; currentMHP; name.
+- This maps directly by order/width to the original EXE serializer `0x439AB2`: six DWORDs `+0x38..+0x4C`; four 3-byte records `+0x80..+0x8B`; 16 bytes `+0x18`; slotIndex `+0x7C`; status `+0x68`; unknown3 `+0xB4`; mhpChangeCount/currentMHP `+0x58/+0x5C`; string `+0x8C`.
+- The correspondence is now substantially stronger than a generic shape match because each serialized field group and width aligns in sequence. Still, `zzio` remains an independent reimplementation: these semantic names are external labels mapped onto original EXE offsets, not original symbols. The byte-level EXE evidence remains primary.
+
 
