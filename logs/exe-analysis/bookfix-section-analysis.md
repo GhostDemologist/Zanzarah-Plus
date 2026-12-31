@@ -3611,3 +3611,16 @@ Raw FBS01 sample `_fb0x01.fbs` содержит 79 FairyRow records; у всех
 - `+0x14`: resolved FairyRow record pointer returned by the UID lookup and exposed to Book through virtual getter +0x04;
 - `+0x10`: active-slot state flag;
 - `+0x7C`: active-slot index or -1.
+
+## Reassessment of 0x46D282: the 0x4D threshold is not a Fairy-count limit (2026-12-31)
+
+Earlier notes recorded that `0x46D282` enumerates global records, extracts CardId.EntityId and only dispatches values below `0x4D` to virtual slot `+0x54`. The downstream vtable target has now been identified and changes the interpretation.
+
+`0x46D282` belongs to the vtable whose slot `+0x54` is `0x46CD5B`. It passes three arguments `(1, CardType, EntityId)`. `0x46CD5B` reads the CardType argument and has explicit branches only for:
+- CardType 0: updates resource/state slot using resource code `0x384`;
+- CardType 1: updates resource/state slot using resource code `0x386`;
+- CardType 2: falls through without performing either update.
+
+Therefore the `< 0x4D` guard in `0x46D282` is not evidence that the game supports only 77 Fairy EntityIds. The function is a generic CardId/registry synchronization path; its downstream handler ignores Fairy CardType 2. The threshold may constrain the type-0/type-1 resource IDs handled by `0x46CD5B`, but its exact purpose is not established.
+
+Correction to earlier interpretation: do not use `0x46D282` as evidence for a 77-fairy capacity or as a producer of Fairy UI entries. The confirmed Fairy UI producer remains `0x437EC1`/`0x438B66`, with root screen method `0x421F02` and descriptor rebuild `0x438360` as concrete registration paths.
