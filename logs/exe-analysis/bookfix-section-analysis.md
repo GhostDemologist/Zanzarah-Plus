@@ -5329,3 +5329,16 @@ Further disassembly around the three direct publisher call sites identifies thei
 
 **Conclusion:** the event `0x38` pipeline has one publisher path from a server-game message code `0x39` and two additional virtual action-dispatch paths. The direct caller set is now better classified, but payload semantics and possible indirect/external publishers remain open.
 
+
+### Internal layout consumed by `0x4CED10`
+
+Disassembly of the full method (`0x4CED10–0x4CEFFA`) shows that each slot subobject carries multiple CardId records; it is not a one-Fairy-per-slot structure.
+
+- The method selects one of the two `0xB8` banks using the first two DWORDs in the `0x178` slot subobject (`0x4CED2C–0x4CED61`).
+- The first pass has four outer iterations (`EDI=4`, `0x4CED65–0x4CEE39`) and four inner positions (`ESI=0..3`, `0x4CEDB5–0x4CEE0E`). It checks existing CardIds through root registry helper `0x43823D`, detaches related wrappers through `0x43998C`, and updates state through `0x43810D`.
+- The second pass again has four outer groups (`0x4CEE43–0x4CEFE2`). Within each group it checks four CardId positions; `0x477832` decodes the packed CardId. The decoded CardType byte is tested at `0x4CEE83`/`0x4CEEA7`: type 1 calls `0x437F43`, type 2 calls `0x437EC1` with EntityId from the decoded high WORD.
+- The type-2 path at `0x4CEEC6` creates the Fairy UI entry in `[root+0x7C]`, then builds a string using global text `0x005EF440` and calls `0x439124` with the associated record at `[slotData+0x10]`.
+- For each of the four positions, the code can also create type-1 wrappers through `0x437F43` and attach them to the Fairy entry via `0x439960` (`0x4CEF47–0x4CEF7A`).
+
+**Interpretation:** the observed layout is four primary groups with four CardId positions handled per group. It is consistent with a structured game-slot/deck record containing multiple Fairy/other-card references, but the semantic names of these groups and the exact mapping to gameplay slots are not proven. Do not equate the ten outer `0x178` subobjects with ten owned Fairies.
+
