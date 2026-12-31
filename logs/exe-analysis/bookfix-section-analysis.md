@@ -3523,8 +3523,8 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 
 | arg1 mode | Primary string/property accessor | Secondary property accessor |
 |---:|---|---|
-| 0 | 0x00490782 → 0x00490778, property index 2 | 0x00494761, property index 2, возвращает DWORD property value через output pointer |
-| 1 | 0x004947D4 → 0x004947CA, property index 6 | 0x00494680 → 0x00494676, property index 0 |
+| 0 | 0x00490782 → 0x00490778, property index 2 | 0x00490741, property index 1 |
+| 1 | 0x004947D4 → 0x004947CA, property index 6 | 0x00494761, property index 2, returns DWORD through output pointer |
 | 2 | 0x00492A63 → 0x00492A59, property index 15 | 0x00492980, property index 3 |
 
 В каждой ветви:
@@ -3533,11 +3533,11 @@ dispatch object method 0x004A98C2 → normalized dispatch value 16 → 0x004ADEB
 - secondary accessor извлекает ещё одно значение, сохраняемое в Book+0x1A8;
 - итоговая строка формируется и сохраняется в Book+0x1AC; arg3 сохраняется в Book+0x1BC и при значении >1 участвует в decimal formatting.
 
-Это уточняет, что 0x004629CA не просто копирует произвольные три параметра: он выбирает пару typed-record properties в зависимости от mode 0/1/2. Однако индексы являются индексами typed-record property accessors; их доменные имена/семантика не установлены. Не отождествлять property 2/6/15/0/3 с FBS column IDs или конкретными полями fairy record без crosswalk.
+Это уточняет, что 0x004629CA не просто копирует произвольные три параметра: он выбирает пару typed-record properties в зависимости от mode 0/1/2. Однако индексы являются индексами typed-record property accessors; их доменные имена/семантика не установлены. Не отождествлять property 2/6/15/1/2/3 с FBS column IDs или конкретными полями fairy record без crosswalk.
 
 **Подтверждено:** mode-to-property-index mapping выше, string conversion path, destinations Book+0xB4/+0x1A8/+0x1AC/+0x1BC.
 
-**Открыто:** typed-record class/type, meaning of properties 2/6/15/0/3, lookup semantics of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
+**Открыто:** typed-record class/type, meaning of properties 2/6/15/1/2/3, lookup semantics of arg2, meaning of arg3, consumers of Book fields +0x1A8/+0x1AC, and which modes are reached by dispatch case 15 in real execution.
 
 
 ## Consumers Book fields +0x1A8/+0x1AC/+0x1BC: render path and state snapshot (2026-12-31)
@@ -3867,3 +3867,13 @@ This explains why the Book activation handler does not immediately switch child 
 **Not established:** whether the game update loop calls 0x004A3D6B exactly once per frame in all modes; what external event sets code16/payload; whether counter is advanced by other paths before this handler; runtime timing of the transition.
 
 **Next priority:** inspect all writers to eventObject+0x25C and the producer/caller of 0x004AE523; then trace parent child deactivation to verify which state transitions clear [parent+0x188+0x38] and when the next state16 dispatch occurs.
+
+
+### Erratum: secondary property accessor indices corrected (2026-12-31)
+
+Первичная таблица содержала ошибочные secondary indices для mode 0 и mode 1. Повторный разбор прямых call sites 0x00462A03, 0x00462A96 и 0x00462B25 подтверждает:
+- mode 0: primary property 2, secondary property 1 (0x00490741);
+- mode 1: primary property 6, secondary property 2 (0x00494761);
+- mode 2: primary property 15, secondary property 3 (0x00492980).
+
+Вызов 0x00494680 в mode 1 расположен после извлечения secondary property и относится к последующему helper path; он не является property-0 accessor. Прежнее утверждение mode1 secondary index 0 отозвано. Не считать эти индексы FBS column IDs без отдельного crosswalk.
