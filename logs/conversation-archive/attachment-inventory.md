@@ -654,3 +654,18 @@ Provenance:
 **Разбор 48 неуспешных GetAttachedSurface:** все 48 подробных вызовов с ненулевым HRESULT имеют одно значение `0x887600FF` и запрашивают attached surface с caps `0x00401008` (complex/texture/mip). У 44 вызовов parent — mipmapped surface 1×1; ещё 4 вызова относятся к parent без mipmap caps размером 128×128 (3) или 256×256 (1). Такая картина совместима с запросом отсутствующего следующего mip level либо с запросом mip attachment у поверхности без mip chain, но точная семантика HRESULT и ожидаемость каждого вызова не установлены только по этому логу. Не трактовать 48 записей как 48 фатальных ошибок игры.
 
 В частности, лог фиксирует, что Blt/Flip/Lock/Unlock/CreateSurface не имеют ошибок в итоговой статистике; все ненулевые результаты в этом сводном наборе относятся к GetAttachedSurface. Однако это не доказывает отсутствие иных проблем вне перехваченных методов. Заявление исходного логгера о read-only tracing остаётся заявлением диагностического кода: отсутствие изменения аргументов/результатов независимо не проверялось.
+
+
+### 4.28. Диагностические полосы старого KeepAspect: `Zanzarah(5).log` / `(6).log`
+
+Проверен уникальный payload `Zanzarah(5).log` (`file_000000002188822f983d68cf53471f01.dat`, 185 096 B, blob SHA `686dea8de7b13be4f09e0d07da19340d9e809fc0`). `Zanzarah(6).log` имеет тот же Git blob SHA и является точной копией, а не отдельным запуском.
+
+- Конфигурация: `Graphics.Enabled=1`, 1366×768×32, `PresentTrace=1`, `TraceUIBlt=1`, `KeepAspect=1`, `KeepAspectDiagnosticBars=1`.
+- `SetDisplayMode`: исходный запрос 640×480×16, изменён на 1366×768×32; функция вернула success, `GetDisplayMode` показал 1366×768×32, refresh=59.
+- Как и в `Zanzarah(4).log`, scene Blt callsite `0x00564E0A` передаёт `dstRect=NULL`; KeepAspect заменяет его на `(171,0,1195,768)` = 1024×768 на поверхности 1366×768 для источника 640×480.
+- Итоговая сводка: 122 scene Blt rectangles substituted, matched-but-skipped=0, site state=1. Дополнительная строка `KeepAspect diagnostic bars totals`: frames=122, fills ok=244, failed=0 — то есть логгер зарегистрировал два успешных fills на каждый из 122 учтённых кадров.
+- PresentTrace totals: Blt toPrimary=0, other=13 663, bypassed=0; Flip onPrimary=319, other=0, bypassed=0; 120 registered surfaces, registry overflow=0, hooked vtables=1. DirectDraw totals: 4 DirectDrawCreateEx, 1 SetDisplayMode, 121 CreateSurface.
+
+**Сравнение с `Zanzarah(4).log`:** в более раннем варианте `KeepAspect=1` без `KeepAspectDiagnosticBars` итог был 83 scene substitutions; здесь с диагностическими полосами — 122 substitutions и 244 успешных fills. Это две отдельные сессии, а не контролируемое A/B-сравнение: различаются время, PID и длительность активности. Счётчик 244 подтверждает успешные вызовы fill по отчёту диагностического модуля, но не показывает визуально, где именно и как выглядели полосы; скриншот/дамп для этой сессии в этом логе не встроен.
+
+**Ограниченный вывод:** старый KeepAspect-механизм и опция диагностических полос были активны в одном запуске; журнал сообщает о двух успешных fill-операциях на каждый учтённый кадр. Не считать это доказательством корректного letterbox-изображения или тождественности механизма позднейшему AspectMode.
