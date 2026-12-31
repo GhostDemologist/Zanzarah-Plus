@@ -3814,3 +3814,56 @@ Entry 0x004AE523 не имеет найденного прямого CALL/JMP xr
 **Подтверждено:** три constructor paths; allocation sizes/discriminators where directly visible; vtable/slot mapping; reversed linked-pointer layout in non-Book variants; generic virtual +8 dispatch behavior.
 
 **Открыто:** complete vtable 0x005A78D0 handler contract; caller/registration for 0x004AE523; whether code16 can be set through additional variant or only through 0x005A7888 path.
+
+
+## State-16 Book activation gate: pending child, counter and two-phase transition (2026-12-31)
+
+Повторно разобран handler 0x004ADEB1 вместе с state subobject +0x25C и helpers 0x004B44A6/0x004B44BD/0x004B44C1/0x004B44C9.
+
+### 1. Layout of eventObject+0x25C
+
+Constructor 0x004B4492 initializes a small state/timer record:
+- DWORD +0x00 = 0;
+- float +0x04 = 0;
+- float +0x08 = 0.
+
+Helpers:
+- 0x004064A4 returns DWORD [record+0x00];
+- 0x004B44A6 adds input float to both float fields +0x04 and +0x08;
+- 0x004B44BD returns float [record+0x04];
+- 0x004B44C1 increments DWORD +0x00 and resets float +0x04 to 0;
+- 0x004B44C9 resets DWORD +0x00, float +0x04 and float +0x08 to 0.
+
+0x004A5CD3 calls 0x004B44C9 only when dispatch code changes (after comparing old and new values), so a new event code begins with counter/timer state reset. Repeated setting of the same code does not execute this reset path.
+
+### 2. Exact state machine in 0x004ADEB1
+
+At entry:
+1. ECX = event object (vtable slot +8 dispatch target).
+2. Reads DWORD [eventObject+0x25C] through 0x004064A4.
+
+Branches:
+- **counter == 1:** calls 0x004A5CD3(eventObject, 0), then requests parent child state 6 through 0x0042701F(parent+0x188, 6), gets active child through 0x00428308, and calls 0x004629CA(Book, payload +0x28/+0x2C/+0x30).
+- **counter == 0:** checks active child pointer [parent+0x188+0x38] through 0x0042794C. If an active child exists, returns without changing counter or dispatch code. If no active child exists, calls 0x004B44C1, incrementing counter to 1.
+- **counter > 1:** returns without Book activation.
+
+Therefore code16 remains pending while another child is active. Once no child is active, one dispatch pass advances the counter from 0 to 1; the next dispatch pass consumes the event, resets code to 0 and activates Book state 6. This is a two-phase gate/delay, not an immediate one-shot switch.
+
+### 3. Lifecycle implication
+
+Combined with outer update path:
+- 0x004A3E5F updates embedded owner/context objects;
+- 0x004A3D6B dispatches current event object through virtual +8;
+- when event object's vtable is 0x005A7888, slot +8 calls 0x004A98C2;
+- state code 16 selects 0x004ADEB1;
+- handler waits for parent active child to become null, advances counter, then activates Book.
+
+This explains why the Book activation handler does not immediately switch child state on the first dispatch if another child remains active. It also explains why the event code is cleared only in the counter==1 branch.
+
+### 4. Limits
+
+**Confirmed statically:** counter/timer record layout and helper contracts; reset-on-code-change behavior; counter 0/1/>1 branches; pending code16 while active child exists; Book state6 activation on counter1.
+
+**Not established:** whether the game update loop calls 0x004A3D6B exactly once per frame in all modes; what external event sets code16/payload; whether counter is advanced by other paths before this handler; runtime timing of the transition.
+
+**Next priority:** inspect all writers to eventObject+0x25C and the producer/caller of 0x004AE523; then trace parent child deactivation to verify which state transitions clear [parent+0x188+0x38] and when the next state16 dispatch occurs.
