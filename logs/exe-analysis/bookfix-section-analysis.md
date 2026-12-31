@@ -2108,3 +2108,25 @@ Further inspection of helpers used by `0x0043870E` narrows the source pipeline w
 - `0x004381D1` resets/uses this source-object iterator and compares candidate entry fields against the query data passed by the caller. The inspected call site does not provide a clean enough argument mapping to safely name the compared fields or the matching key. It returns a matching entry pointer or null; no semantic type is assigned.
 
 This supports a conservative model: Book vector is rebuilt from pointers returned by a match operation between records obtained from a shared iterator and indexed entries owned by the `[parent+0x7C]` source object. The selector 3 is a typed-record property index in this path, not a confirmed fairy/item identifier.
+
+
+### Разделение двух внутренних структур source object [parent+0x7C]
+
+Сопоставление `0x004430FF`, `0x0042386B`, `0x004615B0` и `0x00461DC0` показывает, что у source object существуют два разных внутренних механизма, которые нельзя смешивать:
+
+1. **Indexed-entry state**, используемый Book population:
+   - `0x0042386B` читает count из `[this+0x08]`, backing/index arrays из `[this+0x10]` и `[this+0x14]`, current index из `[this+0x18]`, а текущий entry pointer записывает в `[this+0x1C]`.
+   - `0x004430FF` задаёт базовые owner/context pointers в +0x04/+0x08/+0x0C, очищает +0x10 и +0x18 и инициализирует embedded member +0x1C через `0x0047855A`. Остальные indexed fields обновляются общими state helpers; их полная схема ещё не установлена.
+   - `0x0043870E` использует этот indexed-entry iterator для поиска соответствующих source entry pointers.
+2. **Embedded keyed UI-record collection**, используемый class methods:
+   - Constructor `0x004615B0` вызывает `0x004430FF`, затем добавляет UI/resource records через `0x0047795F` в embedded member `this+0x1C` с IDs `0x3001–0x3004` и другими идентификаторами.
+   - Method `0x00461DC0` обращается к этому embedded collection через `0x00478669` по ID `0x3001`, вычисляет позиции по fields +0x18/+0x1C/+0x20 найденных records и обновляет component через `0x00422453`.
+   - Поэтому `this+0x1C` — embedded keyed UI-record container, а поля +0x10/+0x14/+0x18 — отдельный indexed-entry state, используемый `0x0042386B`. Совпадение offset +0x1C в качестве current-entry pointer и адреса embedded member зависит от того, что helper-ы работают с разными layout layers; точная base/member overlay структура требует отдельного layout pass, поэтому эти поля пока описаны только по контексту конкретных функций.
+
+### Lifecycle/dispatch source object
+
+- Parent destructor `0x00426DFF` вызывает virtual slot +0x08 на `[parent+0x7C]`; по vtable `0x005A6C98` это generic deleting destructor `0x00455EAB`.
+- `0x00455EAB` вызывает `0x0045D7FB` → `0x00443163` → embedded/base cleanup `0x004785AF`, затем освобождает object memory при deleting flag.
+- Отдельный vtable slot +0x10 `0x0046200A` очищает вложенные allocations `[this+0xC0]` и `[this+0x15C]`; это отдельный cleanup callback, но в parent destructor прямой слот +0x08 — подтверждённый deleting path. Нельзя предполагать, что slot +0x10 вызывается автоматически перед ним без отдельного dispatch evidence.
+
+Остаётся открытым, какие конкретные data records попадают в indexed-entry state и какой именно member/field из shared iterator служит matching key для Book vector. Семантические имена fairy/item не присваиваются.
