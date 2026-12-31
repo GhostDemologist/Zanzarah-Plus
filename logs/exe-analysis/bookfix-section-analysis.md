@@ -4117,3 +4117,32 @@ A DLL should not independently call the manager teardown helpers unless it owns 
 This narrows the previous conclusion: the observed engine-context teardown invokes a separate linked-list cleanup rooted at `0x607110` and resets the manager's initialized flag. It is not evidence that outstanding sprite resource handles are drained. Whether the `0x607110` list is related to render resources is not established; its nodes use a callback-based release contract.
 
 Accordingly, the lifetime of BookFix's global arrow wrappers remains unresolved. The engine teardown path is now understood at the visible call level, but no direct ownership link from arrow wrappers to `[0x607110]` has been found.
+
+## Correction: active manager provider callbacks are the engine allocator (2026-12-31)
+
+Разобран `0x4F8060`, который устанавливает callback fields `[manager+0x130..+0x13C]`. Это уточняет предыдущую трактовку `0x4EA380`.
+
+`0x4EFEC0` normal startup path calls `0x4F8060` with a null provider argument. Therefore the default callback quartet is installed:
+- `[manager+0x130] = 0x535480`;
+- `[manager+0x134] = 0x535397`;
+- `[manager+0x138] = 0x53714F`;
+- `[manager+0x13C] = 0x4F7C70`.
+
+If a non-null provider pointer is supplied, `0x4F8060` copies its first four DWORDs into those fields instead. The observed root constructor passes null, so the defaults above apply to the analysed original startup.
+
+`0x4EF700` forwards to `[manager+0x130]`; `0x4EF720` forwards to `[manager+0x134]`. Thus in normal startup these thunks resolve to `0x535480` and `0x535397` respectively. The latter is the engine allocator free path already identified for wrapper allocations.
+
+### Superseding interpretation of 0x4EA380
+
+`0x4EA380` performs three ordered actions:
+1. `0x4F8390(0x5D0660, handle)` dispatches registered observer callbacks associated with the handle.
+2. It calls manager virtual slot `+0x5C` with `(0, handle, 0)`.
+3. It calls manager virtual slot `+0x144`; in normal startup this reaches `0x4EF720` → `[manager+0x134]` → `0x535397(handle)`.
+
+Therefore the final `+0x144` stage is the engine heap-free callback, not a second independently identified resource-manager operation. The actual resource/manager detach operation is the earlier vtable `+0x5C` call, preceded by observer notification. This is a material correction to the earlier neutral description of both virtual calls as manager release methods.
+
+### Implication
+
+The resource wrapper teardown is now more completely described: observer notification → manager detach at vtable `+0x5C` → engine allocator free callback. This is consistent with the separate wrapper allocation/free contract and confirms that the handle passed to the final callback is released through the engine heap in the default startup configuration.
+
+The four callbacks can be overridden by a non-null provider at initialization; the analysed root startup passes null. A DLL must not assume these exact callback addresses in other runtime configurations.
