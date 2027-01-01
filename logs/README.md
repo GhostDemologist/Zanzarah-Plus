@@ -67,3 +67,5 @@
 - [Карта тем](conversation-archive/topic-map.md) — тематическая навигация по исходным беседам и supplemental-восстановлениям.
 
 - [Original EXE: XP eligibility filter and post-battle participant pass](exe-analysis/original-xp-eligibility-and-participant-pass.md) — статическая проверка оригинального `zanthp.exe`: флаг `+0x2D8`, фильтр кандидатов на XP, отдельный проход участников и открытые вопросы по полноте списков.
+
+- [v13: menu canvas and unresolved crop](diagnostics/v13-menu-canvas-investigation.md) — исторический отчёт из беседы о поверхности 1920×1440, центральной плитке меню, пропущенных Blt, гипотезах обрезания и не подтверждённом runtime-сборе DumpFrames.
