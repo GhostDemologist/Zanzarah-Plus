@@ -439,3 +439,14 @@ In the current original sample and all four supplied modified samples, the 91-by
 - **Confirmed statically:** table base/count/stride; getter's Spell column 13 index path; Type IDs and float values for Support P 5–9, 10–14, 46 and 47; Type ID 5 integration into the main formula; Type ID 11 conditional HP update path.
 - **Not yet confirmed dynamically:** in-game damage values for each index, rounding at every level/base-damage combination, and exact runtime object identity at `[context+0x284]`.
 - **Not required for the table mapping:** raw FBS03, because the EXE itself statically initializes the complete runtime Support Behavior table. Raw FBS03 would still be needed to map individual spell rows to their Behavior indices for a specific game resource build.
+## 18. Итоговая конверсия damage result и округление
+
+В основном damage path `0x004497C5` после построения float результата по адресу `0x004499E5–0x004499EB` загружает итоговый float, умножает его на сохранённый damage/base factor и вызывает `0x00535370`. Только после этой конверсии integer result записывается в `[result+0x00]` по адресу `0x004499F9`.
+
+`0x00535370` временно меняет x87 control word: `OR AH,0x0C` выставляет RC bits (10–11) в `11b`, затем выполняет `FISTP QWORD PTR [EBP-0x0C]` и восстанавливает исходный control word. Это режим округления к нулю (truncate toward zero), а не округление к ближайшему целому.
+
+Следовательно, множитель Type ID 5 применяется в float-цепочке до финальной конверсии, а итоговый integer damage усекается к нулю. При положительной величине damage это эквивалентно отбрасыванию дробной части вниз; на точных границах значения важно учитывать накопление float-погрешности до FISTP.
+
+Тот же helper `0x00535370` используется и для дополнительного HP amount в Type ID 11 life-steal path (`0x00449A4F–0x00449A56`), поэтому там также применяется truncation toward zero.
+
+**Не проверено runtime:** реальные числовые значения на экране/в HP для набора граничных комбинаций BaseDmg, level, charge и множителей. Статический вывод о режиме FISTP подтверждён; фактические граничные тесты в игре не выполнялись.
