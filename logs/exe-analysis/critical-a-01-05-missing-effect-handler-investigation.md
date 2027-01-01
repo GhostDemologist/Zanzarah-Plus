@@ -2424,3 +2424,47 @@ Branch 0x0042F248:
 0x0040717C, также вызываемый в Type ID 15, — generic accessor, который возвращает [this+0x04]. Его 148 прямых call sites по всему EXE показывают широкое использование, но не указывают на специфическую механику атакующих эффектов.
 
 **Вывод:** Type ID 15 использует уже существующую общую world/entity search infrastructure. Сам helper 0x0042284C не является уникальным для status dispatcher и не выполняет прямой HP update. Это ещё один пример того, почему branch следует анализировать вместе с вызываемыми helper-ами и их внешними callers.
+
+
+## 14.27. Вторичный damage path внутри 0x0042E384 через Support Type ID 12
+
+Повторный разбор полного тела 0x0042E384 выявил дополнительный путь, который ранее не был отделён от основной регистрации status queue.
+
+### Условия
+
+В начале 0x0042E384:
+- ECX = combatant, получающий основной hit result;
+- [EBP+0x08] = result structure;
+- [EBP+0x0C] = time/base argument;
+- [EBP+0x10] = связанный owner/source object;
+- Support Behaviour Type ID 12 запрашивается через 0x0043A82B с fallback 0.
+
+Если Support Type ID 12 возвращает ненулевой параметр и byte [result+0x10] также ненулевой, функция устанавливает локальный gate byte [EBP+0x0B] = 1.
+
+После обычной проверки/регистрации status queue, но до завершения 0x0042E384, выполняется дополнительная ветвь:
+- берётся signed damage delta из result+0x00;
+- умножается на Support Type ID 12 parameter;
+- результат преобразуется через 0x00535370;
+- 0x0042E384 рекурсивно вызывается для owner/source object, передавая исходный combatant как обратную сторону вызова.
+
+Таким образом, Support Type ID 12 создаёт **scaled secondary damage application к owner/source object**, но только при ненулевом result+0x10 и ненулевом Support Type ID 12 parameter. Это отдельный механизм от Attack Behaviour Type ID 13.
+
+### Отличие от Attack Type ID 13
+
+- Support Type ID 12: вторичный delta умножается на параметр Support record+0x1C; gate — result+0x10.
+- Attack Type ID 13: receiver+0x301 заставляет 0x0043A4B6 после основного 0x0042E384 повторно вызвать 0x0042E384 для owner/source object с тем же исходным delta, без этого дополнительного Support multiplier.
+
+Оба пути могут быть активны в одном hit flow; при одновременном выполнении возможно более одного дополнительного вызова на owner/source object. Runtime-сценарий совместного срабатывания пока не проверялся.
+
+### Частота и call graph
+
+0x0042E384 имеет 3 прямых call instructions во всём EXE:
+- self-call 0x0042E49C из Support Type ID 12 secondary path;
+- 0x0043A599 — основной receiver application из 0x0043A4B6;
+- 0x0043A5AE — дополнительный owner/source application при Attack Type ID 13 flag +0x301.
+
+Следовательно, это не просто consumer result structure: 0x0042E384 одновременно регистрирует status queue entry, обновляет hit-related state и может рекурсивно применить scaled damage к связанному объекту.
+
+**Подтверждено:** Support Type ID 12 lookup, result+0x10 gate, умножение result+0x00 на Support parameter, recursive call на owner/source object; три прямых call sites 0x0042E384.
+
+**Открыто:** игровое назначение result+0x10; конкретная связь Support Type ID 12 с именованным эффектом; runtime-порядок при одновременной активации Support Type ID 12 и Attack Type ID 13.
