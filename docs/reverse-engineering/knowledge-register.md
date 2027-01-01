@@ -640,6 +640,15 @@
 - **Открыто:** связать Spell Effect variable `0x27` с конкретной FBS03 Spell row, column-13 value и выбором Attack/Support table; подтвердить runtime scheduling и воспроизвести symptom. Числовое совпадение `0x27` не доказывает mapping.
 - **Основной документ:** [effects/active/secondary-damage-application.md](effects/active/secondary-damage-application.md). **Support distinctions:** [effects/passive/hit-response.md](effects/passive/hit-response.md). **Журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.48, 14.51, 14.55.
 
+### EXE-F-031 — Critical A index 0x26 / Type ID 12: action-selection flag and queue/expiry mismatch
+
+- **Статус:** handler, flag reader и стандартный queue/expiry ordering подтверждены статически; причина runtime-анomaly и связь с конкретным Spell Effect остаются открытыми.
+- **Record:** Attack/Critical Hit Behaviour index `0x26` (38) имеет Type ID 12, `record+0x18=1`, `record+0x20=1`, `record+0x24=0.3`; embedded string — `Instant spell burst`.
+- **Flag path:** apply dispatcher `0x0042F1F9` устанавливает `combatant+0x300`; reader `0x0041F780–0x0041F8B7` использует этот flag в action/spell-selection path, выбирает между candidates `[object+0x17F0]` / `[object+0x17F4]` через общий random pool, вызывает vtable method с selector `0x1E`, затем очищает `+0x300..+0x302`.
+- **Timing:** expiry для этого record задаётся как `hitTime+1 ms`, тогда как queue activation — `hitTime+250 ms`. Standard update path обрабатывает queue, затем expiry; следовательно, выставленный после задержки flag сразу очищается в expiry pass. Это не объясняет само по себе наблюдаемую fatal/animation anomaly.
+- **Открыто:** mapping Spell Effect variable `0x26` → FBS03 row/column-13 value → Attack index; альтернативные producer paths; точный selected action, объект fatal result и runtime scheduling.
+- **Основной документ:** [effects/active/other-dispatcher-handlers.md](effects/active/other-dispatcher-handlers.md). **Журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.56.
+
 ## 12. Дополнительные открытые вопросы и пользовательские наблюдения из архива бесед
 
 Этот раздел добавляет в актуальный реестр небольшие, но содержательно значимые линии из архивных сегментов, для которых раньше не было явной профильной записи. Это не новые результаты анализа EXE. Пользовательские наблюдения, внешние сведения и гипотезы явно разделены.
