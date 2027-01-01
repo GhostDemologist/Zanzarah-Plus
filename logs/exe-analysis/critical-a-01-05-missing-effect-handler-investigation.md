@@ -3446,56 +3446,6 @@ Type ID 20 applies state code `4`, zeroes the current charge-like field `[compon
 
 **Эксперимент:** runtime reproduction and post-cure state inspection not performed.
 
-## 14.59. Critical A multiplier `+0x31C`: connection to final HP damage application
-
-Проверен исходный файл `/mnt/data/zanthp.exe` дизассемблированием `objdump -d -Mintel`. PE image: `pei-i386`; original EXE SHA-256 из установленного образца проекта: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`. Это статический анализ; runtime experiment/logging не проводился.
-
-### Main spell formula versus downstream multiplier
-
-`0x004497C5` computes the base spell damage formula and writes its integer signed result into the result structure. The Critical A receiver multiplier `combatant+0x31C` is not read in the `SpellF / FinalF` arithmetic block of this function.
-
-Instead, the damage-application routine `0x0042E384` processes the result delta. After its result/reflection adjustment, the code:
-- checks byte `[receiver+0x303]` at `0x0042E4A7`;
-- when nonzero, loads float `[receiver+0x31C]` at `0x0042E4B1`;
-- multiplies it by the computed damage delta at `0x0042E4B7`;
-- converts through `0x00535370` at `0x0042E4B9`;
-- passes the integer amount to `0x00439643` at `0x0042E4C7`.
-
-`0x00439643` adds the supplied integer to component HP at `component+0x5C`, clamps to `0..[component+0x60]`, and updates derived HP state.
-
-Thus the intended Critical A dataflow is statically present:
-1. Critical A records `0x01–0x05` carry Type ID 1 and multipliers 1.2, 1.4, 1.6, 1.8, 2.0 in `record+0x1C`.
-2. Type ID 1 apply handler `0x0042EEE0–0x0042EF01` saves prior `[combatant+0x31C]` to `[combatant+0x2F8]` and multiplies `[combatant+0x31C]` by `[record+0x1C]`.
-3. A later damage application on that same combatant can multiply its computed HP delta by `[receiver+0x31C]` before HP update.
-
-### Writers / initialization of +0x31C
-
-A full-text disassembly search in the supplied original EXE found these writes to `[esi+0x31C]`:
-- `0x0042D0A5`, `0x0042D243`, `0x0042D3B9`: write `1.0` during combatant setup/constructor paths;
-- `0x0042D402`: another `1.0` initialization in setup routine `0x0042D3E1`;
-- `0x0047F94E`, `0x0047FF87`, `0x00480864`: copy a float from x87 `ST(1)` into `[esi+0x31C]` as part of larger state setup/copy routines;
-- `0x0042EEEC`: obtains the address of `[esi+0x31C]` for the Type ID 1 multiplier update; actual store occurs in the following instruction at `0x0042EEF2` (the multiply/store pair);
-- `0x0042E72F`: restore path writes the saved prior value back into `[esi+0x31C]`.
-
-The three `0x0047F...` writes are not yet semantically attributed. They may represent setup/copy or state restoration; do not label them as an in-combat reset without proving their callers and x87 input value.
-
-### What this narrows down
-
-The issue is no longer simply “does the damage formula contain Critical A?” The answer is: the base formula does not directly contain `+0x31C`, but the final HP application stage does.
-
-The remaining static questions are:
-1. Does the Type ID 1 handler update the same combatant object later passed as `receiver` to `0x0042E384`?
-2. Can any of the `0x0047F94E` / `0x0047FF87` / `0x00480864` setup/copy paths overwrite `+0x31C` after Critical A application during the relevant battle lifecycle?
-3. Which damage callers bypass `0x0042E384` and call `0x00439643` directly, and which of those are relevant to the user's observed symptom?
-4. Are there any writes to `+0x31C` through alternate registers/pointers or indirect stores not covered by the `[esi+0x31C]` text search?
-
-**Подтверждено:** main formula boundary; downstream multiplication at `0x0042E4B1`; `+0x303` gate; HP updater; constructor initialization and the currently identified explicit `+0x31C` writers.
-
-**Не установлено:** runtime object identity, runtime values, in-battle reachability of the three setup/copy paths, complete indirect writer/caller set, and the precise cause of the observed Critical A failure.
-
-**Эксперимент:** не проводился; текущий этап основан на статическом disassembly original EXE.
-
-
 ## 14.61. Active Type IDs 15/16: teleport search and resource/interface snapshot
 
 Разобраны dispatcher handlers `0x0042F248` (Type ID 15), `0x0042F2AE` (Type ID 16), их expiry/restore paths и helper functions.
@@ -3579,7 +3529,155 @@ Active Type IDs 2 and 3 records use the ordinary 5000-unit expiry with 250-unit 
 
 **Correction:** первоначальная сводка выше содержала смещение Type ID в restore jump table. После прямой проверки 16-entry table и сопоставления с apply handlers исправленная раскладка приведена в этом списке и подробно разобрана в §14.63; использовать исправленный список.
 
-## 14.64. Critical A multiplier audit: corrected combatant writers, status gate and HP caller coverage
+## 14.64. Counter object lifecycle: initialization, refill and scaling paths
+
+Продолжена трассировка `counter+0x1C` за пределами Support lookup helper.
+
+### Object creation and initial value
+
+`0x0044ADBA` constructs a counter object from a resource/property object, creates its associated property container at `+0x14`, stores an associated object pointer at `+0x08`, and initializes `counter+0x1C` to `0x0044B3CF(propertyID7)` — the capacity derived in §14.59. Objects are passed through collection helper `0x0044B5C0`; cleanup includes destructor path `0x0044AE5D`. Constructor callsites include `0x00423467`, `0x00423596`, `0x00437F74`, `0x0045001A` and `0x00466B17`. The exact semantic owner/collection for every caller is not yet identified.
+
+### Mutation and refill
+
+- `0x0044AE68(counter, delta)` is the low-level mutator: applies signed delta to `+0x1C`, increments `+0x18` change/version field, and clamps to `0..capacity`. Property ID 7 value 5 bypasses modification.
+- `0x00439F8B(counter, requested)` computes `requested - current(+0x1C)` and delegates to `0x0044AE68`; it is a set-count wrapper.
+- `0x00439CC?` is not used here; the confirmed bulk refill helper is `0x004395CC`: for four counter slots at component `+0x28`, it sets each current count to full capacity via `0x0044B3CF` and `0x00439F8B`.
+- `0x004395F7` processes the same four-slot layout and sets each count to the integer midpoint between its current value and capacity (rounded by the observed signed integer arithmetic).
+- `0x0043A8DF` scales two associated counters by an input multiplier; Active Type ID 5 calls it when applying the corresponding Critical A record.
+- `0x0043A82B` consumes one count via `0x0044AE68(-1)` when a matching nonzero Support record and counter are available, subject to the property-ID-7 bypass.
+
+### Call contexts
+
+`0x004395CC` is called from `0x0041F5C3`, `0x0046C552`, `0x00473559`, `0x00476EFC` and from a component-state update path at `0x004395B3`. Several callers iterate five outer entries and reset the four nested counters of each resolved component. `0x004395F7` is called from `0x00439798` after adjacent component update methods. These are confirmed refill callsites; their exact gameplay triggers (battle start, fairy refresh, level-up, save/load or another state transition) are not yet assigned.
+
+**Подтверждено:** counter objects start at capacity; current count is mutable/clamped; there are explicit full-refill, midpoint-refill, multiplier-scaling and one-charge-consumption paths; four nested counters are grouped under a component; some bulk refill callers iterate five outer entries.
+
+**Не установлено:** exact semantic owner of each counter object; what the four counter slots represent; what gameplay events invoke each refill path; source resource record/field supplying property ID 7; whether these counters correspond one-to-one to mana, status charges or another resource.
+
+**Вывод:** counter lifecycle is broader than Support Behavior lookup. `0x0043A82B` is one consumer of a generic resource/counter subsystem; do not interpret every counter as a status-immunity charge without identifying its owning slot.
+
+## 14.65. Receiver gates `+0x303`, `+0x304` and state `+0x314`: writer/lifecycle map
+
+Сверены все прямые references к receiver fields `+0x303`, `+0x304`, `+0x314` в original EXE и update/registration paths.
+
+### `+0x303` — HP/damage update enable
+
+- Combatant constructors at `0x0042D079`, `0x0042D1D0` and `0x0042D350` initialize byte `+0x303=1`.
+- Collection/manager method `0x004CD000` iterates its stored objects and clears `+0x303=0` while removing/deactivating them.
+- Damage receiver `0x0042E384` checks `+0x303` immediately before applying the `+0x31C` received-damage multiplier and calling the HP update helper `0x00439643`; when zero, it skips this final HP update. Fixed-damage Type ID 6 also checks the same flag.
+
+Thus `+0x303` is an object-level damage/HP update enable, not a critical-effect selector.
+
+### `+0x304` — active status-update enable
+
+- Constructors initialize `+0x304` from their input byte (observed initial value zero in the normal construction path).
+- Setup method entry `0x0042E110` (vtable slot `+0x18`) sets `+0x304=1` at `0x0042E1B4` after initializing the associated update/resource component.
+- Teardown method `0x0042E1DA` restores active effects and clears `+0x304=0`.
+- Combatant update `0x0042DC18` processes queue activation and expiry only when state `+0x314==5` and byte `+0x304!=0`.
+
+`+0x304` is therefore an independent lifecycle/update enable. It is not interchangeable with `+0x303`.
+
+### `+0x314` — combatant update state
+
+- Constructors initialize `+0x314` from a caller-supplied state value; numerous transitions write states 1, 2, 4, 5, 6 and 7.
+- State 5 is required both by Critical A registration in `0x0042E384` and by queue/expiry processing in `0x0042DC18`.
+- State 4 has a separate update/transition branch in `0x0042DC18`; states 1/2/3 route through other action/update branches; state 6 is written by deactivation/death-like transitions; state 7 is written by a separate action path. Their exact game-facing names are not established.
+
+### Combined static gate
+
+On the standard path, a Critical A registration can be skipped unless receiver state is 5, a valid record/context is present, and the relevant Support Type ID 10 gate permits it. Even if a record is queued, queue activation/expiry requires `+0x314==5` and `+0x304!=0`. The later HP update additionally requires `+0x303!=0`. These are distinct stages: effect registration, effect queue processing, and final HP update.
+
+**Подтверждено:** `+0x303` constructors/deactivation writer and HP-update role; `+0x304` setup/teardown and queue-update role; `+0x314==5` registration and queue gate; independent ordering of the three gates.
+
+**Не установлено:** game-facing names and complete transition conditions for states 1–7; runtime combinations when objects enter/leave state 5 while a queue is pending; whether any producer path bypasses setup or changes these gates between hit registration and queue processing.
+
+**Эксперимент:** no runtime trace of gate combinations.
+
+## 14.67. Critical A pending queue is a linked list and survives group teardown
+
+Direct reconstruction of the queue node and its lifecycle clarifies §14.66.
+
+- `0x0042EE23` allocates a `0x18`-byte node. It stores the Critical A record pointer at node `+0x08`, due/activation time at `+0x10`, and original hit-time value at `+0x14`, then inserts the node into the doubly linked list rooted at combatant `+0x29C/+0x2A0` through `0x0042F7D5`.
+- `0x0042EE65` is the queue consumer. It detaches/iterates the list and compares the update's current-time argument with node `+0x10`; nodes whose due time has not arrived remain queued. Due nodes with a valid record pointer activate through the Critical A dispatcher.
+- Group teardown `0x0042E1DA` calls `0x0042E701`, which clears only the currently active effect state (`+0x2EC`, `+0x2F0`, `+0x2F4`), not the pending list (`+0x29C/+0x2A0`). It also clears the separate manager at `+0x98`.
+- `0x0042F7FD` is the explicit linked-list clear/free helper. Its combatant callsite is the full cleanup/destructor path at `0x0042D742`, not the group teardown method.
+
+**Confirmed lifecycle distinction:** group deactivation restores/removes the active effect and disables update processing, but does not discard pending Critical A nodes. Pending records survive until the object is fully destroyed or the queue consumer processes them after reactivation. This means `+0x304` deactivation can delay dispatch across the 250-unit queue delay; whether the record still has useful lifetime when resumed depends on its absolute expiry time.
+
+**Runtime gap:** no test yet demonstrates an ordinary combat transition occurring between hit registration and due time, nor whether an overdue node is applied then immediately expired or skipped before apply.
+
+## 14.68. Support Type ID 13: jump-charge field and state helper
+
+Уточнены два ранее неизвестных helper-а в movement/jump branch.
+
+### Jump component `+0x78`
+
+`0x0042F8C1` reads jump component `[combatant+0x284]` and computes `current(+0x78) * 100 / max(+0x70)`. `0x0042F8D6` sets `+0x78 = max(+0x70) * multiplier * 100 * 0.001` and increments `+0x74`.
+
+Generic mutator `0x004396BE(component, delta)` confirms the field roles: it adds signed integer delta to `+0x78`, sets byte `+0xB0=1`, increments `+0x74`, and clamps current value to `0..+0x70`. Therefore `[combatant+0x284]+0x78` is the current jump-power/charge value, `+0x70` its maximum, and `+0x74` a change/version counter. This is not the Support component `+0x280`.
+
+### State helper `0x0042B11C`
+
+`0x0042B11C(component, bool)` writes the argument to byte `component+0x38`; when the argument is zero, it also clears byte `component+0x08`. It does not itself modify jump charge.
+
+### Support Type ID 13 branch
+
+Movement/jump update reads jump charge `[combatant+0x284]+0x78`. Below 500 (or when Active Type ID 9 gate `+0x2FE` is zero), it queries Support Type ID 13 on `[combatant+0x280]`. A nonzero lookup adds 500 to jump charge through `0x004396BE` and calls `0x0042B11C(1)` on `[combatant+0x288]`; a zero lookup calls `0x0042B11C(0)`, setting its `+0x38` false and clearing `+0x08`. At/above 500 with `+0x2FE != 0`, the lookup can be bypassed.
+
+**Подтверждено:** `+0x78` is current jump charge; `+0x70` is max; `+0x74` increments on changes; `0x004396BE` adds/clamps; `0x0042B11C` toggles `+0x38` and clears `+0x08` when false; Support Type ID 13 controls a +500 jump-charge step and a separate component-state flag.
+
+**Не установлено:** gameplay meaning of `[combatant+0x288]+0x38/+0x08`; whether the +500 step represents charging a support spell, substituting a jump action, or another state transition; runtime counter consumption and branch reachability.
+
+## 14.69. Critical A multiplier `+0x31C`: connection to final HP damage application
+
+Проверен исходный файл `/mnt/data/zanthp.exe` дизассемблированием `objdump -d -Mintel`. PE image: `pei-i386`; original EXE SHA-256 из установленного образца проекта: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`. Это статический анализ; runtime experiment/logging не проводился.
+
+### Main spell formula versus downstream multiplier
+
+`0x004497C5` computes the base spell damage formula and writes its integer signed result into the result structure. The Critical A receiver multiplier `combatant+0x31C` is not read in the `SpellF / FinalF` arithmetic block of this function.
+
+Instead, the damage-application routine `0x0042E384` processes the result delta. After its result/reflection adjustment, the code:
+- checks byte `[receiver+0x303]` at `0x0042E4A7`;
+- when nonzero, loads float `[receiver+0x31C]` at `0x0042E4B1`;
+- multiplies it by the computed damage delta at `0x0042E4B7`;
+- converts through `0x00535370` at `0x0042E4B9`;
+- passes the integer amount to `0x00439643` at `0x0042E4C7`.
+
+`0x00439643` adds the supplied integer to component HP at `component+0x5C`, clamps to `0..[component+0x60]`, and updates derived HP state.
+
+Thus the intended Critical A dataflow is statically present:
+1. Critical A records `0x01–0x05` carry Type ID 1 and multipliers 1.2, 1.4, 1.6, 1.8, 2.0 in `record+0x1C`.
+2. Type ID 1 apply handler `0x0042EEE0–0x0042EF01` saves prior `[combatant+0x31C]` to `[combatant+0x2F8]` and multiplies `[combatant+0x31C]` by `[record+0x1C]`.
+3. A later damage application on that same combatant can multiply its computed HP delta by `[receiver+0x31C]` before HP update.
+
+### Writers / initialization of +0x31C
+
+A full-text disassembly search in the supplied original EXE found these writes to `[esi+0x31C]`:
+- `0x0042D0A5`, `0x0042D243`, `0x0042D3B9`: write `1.0` during combatant setup/constructor paths;
+- `0x0042D402`: another `1.0` initialization in setup routine `0x0042D3E1`;
+- `0x0047F94E`, `0x0047FF87`, `0x00480864`: copy a float from x87 `ST(1)` into `[esi+0x31C]` as part of larger state setup/copy routines;
+- `0x0042EEEC`: obtains the address of `[esi+0x31C]` for the Type ID 1 multiplier update; actual store occurs in the following instruction at `0x0042EEF2` (the multiply/store pair);
+- `0x0042E72F`: restore path writes the saved prior value back into `[esi+0x31C]`.
+
+The three `0x0047F...` writes are not yet semantically attributed. They may represent setup/copy or state restoration; do not label them as an in-combat reset without proving their callers and x87 input value.
+
+### What this narrows down
+
+The issue is no longer simply “does the damage formula contain Critical A?” The answer is: the base formula does not directly contain `+0x31C`, but the final HP application stage does.
+
+The remaining static questions are:
+1. Does the Type ID 1 handler update the same combatant object later passed as `receiver` to `0x0042E384`?
+2. Can any of the `0x0047F94E` / `0x0047FF87` / `0x00480864` setup/copy paths overwrite `+0x31C` after Critical A application during the relevant battle lifecycle?
+3. Which damage callers bypass `0x0042E384` and call `0x00439643` directly, and which of those are relevant to the user's observed symptom?
+4. Are there any writes to `+0x31C` through alternate registers/pointers or indirect stores not covered by the `[esi+0x31C]` text search?
+
+**Подтверждено:** main formula boundary; downstream multiplication at `0x0042E4B1`; `+0x303` gate; HP updater; constructor initialization and the currently identified explicit `+0x31C` writers.
+
+**Не установлено:** runtime object identity, runtime values, in-battle reachability of the three setup/copy paths, complete indirect writer/caller set, and the precise cause of the observed Critical A failure.
+
+**Эксперимент:** не проводился; текущий этап основан на статическом disassembly original EXE.
+
+## 14.70. Critical A multiplier audit: corrected combatant writers, status gate and HP caller coverage
 
 Проверен тот же оригинальный `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) с помощью полного дизассемблирования `objdump -D -Mintel`. Runtime logger/эксперимент не использовался.
 
@@ -3654,74 +3752,9 @@ The main hit-result path checks `receiver+0x303) before the HP update. Construct
 
 **Эксперимент:** не проводился.
 
+## 14.71. Qualification of generic scene-group callsites
 
-## 14.64. Counter object lifecycle: initialization, refill and scaling paths
-
-Продолжена трассировка `counter+0x1C` за пределами Support lookup helper.
-
-### Object creation and initial value
-
-`0x0044ADBA` constructs a counter object from a resource/property object, creates its associated property container at `+0x14`, stores an associated object pointer at `+0x08`, and initializes `counter+0x1C` to `0x0044B3CF(propertyID7)` — the capacity derived in §14.59. Objects are passed through collection helper `0x0044B5C0`; cleanup includes destructor path `0x0044AE5D`. Constructor callsites include `0x00423467`, `0x00423596`, `0x00437F74`, `0x0045001A` and `0x00466B17`. The exact semantic owner/collection for every caller is not yet identified.
-
-### Mutation and refill
-
-- `0x0044AE68(counter, delta)` is the low-level mutator: applies signed delta to `+0x1C`, increments `+0x18` change/version field, and clamps to `0..capacity`. Property ID 7 value 5 bypasses modification.
-- `0x00439F8B(counter, requested)` computes `requested - current(+0x1C)` and delegates to `0x0044AE68`; it is a set-count wrapper.
-- `0x00439CC?` is not used here; the confirmed bulk refill helper is `0x004395CC`: for four counter slots at component `+0x28`, it sets each current count to full capacity via `0x0044B3CF` and `0x00439F8B`.
-- `0x004395F7` processes the same four-slot layout and sets each count to the integer midpoint between its current value and capacity (rounded by the observed signed integer arithmetic).
-- `0x0043A8DF` scales two associated counters by an input multiplier; Active Type ID 5 calls it when applying the corresponding Critical A record.
-- `0x0043A82B` consumes one count via `0x0044AE68(-1)` when a matching nonzero Support record and counter are available, subject to the property-ID-7 bypass.
-
-### Call contexts
-
-`0x004395CC` is called from `0x0041F5C3`, `0x0046C552`, `0x00473559`, `0x00476EFC` and from a component-state update path at `0x004395B3`. Several callers iterate five outer entries and reset the four nested counters of each resolved component. `0x004395F7` is called from `0x00439798` after adjacent component update methods. These are confirmed refill callsites; their exact gameplay triggers (battle start, fairy refresh, level-up, save/load or another state transition) are not yet assigned.
-
-**Подтверждено:** counter objects start at capacity; current count is mutable/clamped; there are explicit full-refill, midpoint-refill, multiplier-scaling and one-charge-consumption paths; four nested counters are grouped under a component; some bulk refill callers iterate five outer entries.
-
-**Не установлено:** exact semantic owner of each counter object; what the four counter slots represent; what gameplay events invoke each refill path; source resource record/field supplying property ID 7; whether these counters correspond one-to-one to mana, status charges or another resource.
-
-**Вывод:** counter lifecycle is broader than Support Behavior lookup. `0x0043A82B` is one consumer of a generic resource/counter subsystem; do not interpret every counter as a status-immunity charge without identifying its owning slot.
-
-## 14.65. Receiver gates `+0x303`, `+0x304` and state `+0x314`: writer/lifecycle map
-
-Сверены все прямые references к receiver fields `+0x303`, `+0x304`, `+0x314` в original EXE и update/registration paths.
-
-### `+0x303` — HP/damage update enable
-
-- Combatant constructors at `0x0042D079`, `0x0042D1D0` and `0x0042D350` initialize byte `+0x303=1`.
-- Collection/manager method `0x004CD000` iterates its stored objects and clears `+0x303=0` while removing/deactivating them.
-- Damage receiver `0x0042E384` checks `+0x303` immediately before applying the `+0x31C` received-damage multiplier and calling the HP update helper `0x00439643`; when zero, it skips this final HP update. Fixed-damage Type ID 6 also checks the same flag.
-
-Thus `+0x303` is an object-level damage/HP update enable, not a critical-effect selector.
-
-### `+0x304` — active status-update enable
-
-- Constructors initialize `+0x304` from their input byte (observed initial value zero in the normal construction path).
-- Setup method entry `0x0042E110` (vtable slot `+0x18`) sets `+0x304=1` at `0x0042E1B4` after initializing the associated update/resource component.
-- Teardown method `0x0042E1DA` restores active effects and clears `+0x304=0`.
-- Combatant update `0x0042DC18` processes queue activation and expiry only when state `+0x314==5` and byte `+0x304!=0`.
-
-`+0x304` is therefore an independent lifecycle/update enable. It is not interchangeable with `+0x303`.
-
-### `+0x314` — combatant update state
-
-- Constructors initialize `+0x314` from a caller-supplied state value; numerous transitions write states 1, 2, 4, 5, 6 and 7.
-- State 5 is required both by Critical A registration in `0x0042E384` and by queue/expiry processing in `0x0042DC18`.
-- State 4 has a separate update/transition branch in `0x0042DC18`; states 1/2/3 route through other action/update branches; state 6 is written by deactivation/death-like transitions; state 7 is written by a separate action path. Their exact game-facing names are not established.
-
-### Combined static gate
-
-On the standard path, a Critical A registration can be skipped unless receiver state is 5, a valid record/context is present, and the relevant Support Type ID 10 gate permits it. Even if a record is queued, queue activation/expiry requires `+0x314==5` and `+0x304!=0`. The later HP update additionally requires `+0x303!=0`. These are distinct stages: effect registration, effect queue processing, and final HP update.
-
-**Подтверждено:** `+0x303` constructors/deactivation writer and HP-update role; `+0x304` setup/teardown and queue-update role; `+0x314==5` registration and queue gate; independent ordering of the three gates.
-
-**Не установлено:** game-facing names and complete transition conditions for states 1–7; runtime combinations when objects enter/leave state 5 while a queue is pending; whether any producer path bypasses setup or changes these gates between hit registration and queue processing.
-
-**Эксперимент:** no runtime trace of gate combinations.
-
-## 14.65. Qualification of generic scene-group callsites
-
-The previous §14.64 identified generic group helpers `0x0058F4A9` and `0x0058F4D0`, which invoke child virtual slots `+0x18) and `+0x1C), and listed state-machine callers `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). This section narrows the claim: those calls are candidates, not proven invocations of combatant status methods.
+The previous §14.70 identified generic group helpers `0x0058F4A9` and `0x0058F4D0`, which invoke child virtual slots `+0x18) and `+0x1C), and listed state-machine callers `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). This section narrows the claim: those calls are candidates, not proven invocations of combatant status methods.
 
 Combatant vtable `0x005A5FAC) does contain:
 - slot `+0x18) → `0x0042E110), enable status updates;
@@ -3737,20 +3770,19 @@ The group helpers may still iterate combatants, but the actual child pointers an
 
 **Следующий шаг:** trace the group object supplied as `this) to `0x0058F4A9) / `0x0058F4D0), identify its element producer/constructor and establish the vtable of the stored child pointers.
 
-
-## 14.66. Withdrawn hypothesis: scene group helpers are not combatant status toggles
+## 14.72. Withdrawn hypothesis: scene group helpers are not combatant status toggles
 
 An earlier interpretation treated `0x0058F4A9` / `0x0058F4D0` as group-wide calls to combatant vtable slots `+0x18) / `+0x1C). That interpretation is withdrawn.
 
 Inspection of `0x0058F3A3` shows that this collection creates/stores scene or render objects (including a child allocation of `0x1CC) and calls visual-object methods. The group helpers iterate those scene objects; their child vtables have not been shown to be combatant vtables. Equal virtual-slot offsets are insufficient to identify the target method.
 
-The state-machine paths `0x004AF2F3) / `0x004AF057) do call the helper on their scene collection, but this does not establish that they toggle combatant `+0x304). A separate, genuine combatant-group path is documented in §14.67.
+The state-machine paths `0x004AF2F3) / `0x004AF057) do call the helper on their scene collection, but this does not establish that they toggle combatant `+0x304). A separate, genuine combatant-group path is documented in §14.73.
 
 **Подтверждено:** `0x0058F4A9) / `0x0058F4D0) operate on the collection created by `0x0058F3A3), not the combatant manager established below.
 
 **Withdrawn:** the claim that these helpers enable/disable combatant status updates.
 
-## 14.67. Confirmed combatant-group enable/disable path for status updates
+## 14.73. Confirmed combatant-group enable/disable path for status updates
 
 Проверен group manager и его virtual call chain в оригинальном `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`).
 
@@ -3789,21 +3821,7 @@ The wrapper constructor path at `0x0041ED58) installs vtable `0x005A5DC0). The m
 
 **Отдельное исключение:** generic helpers `0x0058F4A9) / `0x0058F4D0) are not this group manager; they iterate scene/render objects and remain excluded from combatant status-gate analysis.
 
-
-## 14.67. Critical A pending queue is a linked list and survives group teardown
-
-Direct reconstruction of the queue node and its lifecycle clarifies §14.66.
-
-- `0x0042EE23` allocates a `0x18`-byte node. It stores the Critical A record pointer at node `+0x08`, due/activation time at `+0x10`, and original hit-time value at `+0x14`, then inserts the node into the doubly linked list rooted at combatant `+0x29C/+0x2A0` through `0x0042F7D5`.
-- `0x0042EE65` is the queue consumer. It detaches/iterates the list and compares the update's current-time argument with node `+0x10`; nodes whose due time has not arrived remain queued. Due nodes with a valid record pointer activate through the Critical A dispatcher.
-- Group teardown `0x0042E1DA` calls `0x0042E701`, which clears only the currently active effect state (`+0x2EC`, `+0x2F0`, `+0x2F4`), not the pending list (`+0x29C/+0x2A0`). It also clears the separate manager at `+0x98`.
-- `0x0042F7FD` is the explicit linked-list clear/free helper. Its combatant callsite is the full cleanup/destructor path at `0x0042D742`, not the group teardown method.
-
-**Confirmed lifecycle distinction:** group deactivation restores/removes the active effect and disables update processing, but does not discard pending Critical A nodes. Pending records survive until the object is fully destroyed or the queue consumer processes them after reactivation. This means `+0x304` deactivation can delay dispatch across the 250-unit queue delay; whether the record still has useful lifetime when resumed depends on its absolute expiry time.
-
-**Runtime gap:** no test yet demonstrates an ordinary combat transition occurring between hit registration and due time, nor whether an overdue node is applied then immediately expired or skipped before apply.
-
-## 14.68. State-machine calls into the combatant-group controller
+## 14.74. State-machine calls into the combatant-group controller
 
 Further cross-reference traced the controller wrappers that operate the combatant group.
 
@@ -3835,26 +3853,3 @@ Thus the state machine can remove Critical A from every combatant in the group w
 **Не установлено:** the gameplay meaning and duration of states 9/10; the full caller chain that supplies the controller pointer to `0x004A5BA9); whether the relevant Critical A test scenario crosses the disable branch in its active window.
 
 **Эксперимент:** не проводился.
-
-
-## 14.68. Support Type ID 13: jump-charge field and state helper
-
-Уточнены два ранее неизвестных helper-а в movement/jump branch.
-
-### Jump component `+0x78`
-
-`0x0042F8C1` reads jump component `[combatant+0x284]` and computes `current(+0x78) * 100 / max(+0x70)`. `0x0042F8D6` sets `+0x78 = max(+0x70) * multiplier * 100 * 0.001` and increments `+0x74`.
-
-Generic mutator `0x004396BE(component, delta)` confirms the field roles: it adds signed integer delta to `+0x78`, sets byte `+0xB0=1`, increments `+0x74`, and clamps current value to `0..+0x70`. Therefore `[combatant+0x284]+0x78` is the current jump-power/charge value, `+0x70` its maximum, and `+0x74` a change/version counter. This is not the Support component `+0x280`.
-
-### State helper `0x0042B11C`
-
-`0x0042B11C(component, bool)` writes the argument to byte `component+0x38`; when the argument is zero, it also clears byte `component+0x08`. It does not itself modify jump charge.
-
-### Support Type ID 13 branch
-
-Movement/jump update reads jump charge `[combatant+0x284]+0x78`. Below 500 (or when Active Type ID 9 gate `+0x2FE` is zero), it queries Support Type ID 13 on `[combatant+0x280]`. A nonzero lookup adds 500 to jump charge through `0x004396BE` and calls `0x0042B11C(1)` on `[combatant+0x288]`; a zero lookup calls `0x0042B11C(0)`, setting its `+0x38` false and clearing `+0x08`. At/above 500 with `+0x2FE != 0`, the lookup can be bypassed.
-
-**Подтверждено:** `+0x78` is current jump charge; `+0x70` is max; `+0x74` increments on changes; `0x004396BE` adds/clamps; `0x0042B11C` toggles `+0x38` and clears `+0x08` when false; Support Type ID 13 controls a +500 jump-charge step and a separate component-state flag.
-
-**Не установлено:** gameplay meaning of `[combatant+0x288]+0x38/+0x08`; whether the +500 step represents charging a support spell, substituting a jump action, or another state transition; runtime counter consumption and branch reachability.
