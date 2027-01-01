@@ -12,6 +12,7 @@
   - [SMALL_ENEMY_ICONS](exe-analysis/small-enemy-icons-investigation-log.md) — трассировка пятислотовой структуры, история исправлений интерпретаций и незакрытый upstream data flow.
 - `launcher/` — запуск и диагностика Launcher.
 - `experiments/` — отдельные экспериментальные запуски и проверки.
+  - [Исторические пакеты Hook/Launcher за декабрь 2026](experiments/historical-hook-packages-2026-12.md) — provenance и заявленные результаты v5 PresentTrace и x86 resolution-hook snapshots; не считать их текущей реализацией или runtime-подтверждением.
 - `diagnostics/` — исходные runtime-логи и сопровождающие карточки условий/целей эксперимента; актуальные выводы переносить в профильные документы только после проверки.
   - [System(1).zip / AspectMode=3 / PresentTrace](diagnostics/System1-AspectMode3-PresentTrace.md) — извлечённый исторический runtime-log с UI callsite `0x00507B42`; версия EXE/DLL не установлена.
 - `conversation-archive/` — сохранение исходных бесед, инвентаризация, топология ветвления и тематические сегментации; см. [README архива бесед](conversation-archive/README.md).
