@@ -3766,3 +3766,42 @@ When the manager takes the deactivation path, every child combatant has `+0x304`
 **Не установлено:** exact game-facing meaning of the event/resource state byte; whether these transitions occur between specific hit registration and the 250 ms queue deadline in ordinary combat; whether pending records survive every teardown path or are restored/cleared during teardown.
 
 **Эксперимент:** no runtime trace of a hit queued across group deactivation/reactivation.
+
+## 14.66. Confirmed combatant-group enable/disable path for status updates
+
+Проверен group manager и его virtual call chain в оригинальном `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`).
+
+### Child-list identity
+
+Constructor `0x00422758` installs group-manager vtable `0x005A5E40). The child list is stored at parent `+0xD0), with iterator current item at `+0xEC) (i.e. list base `+0x1C)) and child pointer array at `+0xE0).
+
+Method `0x004227C1) iterates that child list. For each child it loads `[child+0x284]), then reads `[component+0x5C]`. This confirms that the children are combatant objects with the already established HP-component layout, not generic scene nodes.
+
+### Enable all combatants
+
+Method `0x00422A30):
+- calls `0x004227C1) to refresh/count the group state;
+- iterates the child list at `+0xD0);
+- for each child, calls virtual slot `+0x18).
+
+Combatant vtable `0x005A5FAC) maps slot `+0x18) to `0x0042E110), which sets `combatant+0x304 = 1). Therefore `0x00422A30) enables status updates for every combatant in the group.
+
+### Disable all combatants
+
+Method `0x00422812) iterates the same list. The iterator's current child pointer is `[parent+0xEC]) (the same field as `[listBase+0x1C])); it calls that child's virtual slot `+0x1C) on each iteration.
+
+Combatant vtable `0x005A5FAC) maps slot `+0x1C) to `0x0042E1DA). That method calls `0x0042E701) to restore the current active effect and then sets `+0x304 = 0). Therefore the group disable operation restores active effects and disables status updates for each combatant.
+
+### Higher-level wrapper
+
+A second vtable, `0x005A5DC0), contains:
+- slot `+0x18) → `0x004217C2), which calls group enable method `0x00422A30);
+- slot `+0x1C) → `0x004217B1), which calls group disable method `0x00422812).
+
+The wrapper constructor path at `0x0041ED58) installs vtable `0x005A5DC0). The methods are therefore real lifecycle methods on a higher-level controller, not speculative matches based only on equal virtual offsets.
+
+**Подтверждено:** group children are combatants; group enable invokes each combatant's `0x0042E110); group disable invokes each combatant's `0x0042E1DA); the disable path restores active effects; wrapper methods `0x004217C2) / `0x004217B1) connect the higher-level controller to these group operations.
+
+**Не установлено:** which higher-level callsites invoke wrapper virtual slots `+0x18) / `+0x1C) on the `0x005A5DC0) controller, what exact gameplay phases those transitions represent, and whether the disable method is reached after Critical A dispatch but before the next incoming hit.
+
+**Отдельное исключение:** generic helpers `0x0058F4A9) / `0x0058F4D0) are not this group manager; they iterate scene/render objects and remain excluded from combatant status-gate analysis.
