@@ -2797,3 +2797,39 @@ Support getter 0x0043A82B не является простым поиском re
 **Не подтверждено:** что subsystem обязательно сетевой в runtime, что он не используется в одиночной игре, и что event discriminator 2 никогда не вызывается из обычного боя. Строки логирования дают контекст объекта, но не заменяют динамическую трассировку.
 
 **Практическое следствие:** основной путь для обычного боя по-прежнему следует искать в hit-result producer `0x0042E384`; внешний producer надо учитывать как отдельный client/player state synchronization path, пока не доказано иное.
+
+## 14.40. Lifecycle происхождение gates +0x303, +0x304 и +0x314
+
+Повторно прослежены все прямые записи в combat object fields `+0x303`, `+0x304` и `+0x314` в `.text` оригинального EXE.
+
+### +0x303 — gate прямого HP update
+
+- Три constructor/setup paths (`0x0042CF80`, `0x0042D0EF`, `0x0042D26B`) устанавливают byte `[object+0x303] = 1`.
+- Единственная другая найденная запись — `0x004CD03C`, где в цикле по объектам записывается 0.
+- `0x0042E384` проверяет этот byte перед применением signed HP delta с multiplier `[object+0x31C]`; другие HP update callers также проверяют его.
+- **Подтверждено:** это enable gate для части HP/component update paths; он включён при трёх исследованных constructor/setup paths и очищается отдельной bulk routine.
+- **Не установлено:** точное семантическое имя поля и полный список object lifecycle scenarios, в которых выполняется `0x004CD000`.
+
+### +0x304 — gate status-list/update dispatch
+
+- Setup method `0x0042E110` устанавливает `[object+0x304] = 1`.
+- Paired shutdown/cleanup method `0x0042E1DA` очищает `[object+0x304] = 0`.
+- Update method `0x0042DC18` вызывает `0x0042EE65` (status-list consumer), `0x0042E62E` (expiry) и следующие update routines только при `[object+0x314] == 5` и `[object+0x304] != 0`.
+- **Подтверждено:** `+0x304` включает/выключает эту фазу обработки status list; это отдельный lifecycle gate, не gate прямого HP update.
+
+### +0x314 — state gate
+
+- State-transition method `0x0042D3E1` сначала записывает `+0x314 = 5`; для одной из ветвей аргумента 3 позднее устанавливает `+0x314 = 6`.
+- `0x0042DC18` запускает status/update phase только в состоянии 5.
+- Внутри `0x0042DC18`, если `[object+0x284]+0x5C == 0`, состояние переводится в 4 и вызываются cleanup/update helpers.
+- **Подтверждено:** состояние 5 — необходимое условие для status-list dispatch; состояние 4 выставляется при нулевом значении HP-like component field `+0x5C`. Названия всех состояний не установлены.
+
+### Уточнённая модель независимых gates
+
+| Field | Статическая роль | Lifecycle evidence |
+|---|---|---|
+| `+0x303` | разрешает часть прямых HP updates | set 1 в трёх constructors; bulk clear в `0x004CD000` |
+| `+0x304` | разрешает status-list/update phase | set 1 в `0x0042E110`; clear 0 в `0x0042E1DA` |
+| `+0x314` | state selector; status-list phase требует value 5 | set 5 в `0x0042D3E1`; value 4 при HP-like field `+0x5C == 0` |
+
+**Практическое следствие:** прежняя гипотеза, что Critical A `0x01–0x04` в обычном активном боевом объекте может регулярно блокироваться из-за случайно нулевых `+0x303` или `+0x304`, стала менее вероятной: исследованные setup paths инициализируют `+0x303`, а `0x0042E110` включает `+0x304`. Однако runtime object state, порядок setup calls и наличие этих flags в конкретном проблемном сценарии всё ещё требуют динамической проверки.
