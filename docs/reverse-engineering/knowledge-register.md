@@ -342,7 +342,7 @@
 - Active Effects: Critical A 0x01–0x05 и Attack Type ID 13.
 - Passive Effects: spell damage modifiers (Type IDs 1/5), critical-hit modifiers (6/7/8/10), hit response (11/12), state transitions/immunity (13, 17–21).
 - Полный список записей и constructor arguments остаётся в [spell-behaviour-tables.md](exe-analysis/spell-behaviour-tables.md).
-- Хронология и промежуточные доказательства остаются в [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
+- Незакрытые вопросы собраны в [effects/OpenQuestions.md](effects/OpenQuestions.md); хронология и промежуточные доказательства остаются в [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
 - [spell-damage-formula.md](exe-analysis/spell-damage-formula.md) сохраняет описание арифметики урона; подробная архитектура effects из него вынесена.
 
 Эта реорганизация не меняет статусы фактов и гипотез и не означает, что все записи таблиц описаны или runtime-проверены.
