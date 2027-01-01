@@ -116,7 +116,7 @@ Entry имеет размер `0x18`; record pointer хранится в `entry+
 - [Damage modifiers в расчёте заклинания](passive/spell-damage-modifiers.md).
 - [Critical-hit modifiers и запрет критического эффекта](passive/critical-hit-modifiers.md).
 - [Hit response: transfer-to-heal и Reflect](passive/hit-response.md).
-- [State transitions и immunity family](passive/state-transitions-and-immunity.md).
+- [Support gates для Active state transitions, Type IDs 14–19](passive/state-transition-gates.md).
 
 Каталог намеренно не перечисляет все 43/55 записей по отдельности. Документы создаются только для групп, по которым уже есть конкретные сведения о структуре, lookup или обработке.
 
