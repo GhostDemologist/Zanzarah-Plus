@@ -91,7 +91,7 @@ Queue entry создаётся с due-time `hit-time + 250 ms`; expiry зада�
 
 - [Общая архитектура effects](../README.md).
 - [Таблицы Behaviour](../../exe-analysis/spell-behaviour-tables.md), §4.
-- [Подробный журнал Critical A](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§12, 14, 21–22, 24–30, 34–40, 14.43–14.53, 14.59.
+- [Подробный журнал Critical A](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§12, 14, 21–22, 24–30, 34–40, 14.43–14.53, 14.69.
 - [Support critical modifiers and registration gates](../passive/critical-hit-modifiers.md).
 - [Knowledge register](../../knowledge-register.md).
 
