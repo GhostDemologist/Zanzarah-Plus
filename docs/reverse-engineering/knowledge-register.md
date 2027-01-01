@@ -504,3 +504,12 @@
 - **Ограничения:** raw FBS03 отсутствует в проверенных материалах; неизвестны реальные значения Type ID 11, назначение эффекта и точный объект-получатель дополнительного HP изменения.
 - **Основной документ:** [spell-damage-formula.md, §13](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
 - **Следующий шаг:** получить raw FBS03, связать Spell.Behavior index с Type ID/value, затем проследить context/target цепочку `0x42F6CA` и основной result consumer.
+
+### EXE-F-014 — два контекста Support Behavior lookup и кандидат Support P 0x05–0x09
+
+- **Статус:** подтверждено — оригинальный EXE для двух разных входных контекстов Type ID 5/1; связь конкретных Support P indices с Type ID остаётся гипотезой.
+- **Результат:** в `0x004497C5` Type ID 5 получает ECX из arg2, а Type ID 1 — из `[arg3+0x280]`. Caller `0x0043A4B6` передаёт arg2 как caller context, arg3 как объект из manager slot array. Это два независимых lookup context.
+- **Пользовательская карта:** `spell_behavior_index_map.xlsx` описывает Support P indices `0x05–0x09` как +20/+40/+60/+80/+100% damage per hit и `0x0A–0x0E` как такой же ряд только при critical hit. Это crosswalk, не raw FBS03; index нельзя отождествлять с Type ID.
+- **Рабочая гипотеза:** постоянный бонус урона на каждом ударе может быть связан с Type ID 5 / SupportAttackF, но соответствие P indices `0x05–0x09` и Type ID 5 не доказано.
+- **Ограничение:** raw `fb0x03.fbs` не найден среди доступных Project/Library/Conversation файлов. Нужен raw resource для чтения реальных Behavior index, Type ID и float value.
+- **Основной документ:** [spell-damage-formula.md, §14](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
