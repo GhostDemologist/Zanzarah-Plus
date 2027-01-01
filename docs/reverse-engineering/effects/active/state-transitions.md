@@ -2,7 +2,7 @@
 
 **Система:** Attack / Critical Hit Behaviour dispatcher.  
 **Образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.  
-**Статус:** code-level branches, helpers, masks и числовые преобразования подтверждены статически; игровые названия состояний и runtime-достижимость не установлены.
+**Статус:** code-level branches, condition codes, helpers and numeric transformations confirmed statically; runtime reachability and exact FBS03 row mapping remain open.
 
 ## 1. Область и нумерация
 
@@ -14,19 +14,19 @@ Type IDs 17–21 — это значения поля `[Attack/Critical Hit Beha
 
 ## 2. Пять ветвей
 
-| Attack Type ID | Branch | Support gates | Действие |
+| Attack Type ID | Branch | Support lookups | Действие |
 |---:|---:|---|---|
-| 17 | `0x0042EFE4` | Support Type IDs 14 и 19 | Cleanup прежнего состояния; устанавливает mask 1 в component `+0x68`. |
-| 18 | `0x0042F047` | Support Type IDs 15 и 19 | Cleanup; устанавливает mask 2. |
-| 19 | `0x0042F09C` | Support Type IDs 18 и 19 | Cleanup; устанавливает mask 3; умножает Support fields `+0xD0/+0xCC/+0xC8` на 0.7. |
-| 20 | `0x0042F106` | Support Type IDs 16 и 19 | Устанавливает mask 4; умножает `[combatant+0x58]+0x2C` и Support `+0xD0` на 0.5. |
-| 21 | `0x0042F15A` | Support Type IDs 17 и 19 | Устанавливает mask 5; очищает combatant flags `+0x2FC/+0x2FD`. |
+| 17 | `0x0042EFE4` | Type IDs 14 и 19; 14 return discarded, 19 is checked | Cleanup прежнего состояния; устанавливает condition code 1. |
+| 18 | `0x0042F047` | Type IDs 15 и 19; 15 return discarded, 19 is checked | Cleanup; устанавливает condition code 2. |
+| 19 | `0x0042F09C` | Type IDs 18 и 19; 18 return discarded, 19 is checked | Cleanup; устанавливает condition code 3; умножает target Support fields `+0xD0/+0xCC/+0xC8` на 0.7. |
+| 20 | `0x0042F106` | Type IDs 16 и 19; 16 return discarded, 19 is checked | Устанавливает condition code 4; сбрасывает `[combatant+0x58]+0x2C` в 0 и умножает target Support `+0xD0` на 0.5. |
+| 21 | `0x0042F15A` | Type IDs 17 и 19; 17 return discarded, 19 is checked | Устанавливает condition code 5; очищает combatant flags `+0x2FC/+0x2FD`. |
 
 Каждая ветвь проходит общий cleanup/normalization helper `0x0042F4C0` непосредственно или через один из специализированных helpers.
 
 ## 3. Component state и cleanup
 
-`0x00439563` — bit-mask mutator для component `+0x68`:
+`0x00439563` — bit-mask mutator для component `+0x68`; в этих handlers codes 1–5 используются как одно текущее condition state:
 - при ненулевом mode выполняет OR с mask;
 - при нулевом mode очищает mask через AND NOT;
 - устанавливает component `+0xB0 = 1`.
@@ -43,10 +43,12 @@ Type IDs 17–21 — это значения поля `[Attack/Critical Hit Beha
 
 Специализированные helpers:
 - `0x0042F404`: применяет state 3 и множитель 0.7 к Support `+0xD0/+0xCC/+0xC8`; cleanup использует ≈1.4285714.
-- `0x0042F330`: применяет state 4 и множитель 0.5 к `[combatant+0x58]+0x2C` и Support `+0xD0`; cleanup использует 2.0.
+- `0x0042F330`: применяет state 4, обнуляет charge-like field `[combatant+0x58]+0x2C` и умножает target Support `+0xD0` на 0.5; cleanup использует 2.0 для обоих полей. Это восстанавливает `+0xD0`, но нулевой charge-like field остаётся нулевым.
 - `0x0042F3BB`: применяет state 5 и очищает `+0x2FC/+0x2FD`; cleanup также очищает их, но не восстанавливает в 1.
 
-State 1 и 2 в исследованном helper path являются mask transitions без обнаруженного дополнительного числового преобразования.
+State 1 и 2 в исследованном helper path являются condition-code transitions без обнаруженного дополнительного числового преобразования.
+
+**Support immunity gate distinction:** все handlers вызывают соответствующий Support Type ID 14–18, но сразу отбрасывают его float return. Затем они проверяют Support Type ID 19 (`No conditions`, fallback 0.0); только ненулевой Type ID 19 блокирует вызов condition setter. Следовательно, Type IDs 14–18 не являются effective gates в этом status-application path, хотя их lookup может расходовать counter. См. журнал §14.58.
 
 ## 4. Restore и временная жизнь
 
@@ -56,12 +58,12 @@ Type IDs 17–21 не имеют отдельных entries в restore switch `0
 
 ## 5. Что не установлено
 
-- Игровые названия masks 1–5 и точное соответствие Poison/Burn/Curse/Freeze/Silence.
-- Назначение изменяемых component fields `+0x2C/+0xC8/+0xCC/+0xD0`.
-- Runtime reachability каждой ветви и фактическая частота.
-- Полное значение Support Type IDs 14–19, которые служат gates.
+- Runtime reachability каждой ветви и подтверждение condition codes в игре.
+- Точные gameplay names изменяемых component fields `+0x2C/+0xC8/+0xCC/+0xD0`.
+- Mapping FBS03 Spell Effect variables к Critical A indices; не считать совпадение номеров доказательством.
+- Runtime counter effects of Support Type IDs 14–19; статически Type ID 19 является общим gate, а Type IDs 14–18 return discarded.
 
-Не следует присваивать состояниям названия только по близости к строкам таблицы или по названиям других Type IDs.
+Табличные labels и handler masks согласуются со следующей статической картой: code 1=Poison, 2=Burn, 3=Curse, 4=Freeze, 5=Silence. Это не доказывает, что конкретная FBS03 Spell Effect variable выбирает соответствующий Critical A index.
 
 ## 6. Источники
 
