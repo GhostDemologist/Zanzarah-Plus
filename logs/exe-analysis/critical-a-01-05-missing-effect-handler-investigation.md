@@ -3026,3 +3026,27 @@ Support indices `0x19–0x1D` (25–29) имеют Type ID 6 и float `record+0x
 **Не установлено:** runtime количество counter units, правила их replenishment, связь конкретных Support indices 25–29 с активными Spell rows, и является ли расход до порога 0.5 задуманным поведением или побочным эффектом порядка вызовов.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.47. Code-level role of Critical A record+0x24
+
+Проверен второй прямой caller Critical A getter `0x004946C4`, ранее найденный в `0x0049C8C1`, и его caller chain.
+
+### Отдельный consumer
+
+`0x0049C83E` получает объект через `0x004064A4`, проверяет его component/property state и собирает float score из нескольких integer/property getters. После вызова `0x004946C4` (Critical A record getter) при наличии записи прибавляет к этому score float `[record+0x24]`; затем масштабирует итог коэффициентом `0.25`. Следовательно, `record+0x24` не является полем, используемым Type ID 1 timed multiplier handler: в прямом status path Type ID 1 читает `record+0x1C`, а expiry path читает `record+0x20`.
+
+### Назначение вычисленного score
+
+`0x0049C83E` вызывается из `0x0049C4E8`. Последняя функция вычисляет оценку для пары объектов, используя их component/property values и дополнительные множители, затем возвращает float. Caller `0x0049C3FE` перебирает candidate list, вызывает `0x0049C4E8` для кандидатов, сравнивает результат с текущим максимумом и сохраняет candidate с наибольшей оценкой; затем выполняет отдельные действия с выбранным candidate.
+
+Таким образом, статически подтверждённое назначение `record+0x24` — дополнительный вклад в candidate-scoring/ranking calculation, который участвует в выборе лучшего объекта в этом subsystem. Это не подтверждает, что поле является шансом критического эффекта, его длительностью или множителем входящего HP damage.
+
+### Ограничение семантической интерпретации
+
+Точные игровые названия score, его компонентов и конкретного решения, для которого выбирается candidate, по этой call chain не установлены. Два caller-а верхнего selector method находятся в разных subsystem paths (`0x0049CDEA` и `0x0058F81F`); до определения их контекста не следует называть score исключительно AI score или исключительно player-selection score.
+
+**Подтверждено:** `record+0x24` читается в `0x0049C83E`, добавляется к вычисляемому float score и влияет на сравнение кандидатов в `0x0049C3FE`; прямой Type ID 1 effect handler это поле не читает.
+
+**Не установлено:** семантическое имя score и роль выбранного candidate в каждом из двух caller contexts.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
