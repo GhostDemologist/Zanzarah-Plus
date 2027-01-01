@@ -1440,3 +1440,12 @@ Manager method 0x00422A30 проходит descriptor this+0xD0 и вызыва�
 Это доказывает, что +0x301 не является исключительно следствием Type ID 13. Поскольку caller 0x0043A4B6 использует receiver+0x301 для второго вызова 0x0042E384 на другом receiver, secondary call нельзя автоматически классифицировать как Type ID 13, reflection или redirect. Требуется установить caller routine 0x0041F650, смысл actionData+0x4C/constant 0x005A5DB8 и identity второго receiver.
 
 **Статус:** подтверждены минимум два независимых writers +0x301; назначение второго writer и отношение к secondary damage recipient открыты.
+
+
+## 32. Erratum T9 — writer 0x0041F795 не относится к combatant +0x301
+
+Перепроверена идентичность объекта в routine 0x0041F650–0x0041F99x. Владелец EBX сохраняется из ECX в функции 0x0041F3F3; адрес 0x0041F3F3 обнаружен в vtable по VA 0x005A5DC0. Это отдельная vtable, не combatant vtable 0x005A5FAC. Поэтому запись [EBX+0x301] по 0x0041F795 относится к другому классу и является совпадением смещения, а не доказанным writer для combatant receiver+0x301.
+
+Вывод §31 о «минимум двух независимых writers combatant +0x301» снимается. Для combatant object подтверждены: constructor initialization to zero, Type ID 13 branch 0x0042F222 sets +0x301=1, restore path 0x0042E787 clears it, caller 0x0043A4B6 reads it. Остальные xrefs к числовому offset +0x301 (например 0x0041EAA2, 0x0041EF5D) не включать в список combatant writers без подтверждения их this/class identity.
+
+**Обновлённый статус:** Type ID 13 остаётся единственным подтверждённым non-initialization writer combatant +0x301 на текущем этапе. Secondary call по +0x301 может быть связан с Type ID 13, но точный игровой смысл или тождество reflection ещё не доказаны.
