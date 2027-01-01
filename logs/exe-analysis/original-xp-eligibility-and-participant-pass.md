@@ -111,3 +111,14 @@ The routine at `0x43BAB2` contains the full chain that had previously been treat
 This establishes a direct construction relationship: in modes 0 and 3, the candidate-processing array is populated from the raw `+0xD0` sequence through a bounded capacity-5 container. It does **not** establish that the raw sequence or this 5-entry staging container contains every fairy spawned by additional NPC decks or arena triggers. The fixed capacity makes that completeness question especially important; overflow/rotation behavior and the number of simultaneously represented participants must be checked before treating it as a universal roster.
 
 The divisor pass at `0x43BBCA–0x43BC04` still traverses the raw `+0xD0` sequence directly and counts non-null entries with `+0x2D8 != 0`. It is therefore not the same traversal as the later bounded queue's XP-award candidate pass. No equivalence between the divisor count and the candidate count is assumed.
+
+## 9. Follow-up: the raw `+0xD0` sequence is a participant registry
+
+Additional callers of the iterator helper `0x42386B` clarify the role of the raw sequence:
+
+- `0x4227C1` clears owner counters `+0xAC`, then iterates the collection at `owner+0xD0`. For each element at iterator field `+0x1C`, it obtains the fairy pointer at `participant+0x284`, reads current HP at `fairy+0x5C`, and increments `owner+0xAC` only when HP is nonzero. This is a live-participant count over the same collection layout.
+- `0x422812` resets iterator/collection state and walks the same `owner+0xD0` collection, calling a virtual cleanup method on each element.
+- `0x4237C8` and `0x4237E5` are further passes over the same collection; the former calls `0x42F7C4` on each element, while the latter reads the associated fairy's HP and maximum HP getter to process living participants.
+- The iterator uses `0x42386B` as its availability/advance test and stores the current element at `iterator+0x1C`.
+
+This supports describing `owner+0xD0` as a battle participant registry, with participant objects that expose a fairy object through `+0x284`. It does not prove that the registry includes every script-created or support fairy in all encounter types; the registration callsites that populate this registry are still to be found.
