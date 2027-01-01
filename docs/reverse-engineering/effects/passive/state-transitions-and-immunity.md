@@ -35,7 +35,7 @@ Helper `0x0042F4C0` нормализует предыдущее состояни
 
 Точные игровые названия states 1–5 и полное назначение каждого Support lookup не подтверждены.
 
-## 4. Источники
+## 4. Связь с Active Type ID 9\n\nSupport Type ID 13 проверяется в movement/jump path, в котором Attack Type ID 9 управляет gate `combatant+0x2FE`. Подробности этого cross-table взаимодействия вынесены в [Active Effects — movement gate](../active/movement-gate.md).\n\n## 5. Источники
 
 - [Общая архитектура effects](../README.md).
 - [Support table](../../exe-analysis/spell-behaviour-tables.md), §5.
