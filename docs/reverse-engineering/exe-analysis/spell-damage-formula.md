@@ -674,3 +674,25 @@ result structure
 - что каждый Spell Effect ID напрямую соответствует одному Attack Behaviour index или одному Type ID.
 
 Подробная хронология дизассемблирования, call-site analysis, errata и проверки lifecycle fields остаётся в [журнале Critical A 0x01–0x05](../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md). Исследование Soul Thief остаётся отдельным журналом и не считается завершённым этим общим описанием.
+
+
+### 22.7. Status-queue entry: allocation, insertion, dispatch and removal
+
+Дополнительное исследование оригинального EXE уточнило структуру общей очереди Behavior entries:
+
+- producer 0x0042EE23 выделяет entry размером 0x18 bytes;
+- entry+0x08 содержит pointer на Behavior record;
+- entry+0x10 используется consumer-ом как due-time field;
+- entry+0x14 получает третий аргумент producer-а; его семантика пока не установлена;
+- entry+0x00/+0x04 используются как link fields, entry+0x0C инициализируется нулём;
+- 0x0042F7D5 добавляет entry в конец двусвязного списка object+0x29C;
+- 0x0042EE65 выбирает entry, сравнивает entry+0x10 с текущим временем и dispatch-ит record по Type ID;
+- общий выход 0x0042F2C5 вызывает 0x0055B34C, который выполняет unlink обработанной entry из списка, после чего consumer продолжает цикл.
+
+У 0x0042EE23 подтверждены как минимум два прямых producer paths:
+1. 0x0042E384 — очередь, связанная с прямым hit-result path; в исследованном caller-е due-time argument формируется как base value + 0xFA.
+2. 0x004BE84F — отдельный Behavior-record path; record pointer получается через 0x00494896, а значения остальных аргументов поступают из descriptor context. Не следует автоматически считать second producer time argument тем же clock value, что и в прямом hit path.
+
+**Allocation failure:** если 0x00533FDC возвращает null, 0x0042EE23 всё равно передаёт null в 0x0042F7D5. Append helper не проверяет node pointer перед обращением к link fields. Статически это означает отсутствие корректной защиты от allocation failure и путь к null dereference; runtime-проявление не проверялось.
+
+Эта структура подтверждает, что status list — общая очередь Behavior records с отдельными producer, append, consumer, dispatch и unlink этапами. Она не доказывает, что все spell effects или все Attack Behaviour records используют именно эту очередь.
