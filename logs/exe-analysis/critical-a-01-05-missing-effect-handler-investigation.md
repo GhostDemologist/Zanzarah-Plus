@@ -1381,3 +1381,53 @@ PE section mapping показывает, что базы `0x005FEA50) и `0x005F
 5. После этого собрать минимальную decision table и отсеять причины, несовместимые с наблюдаемым поведением. До получения runtime-состояний не объявлять одну из ветвей первопричиной.
 
 FBS03/raw table retrieval больше не является приоритетом для установления механизма: текущий этап использует только EXE control flow и уже подтверждённые runtime поля/flags.
+
+
+## 30. T8 — уточнение жизненного цикла +0x303/+0x304 и hit-result
+
+Продолжено исследование оригинального EXE SHA-256 1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc.
+
+### 30.1. +0x303: найденный clear относится к bulk reset
+
+В combatant constructors 0x0042D040/0x0042D1xx/0x0042D2xx поле +0x303 устанавливается в 1. Прямой HP path 0x0042E4A7 и несколько periodic/status HP paths проверяют его перед обновлением здоровья. Единственная найденная запись нуля в этом поле combatant — 0x004CD03C.
+
+0x004CD000 сначала вызывает 0x004CA0C0 (bulk restore HP/ресурсов), затем проходит manager descriptor [manager+0xD0] и очищает +0x303 у выбранных объектов. Это указывает на cleanup/reset lifecycle. Пока нет основания считать +0x303 причиной пропажи множителя в середине обычного боя; для этого надо доказать вызов 0x004CD000 в соответствующей фазе.
+
+### 30.2. +0x304: lifecycle queue processing
+
+Для combatant vtable 0x005A5FAC:
+- virtual slot +0x18 → 0x0042E110; функция устанавливает +0x304=1 и +0x90=1;
+- virtual slot +0x1C → 0x0042E1DA; функция вызывает restore 0x0042E701, затем очищает +0x304 и +0x90.
+
+Manager method 0x00422A30 проходит descriptor this+0xD0 и вызывает slot +0x18 для каждого selected object. Путь 0x004217B1 → 0x00422812 вызывает slot +0x1C у объекта [owner+0xEC]. Это подтверждает связь +0x304 с manager/combatant lifecycle. Но равенство набора объектов descriptor +0xD0 и target table [manager+0xCEC]+0x10[] пока не доказано.
+
+### 30.3. Hit path и receiver
+
+В 0x0043A4B6:
+1. ненулевой action byte [action+0x7C] завершает обработку;
+2. target index -1 завершает обработку;
+3. receiver выбирается из target pointer table [manager+0xCEC]+0x10[index];
+4. тот же receiver передаётся в 0x004497C5, 0x0042E263 и первичный 0x0042E384;
+5. после первичного вызова проверяется receiver+0x301; при ненулевом значении выполняется вторичный 0x0042E384 на другом ECX receiver.
+
+Поэтому +0x301 нельзя автоматически называть reflection: подтверждён только дополнительный вызов на другом receiver.
+
+### 30.4. Result flags
+
+В 0x004497C5:
+- signed HP delta записывается в result+0x00;
+- Critical A record pointer — в result+0x08;
+- дополнительное значение — в result+0x0C;
+- byte result+0x11 устанавливается в 1;
+- result+0x10, используемый в reflect-related gate функции 0x0042E384, в исследованном фрагменте не устанавливается.
+
+Следовательно, происхождение result+0x10 ещё нужно искать в инициализации структуры или caller. Подтверждено только его участие в условии: ненулевой Support Type ID 12 вместе с result+0x10 != 0 блокирует Critical A registration на текущем receiver.
+
+### 30.5. Приоритет после T8
+
+- +0x303: обязательный HP gate, но найденный clear похож на post-reset cleanup; приоритет как причины обычного боевого бага снижен.
+- +0x304: реальный gate queue dispatch; остаётся кандидатом, пока не доказана идентичность activation descriptor и target table.
+- +0x314: gate регистрации Critical A; наиболее перспективная ветка для сценария «обычный HP loss есть, Critical A отсутствует».
+- result+0x10 и receiver+0x301: требуется найти writers и установить их значения/роль по caller paths.
+
+Следующий этап: найти writers result+0x10; проследить Type ID 13 → receiver+0x301 и secondary call; завершить caller/lifecycle analysis 0x00422A30/0x00422812; доказать отношение descriptor +0xD0 к target table +0xCEC; закрыть семантику состояний +0x314.
