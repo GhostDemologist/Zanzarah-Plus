@@ -40,6 +40,10 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 
 Это условия регистрации эффекта, а не универсальные gates HP update.
 
+### Critical check и Support modifiers
+
+В `0x004497C5` критический результат определяется отдельно от Critical A record: BL — флаг успешного critical check. До проверки вызываются Support Type IDs 5, 1 и 6; Type ID 6 участвует в critical probability calculation. Только при успешном critical check дополнительно запрашиваются Support Type IDs 7 и 8, чьи значения входят в итоговый damage calculation. Затем property ID `0x0D` разрешается как Critical A index и соответствующий record pointer попадает в result structure. Это три разных уровня: critical decision, Support modifiers и Critical A record registration. Подробная трассировка — журнал §14.42.
+
 ## 3. Дополнительный producer и lifecycle gates
 
 Помимо hit-result path существует второй статический producer: dispatcher `0x004BDF40` направляет discriminator `2` в `0x004BE7D0`; та получает Critical A record pointer по индексу `[event+0x24]` через `0x00494896` и добавляет его в status list через `0x0042EE23`. Однако этот dispatcher относится к объектному семейству с embedded strings `Client game created/destroyed` и `Player(...) assigned to this client`. Поэтому данный путь следует считать client-game/player-assignment path, пока не доказано, что он участвует в обычном одиночном бою. Детали и ограничения — в исследовательском журнале, §§14.36–14.39.
