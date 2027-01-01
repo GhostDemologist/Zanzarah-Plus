@@ -204,3 +204,12 @@ Type ID 7 / indices 10–14 — отдельная critical-hit-only групп�
 Type ID7 / P indices10–14 — critical-hit-only; Type ID11 / P index46 — conditional HP restoration; Type ID12 / P index47 — reflect path. Эти механизмы должны оставаться раздельными.
 
 Исследовательская часть статического механизма завершена на текущем доступном материале. Реализация DLL не начиналась. Для полного runtime closure остаются реальные игровые тесты на одинаковых условиях и список конкретных Spell rows, которые используют индексы 5–9 (для этого нужен raw FBS03 соответствующей версии или эквивалентный дамп ресурса).
+## 13. Коррекция предмета исследования: Support Behaviour ≠ Attack Behaviour
+
+В ходе последующего сопоставления документации установлено, что текущая цель пользователя — Attack Behaviour `Critical Hit - 20–100% more damage`, а не Support Behaviour `Support - more damage by 20–100% (on critical hit)`.
+
+Предыдущие этапы этого журнала, в которых исследовались Support P indices `0x05–0x09`, Support Type ID 5 и соседние Support records, относятся к отдельной таблице Support Behaviour (getter `0x004946F7`, 55 записей). Они не закрывают целевую задачу.
+
+Целевой Attack/Critical Hit путь ранее уже исследовался в `critical-a-01-05-missing-effect-handler-investigation.md`: getter `0x004946C4`, 43-entry Critical Hit Behaviour table, Critical A `0x01–0x05`, Type ID 1, multipliers 1.2–2.0, record+0x20=5000, status list `0x0042EE23`/`0x0042EE65`, apply/restore `0x0042EEE0–0x0042EF01`/`0x0042E701` и time check `0x0042E62E`.
+
+Следовательно, прежнее заключение о завершении целевого исследования на основе Support P 5–9 было ошибочным. В дальнейшем продолжать только Attack/Critical Hit Behaviour path; Support Behaviour результаты сохранять как отдельную, нецелевую ветвь. Уточнить отдельно, требуется ли диапазон только `0x01–0x04` или весь ранее исследованный `0x01–0x05`.
