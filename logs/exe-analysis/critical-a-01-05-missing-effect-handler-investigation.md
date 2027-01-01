@@ -2748,3 +2748,18 @@ Support getter 0x0043A82B не является простым поиском re
 - Не установлены происхождение входной записи, runtime conditions, смысл selector fields и фактическая достижимость каждого индекса.
 
 **Следующий конкретный шаг:** восстановить callers/producer-ы данных, поступающих в dispatcher `0x004BDF40`, и отследить создание записей с discriminator 2. Это позволит проверить, является ли данный путь тем игровым механизмом, который должен накладывать Critical A при критическом ударе, или отдельным event/script path.
+## 14.37. Объект-владелец dispatcher 0x004BDF40 и условие его создания
+
+Проверены vtable reference, constructor call и непосредственный caller constructor-а.
+
+- Vtable по адресу `0x005A7A1C` содержит указатель `0x004BDF40` как первый method entry; соседний entry `0x005A7A20` указывает на `0x004BE520`.
+- Constructor `0x004BDAD0` выделяет объект размером `0x1F8` и записывает в его первый DWORD vtable pointer `0x005A7A1C`.
+- В `.text` найден один прямой call site constructor-а: `0x004B245A`.
+- В caller `0x004B245A` constructor вызывается внутри ветви, где ранее проверено значение `0x21` от helper-а `0x0042106C`, а входное поле `[EBP+0x08]` равно `0x12`. В constructor передаются пять аргументов, среди них ссылки на контекстные структуры и индексируемые object contexts.
+- Метод `0x004BDF40` является virtual method этого объекта. Внутри него discriminator `2` передаёт event payload в `0x004BE7D0`, который затем может зарегистрировать Critical A record.
+
+**Что подтверждено:** Critical A producer path не является изолированным неиспользуемым фрагментом без владельца: у dispatcher есть конкретный vtable, constructor и один статический constructor call site в ветви с условиями `type-like value == 0x21` и входным code `0x12`.
+
+**Что остаётся неизвестным:** семантические названия значений `0x21` и `0x12`, кто вызывает virtual method `0x004BDF40`, кто формирует event payload с discriminator `2`, и как в payload попадает Critical A index. Без runtime tracing или полного восстановления upstream event pipeline нельзя назвать этот путь обычным critical-hit gameplay path.
+
+**Следующий шаг:** разобрать caller `0x004B245A` и цепочку формирования его аргументов, а также virtual dispatch к первому методу vtable `0x005A7A1C`. Не присваивать значениям `0x21`/`0x12` игровые имена по одному числу.
