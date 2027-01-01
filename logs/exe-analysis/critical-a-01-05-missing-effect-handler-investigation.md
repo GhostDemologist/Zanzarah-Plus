@@ -1240,3 +1240,58 @@ Update function 0x0042DC18 при состоянии [ESI+0x314] == 5 и уст�
 ### 27.1. Практическое следствие для воспроизведения
 
 Для проверки бонуса после Critical A следующий hit должен происходить позже примерно 250 ms после первого удара и пока expiry ещё не достигнут. Проверка второго удара раньше этого порога не проверяет уже активный multiplier: запись ещё находится в очереди. При повторном Critical A до окончания текущего эффекта предыдущий multiplier снимается сразу, а новый ждёт очередные 250 ms.
+
+
+## 28. T4 — происхождение таблиц и граница статического анализа record fields
+
+Проверены все непосредственные ссылки на базы Critical A и Support P, а также их table initializers.
+
+### 28.1. Critical A table
+
+- Getter `0x004946C4` вычисляет `base 0x005FEA50 + index*0x2C`.
+- Initializer wrapper `0x0049ACB6` передаёт в generic initializer `0x005349BA`:
+  - base `0x005FEA50`;
+  - count `0x2B = 43);
+  - stride `0x2C);
+  - per-record initializer `0x00499BF8).
+
+### 28.2. Support P table
+
+- Getter `0x004946F7` вычисляет `base 0x005FF1B8 + index*0x2C`.
+- Initializer wrapper `0x0049C2DA` передаёт в `0x005349BA`:
+  - base `0x005FF1B8);
+  - count `0x37 = 55);
+  - stride `0x2C);
+  - per-record initializer `0x0049AD5C).
+
+Generic initializer `0x005349BA` проходит по массиву фиксированного stride и вызывает переданный initializer для каждого record. Per-record constructors инициализируют object/vtable и внутреннюю строковую структуру. Например, `0x00499B7E` сохраняет parsed values в поля `+0x18), `+0x1C), `+0x20), `+0x24), `+0x28). Следовательно, поле `record+0x18), проверяемое в `0x0042E384`, действительно является загружаемым полем записи, а не константой, заданной в обработчике.
+
+### 28.3. Почему EXE не раскрывает значения всех нужных полей
+
+PE section mapping показывает, что базы `0x005FEA50) и `0x005FF1B8) лежат в virtual, но не raw-backed области `.data`. В исходном файле EXE содержимое этих массивов отсутствует; оно должно быть инициализировано при загрузке данных игры. Поэтому статический dump оригинального EXE не позволяет получить runtime значения:
+- Critical A `record+0x18) для индексов `0x01–0x04);
+- Support P record index 45 Type ID и его float value;
+- остальные поля runtime records, не зашитые непосредственно в код.
+
+Поиск текущих Project/Library материалов не обнаружил raw FBS03 binary. В текущем исследовательском наборе есть EXE, но нет ресурса, из которого наполняются эти таблицы. Crosswalk в `docs/reverse-engineering/game-mechanics/effects-reference.md` помогает сопоставить пользовательские описания, однако не заменяет raw record values.
+
+### 28.4. Практическое следствие
+
+Статически уже восстановлены все ветви кода, которые используют эти поля. Но два вывода пока условны:
+- Critical A timer setup выполняется только если `[record+0x18]` не равен 2 или 3;
+- Type ID 10 suppresses Critical A only if Support P lookup returns exactly 0.0.
+
+Чтобы закрыть эти условия без предположений, нужен один из источников:
+1. оригинальный raw FBS03;
+2. runtime memory dump таблиц `0x005FEA50` и `0x005FF1B8) после загрузки игры;
+3. диагностический dump отдельных records `0x01–0x04) Critical A и Support P `0x2D–0x2F).
+
+Без этого EXE-only анализ не может доказать конкретные runtime values, хотя обработчики и условия их использования уже восстановлены.
+
+### 28.5. Статус
+
+**Подтверждено:** обе таблицы имеют stride `0x2C); Critical A содержит 43 записи, Support P — 55; их runtime values не хранятся в raw-backed участке EXE; поле `+0x18) передаётся как отдельное значение при создании record.
+
+**Не подтверждено:** фактическое значение Critical A `+0x18) для индексов 1–4; точный Type ID/value Support P index 45 из raw data; точные runtime values других support records.
+
+**Следующий шаг в рамках доступного EXE:** завершить проверку всех state transitions `+0x314), `+0x304), `+0x90), доказать или опровергнуть общий объектный набор activation descriptor и target pointer table, затем собрать итоговую таблицу сценариев: normal hit, critical hit, reflect, immunity, repeated critical, inactive target, periodic damage. После этого дальнейшее точное сужение двух raw-data gates потребует отсутствующего FBS03/runtime dump.
