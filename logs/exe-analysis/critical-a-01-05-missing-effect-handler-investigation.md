@@ -2271,3 +2271,48 @@ Branch 0x0042F248:
 **Подтверждено:** bounded entity search с max-distance bound 100.0; фильтрация кандидатов; возврат индекса или -1; последующий выбор элемента owner+0x34C и virtual dispatch в Type ID 15.
 
 **Открыто:** назначение entity type 2, float argument, координатных полей, exclusion list и virtual methods +0x0C/+0x44/+0x10. Нельзя пока присваивать Type ID 15 игровое название или считать его атакующим damage effect.
+
+
+## 14.22. Общий expiry handler 0x0042E62E и время жизни active Behavior record
+
+Уточнена связь между registration time, duration field, active record pointer и restore.
+
+### Установка expiry time в 0x0042E384
+
+В post-hit path:
+- аргумент [EBP+0x0C] используется как time/base value;
+- если record+0x18 не равен 2 или 3, записываются combatant+0x2F0 = base value и combatant+0x2F4 = base value + record+0x20;
+- если record+0x18 равен 2 или 3, оба поля +0x2F0/+0x2F4 очищаются;
+- для queue entry due-time формируется отдельно как base value + 0xFA.
+
+Таким образом, +0x2F4 — expiry timestamp для обычной timed ветви, а +0x10 в queue entry — более ранний момент запуска обработчика. Это два разных времени: application due time и active effect expiry time.
+
+### 0x0042E62E — expiry/update handler
+
+Единственный прямой caller — 0x0042DC4B внутри combatant update 0x0042DC18. Он получает тот же current-time argument, который передаётся consumer-у 0x0042EE65.
+
+Функция:
+1. проверяет active record pointer combatant+0x2EC;
+2. читает record+0x18;
+3. для record+0x18 == 2 или 3 вызывает restore 0x0042E701 без обычного expiry comparison;
+4. для остальных значений сравнивает current time с combatant+0x2F4;
+5. если срок не истёк, выполняет активные per-Type-ID actions, включая ветви по flags +0x2FF и +0x300;
+6. если срок истёк, при [combatant+0x2DC] == 2 вызывает отдельный virtual callback через object+0x298; иначе вызывает 0x0042E701 для восстановления прежнего состояния.
+
+Это подтверждает, что duration field record+0x20 участвует в общем lifecycle timed Behavior entries, но обработка зависит также от record+0x18 и combatant+0x2DC. Нельзя считать expiry универсальным одинаковым для всех Type IDs.
+
+### Type ID 10 и поле +0x310
+
+Ветка Type ID 10 дополнительно:
+- устанавливает combatant+0x2FF = 1;
+- записывает combatant+0x310 = queue entry due-time + record+0x20.
+
+Поле +0x310 затем читается в общем combatant state machine 0x0042DC18 и в связанных переходах. Оно используется как отдельный state timer; его нельзя автоматически отождествлять с combatant+0x2F4, хотя обе величины связаны с временем действия.
+
+### Вывод
+
+Общий lifecycle имеет как минимум два временных значения:
+- queue due time: entry+0x10 = base time + 250 в прямом hit-result producer;
+- active effect expiry: combatant+0x2F4 = base time + record+0x20 для record+0x18 не равного 2/3.
+
+Некоторые Type IDs добавляют собственные state timers (например, Type ID 10 → combatant+0x310). Это объясняет, почему для полного понимания эффекта нужно исследовать не только branch Type ID, но и expiry/update handler, restore switch и связанные object state fields.
