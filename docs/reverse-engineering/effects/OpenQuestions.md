@@ -76,7 +76,8 @@
 
 - [ ] Установить, какой объект фактически получает HP update в Type ID 11 path и при каких условиях owner/source side получает лечение.
 - [ ] Проверить counter depletion/replenishment и runtime-срабатывание Type ID 11/12.
-- [ ] Проверить рекурсивное сочетание Support Reflect Type ID 12 с Attack Type ID 13 и возможность повторных/цепных вызовов без предположений о runtime-поведении.
+- [x] **Статическая цепочка Type ID 12 / Type ID 13 восстановлена.** Type ID 12 в `0x0042E384` рекурсивно передаёт отражённую часть damage на другой combatant; при наличии Reflect у обеих сторон возможна цепочка, обычно ограниченная counter decrement. Bypass decrement при property ID 7 == 5 не имеет отдельного recursion-depth guard в этом handler-е. Attack Type ID 13 запускает отдельный однократный source-side вызов из caller `0x0043A4B6`, внутри которого снова может начаться Type ID 12 reflection chain; `0x0042E384` сам не проверяет Type ID 13 flag. См. журнал §14.51.
+- [ ] Проверить runtime counter values/replenishment, достижимость bypass `property ID 7 == 5` одновременно на обеих сторонах и фактическую глубину/завершение reflection chain.
 
 ### State transitions и Support gates
 
