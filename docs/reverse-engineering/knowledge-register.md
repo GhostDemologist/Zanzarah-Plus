@@ -542,3 +542,10 @@
 - **Результат:** 91-byte function body at VA `0x0049ACE2` is identical in original `zanthp.exe` and all four supplied modified samples. The function constructs a 0x2C-byte Support Behavior record, storing Type ID at +0x04 and float at +0x1C. It is called repeatedly by Support Behavior table initialization.
 - **Конфликт:** an earlier project note identified this VA as the original regeneration handler. That attribution conflicts with the current disassembly. Do not silently preserve the old label; revalidate the earlier trace and correct the appropriate document when its exact location is found.
 - **Main document:** [spell-damage-formula.md, §17.5](exe-analysis/spell-damage-formula.md).
+### EXE-F-019 — финальная конверсия damage result
+
+- **Статус:** подтверждено статически по оригинальному EXE.
+- **Результат:** основной float damage result передаётся в `0x00535370` по `0x004499EB`; `0x00535370` устанавливает x87 RC bits `11b`, выполняет `FISTP`, восстанавливает исходный control word. Конверсия — truncate toward zero.
+- **Значение:** Type ID 5 active-spell multiplier применяется до этой конверсии; дробная часть итогового damage отбрасывается при записи integer result. Type ID 11 HP restoration amount использует тот же conversion helper.
+- **Ограничение:** runtime boundary tests не выполнялись; влияние float precision на конкретные граничные комбинации ещё не проверено.
+- **Основной документ:** [spell-damage-formula.md, §18](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
