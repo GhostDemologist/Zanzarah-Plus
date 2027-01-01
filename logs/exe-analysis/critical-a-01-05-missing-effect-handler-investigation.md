@@ -3759,7 +3759,7 @@ Thus the group helpers are bulk activation/deactivation operations that toggle t
 
 ### Effect-queue consequence
 
-When the manager takes the deactivation path, every child combatant has `+0x304` cleared. Even if a Critical A record is already queued, `0x0042DC18` will not process activation/expiry until the group is activated again and `+0x304` returns to 1 (and `+0x314==5`). This supplies a concrete static path for delayed dispatch across inactive intervals.
+When the manager takes the deactivation path, every child combatant enters teardown `0x0042E1DA`. Teardown calls `0x0042E701`, which restores the current active record and clears `+0x2EC` (record pointer), `+0x2F0` (hit/queue time) and `+0x2F4` (expiry time); it also clears the status/resource manager at `+0x98` through `0x0044954E`. Therefore a pending/current Critical A record is **cancelled/reset**, not merely paused while `+0x304=0`. Reactivation initializes the manager again; no evidence shows a queued record survives this teardown.
 
 **Подтверждено:** group helper iteration and vtable slots; combatant setup/teardown methods; manager state-byte branches selecting activation/deactivation; effect queue gated by `+0x304`.
 
