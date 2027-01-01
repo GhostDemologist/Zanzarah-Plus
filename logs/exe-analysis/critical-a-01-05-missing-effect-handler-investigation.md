@@ -1678,3 +1678,121 @@ Hit result и непосредственное изменение HP обраб�
 - соответствие ветвей Type ID конкретным Spell Effect IDs и отдельным gameplay-механикам.
 
 Следующий проход должен идти по общим helper functions, начиная с `0x0043A82B` и `0x0042F4C0`, с поиском всех их callers и writers/readers затрагиваемых полей. До этого не присваивать Type ID названия механик только по embedded strings или сходству параметров.
+
+
+## 14.8. Уточнение общей функции 0x0043A82B и её внешних callers
+
+Повторно разобрано тело 0x0043A82B и все прямые call sites в оригинальном EXE.
+
+### Контракт функции по дизассемблированию
+
+- ECX указывает на контекстный объект; функция читает из него поля +0x04 и +0x0C.
+- Аргумент [EBP+0x08] — запрашиваемый Type ID.
+- Аргумент [EBP+0x0C] — fallback float.
+- Через 0x00449AB9 и 0x004064A4 функция получает связанный component, затем через virtual call vtable+0x04 получает объект/подобъект, для которого 0x004946F7 возвращает Support Behaviour record.
+- Сравнивается record+0x04 с запрошенным Type ID. При несовпадении или отсутствии записи возвращается fallback float.
+- При совпадении базовый результат берётся из record+0x1C.
+- Затем выполняется дополнительная проверка property ID 7 через 0x004947F9. Если значение равно 5, возвращается базовый параметр без дополнительной ветви.
+- Если значение не равно 5, вызывается 0x0044AEB4, проверяющая DWORD [component+0x1C] != 0. При положительном результате вызывается 0x0044AE68 с аргументом -1; эта функция обновляет числовое поле связанного объекта, ограничивая его допустимым диапазоном. После этого 0x0043A82B уменьшает float [context+0xA8] на константу 0x5A5A30 и очищает [context+0xB4].
+- Если дополнительная проверка не проходит, вместо параметра записи возвращается fallback.
+
+Подтверждённая роль 0x0043A82B шире, чем простой lookup: это Support Behaviour parameter lookup с дополнительными state/property gates и побочными изменениями состояния. Игровое название property ID 7, поля +0x1C, context+0xA8/+0xB4 и смысл операции -1 пока не установлены. Не следует называть функцию универсальным getter-ом или приписывать ей конкретный игровой эффект.
+
+### Все прямые call sites
+
+Проверка call rel32 по всему оригинальному EXE подтвердила 21 прямой call site:
+
+| Call site | Запрашиваемый Type ID | Контекст использования по окружающему коду |
+|---|---:|---|
+| 0x0042E0AF | 13 | Условная проверка в ветви обработки combatant state; результат сравнивается с нулём. |
+| 0x0042E3A8 | 12 | Проверка перед post-hit/receiver processing. |
+| 0x0042E3F6 | 10 | Проверка перед post-hit/receiver processing. |
+| 0x0042EFF8 | 14 | Dispatcher Type ID 17. |
+| 0x0042F018 | 19 | Dispatcher Type ID 17. |
+| 0x0042F066 | 15 | Dispatcher Type ID 18. |
+| 0x0042F07B | 19 | Dispatcher Type ID 18. |
+| 0x0042F0BB | 18 | Dispatcher Type ID 19. |
+| 0x0042F0D0 | 19 | Dispatcher Type ID 19. |
+| 0x0042F125 | 16 | Dispatcher Type ID 20. |
+| 0x0042F13A | 19 | Dispatcher Type ID 20. |
+| 0x0042F179 | 17 | Dispatcher Type ID 21. |
+| 0x0042F18E | 19 | Dispatcher Type ID 21. |
+| 0x00449879 | 5 | Hit/damage calculation path. |
+| 0x0044988C | 1 | Hit/damage calculation path. |
+| 0x004498B9 | 6 | Hit/damage calculation path. |
+| 0x0044995E | 7 | Hit/damage calculation path. |
+| 0x00449971 | 8 | Hit/damage calculation path. |
+| 0x00449A35 | 11 | Hit-result calculation; отдельная ветвь после формирования result fields. |
+| 0x0049CE9B | 10 | Внешний расчёт/обработка, использующая Support component. |
+| 0x0049F7D2 | 13 | Внешняя функция, зависящая от combatant state и Support component. |
+
+Суммарно: 10 вызовов из dispatcher Type ID 17–21, 8 вызовов из hit/damage calculation, 3 вызова из других combatant/processing paths. Частота 21 — число прямых статических call sites, а не число runtime-вызовов.
+
+Следствие: 0x0043A82B — общая функция не только для ветвей 17–21. Она участвует в расчёте попадания/урона (Type IDs 1, 5, 6, 7, 8, 11), post-hit checks (10, 12, 13), dispatcher checks (14–19) и двух внешних путях. Поэтому её дальнейшее исследование имеет больший охват, чем одна группа поздних Type ID.
+
+## 14.9. Уточнение component-state helper family
+
+Повторно разобраны 0x0042F4C0, вызываемые им функции и общий mutator 0x00439563.
+
+### 0x00439563: подтверждённый bit-mask mutator
+
+Функция получает ECX = component, первый stack argument — mask, второй — boolean operation mode:
+
+- при ненулевом mode выполняет component+0x68 |= mask;
+- при нулевом mode выполняет component+0x68 &= ~mask;
+- в обоих случаях устанавливает component+0xB0 = 1.
+
+Это подтверждает, что +0x68 допускает bit-mask операции, а +0xB0 помечается при любом изменении через этот helper. Само значение +0x68 также сравнивается как целое с 1, 2, 3, 4 и 5 в 0x0042F4C0; нельзя без дополнительного анализа сводить его только к независимым флагам.
+
+В 0x0043952A вызывается серия очисток mask 1, 4, 5, 2 и 3. Это отдельный reset helper, который использует тот же mutator.
+
+### 0x0042F4C0: state-dependent cleanup/normalization
+
+Функция получает combatant в ECX, берёт его component pointer [combatant+0x284] и по точному значению [component+0x68] выбирает действие:
+
+| component+0x68 | Действие |
+|---:|---|
+| 1 | Очистить mask 1 через 0x00439563. |
+| 2 | Очистить mask 2 через 0x00439563. |
+| 4 | Вызвать 0x0042F378. |
+| 5 | Вызвать 0x0042F3E2. |
+| 3 | Вызвать 0x0042F464. |
+| другое / component отсутствует | Ничего не делает. |
+
+Дополнительные операции вызываемых ветвей:
+- 0x0042F378: очищает mask 4; если существует component [combatant+0x58], умножает его поле +0x2C и Support component field +0xD0 на константу из .data.
+- 0x0042F3E2: очищает mask 5 и сбрасывает bytes combatant+0x2FC и +0x2FD.
+- 0x0042F464: очищает mask 3 и умножает Support component fields +0xD0, +0xCC, +0xC8 на константу из .data.
+
+Пока это следует описывать как state-dependent cleanup/normalization helper, не присваивая состояниям 1–5 игровые названия. Числовые константы умножения и назначение полей component ещё требуют отдельного cross-reference.
+
+### Прямые callers 0x0042F4C0
+
+Всего найдено 9 прямых call sites:
+- 0x0042DCC3 — внутри combatant update/state path;
+- 0x0042E1E8 — при переходе/сбросе combatant state;
+- 0x0042F02E, 0x0042F091, 0x0042F0E6 — dispatcher branches Type ID 17–19;
+- 0x0042F339 — helper 0x0042F330;
+- 0x0042F3BE — helper 0x0042F3BB;
+- 0x0042F407 — helper 0x0042F404;
+- 0x004CA105 — внешний путь.
+
+Три dispatcher callers (17–19) вызывают cleanup перед изменением component state. Вызовы из 0x0042DCC3 и 0x0042E1E8 показывают, что helper используется также вне status-effect dispatcher, в общих update/transition paths.
+
+### Статус этого этапа
+
+**Подтверждено оригинальным EXE:**
+- 21 прямой call site 0x0043A82B и их распределение по контекстам;
+- поиск Support Behaviour record и сравнение Type ID внутри 0x0043A82B;
+- дополнительная проверка property ID 7 и побочные операции, следующие за ней;
+- точная bit-mask операция 0x00439563;
+- пять state-dependent ветвей 0x0042F4C0 и их прямые callers.
+
+**Остаётся открытым:**
+- семантика property ID 7 и полей [component+0x1C], context+0xA8/+0xB4;
+- назначение состояний 1–5 и constants в 0x0042F378/0x0042F464;
+- readers/writers component+0x68 и component+0xB0 за пределами найденных callers;
+- семантика helper-ов 0x0043A8DF, 0x0042F8D6 и косвенных вызовов в Type ID 15–16;
+- связь найденных Support Type IDs с конкретными игровыми эффектами.
+
+Следующий полезный этап — проследить writers/readers property ID 7 и component fields +0x1C/+0x68/+0xB0, а параллельно проверить остальные общие helpers 0x00439643, 0x0043A8DF, 0x0042F8C1/0x0042F8D6 и ветви Type ID 15–16. Не переносить названия из embedded strings на кодовые ветви без независимой проверки.
