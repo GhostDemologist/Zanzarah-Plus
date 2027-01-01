@@ -698,6 +698,14 @@
 - **Ограничения:** runtime reachability, precise virtual method semantics and reason for the `No conditions` table label remain unknown.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.61.
 
+
+### EXE-F-037 — Support Type ID 13 jump-charge and state helper
+
+- **Статус:** field/helper behavior confirmed statically; gameplay meaning of related state flags remains open.
+- **Результат:** jump component `[combatant+0x284]+0x78` is current jump charge, `+0x70` maximum, `+0x74` change/version counter. Mutator `0x004396BE` adds/clamps charge and sets `+0xB0`. Type ID 13 nonzero lookup adds 500 charge and calls `0x0042B11C(1)` on `[combatant+0x288]`; zero lookup calls `(0)`, setting `+0x38=0` and clearing `+0x08`.
+- **Разграничение:** `+0x78` is not a field of Support component `[combatant+0x280]`; the lookup is on that Support component, while the charge mutation targets jump component `[combatant+0x284]`.
+- **Ограничения:** exact gameplay meaning of `[combatant+0x288]+0x38/+0x08` and whether +500 means support-spell charge, jump substitution or another state transition remain unknown.
+- **Основной документ:** [effects/passive/movement-jump-support.md](effects/passive/movement-jump-support.md). **Журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.68.
 ## 12. Дополнительные открытые вопросы и пользовательские наблюдения из архива бесед
 
 Этот раздел добавляет в актуальный реестр небольшие, но содержательно значимые линии из архивных сегментов, для которых раньше не было явной профильной записи. Это не новые результаты анализа EXE. Пользовательские наблюдения, внешние сведения и гипотезы явно разделены.
