@@ -109,7 +109,7 @@ Entry имеет размер `0x18`; record pointer хранится в `entry+
 ### [Active Effects](active/README.md)
 
 - [Critical A 0x01–0x05 — временное увеличение получаемого урона](active/critical-a-damage-amplification.md).
-- [Attack Type ID 13 — дополнительное применение damage к owner/source](active/secondary-damage-application.md).
+- [Attack Type ID 9 — gate в movement/jump update path](active/movement-gate.md).\n- [Attack Type ID 13 — дополнительное применение damage к owner/source](active/secondary-damage-application.md).
 
 ### [Passive Effects](passive/README.md)
 
