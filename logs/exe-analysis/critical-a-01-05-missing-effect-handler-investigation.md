@@ -2441,7 +2441,7 @@ Branch 0x0042F248:
 
 Если Support Type ID 12 возвращает ненулевой параметр и byte [result+0x10] также ненулевой, функция устанавливает локальный gate byte [EBP+0x0B] = 1.
 
-После обычной проверки/регистрации status queue, но до завершения 0x0042E384, выполняется дополнительная ветвь:
+Когда этот gate устанавливается, обычная регистрация status queue для текущего receiver пропускается (ветвь 0x0042E3D8–0x0042E449 обходится). Затем, до завершения 0x0042E384, выполняется дополнительная ветвь:
 - берётся signed damage delta из result+0x00;
 - умножается на Support Type ID 12 parameter;
 - результат преобразуется через 0x00535370;
@@ -2592,7 +2592,7 @@ Property ID 7 == 5 имеет дополнительное специально�
 
 0x0043A8DF получает значения из двух связанных component objects, умножает их на входной float, преобразует результат в integer и вызывает 0x00439F8B. Последняя функция вычисляет delta относительно текущего +0x1C и передаёт его в 0x0044AE68.
 
-Это подтверждает, что side effects 0x0043A82B завязаны на отдельный bounded counter object с property-dependent maximum. Но игровое назначение counter-а и property ID 7 всё ещё не установлено; не называть его spell cooldown/charge без дополнительного cross-reference.
+Это подтверждает, что side effects 0x0043A82B завязаны на отдельный bounded counter object с property-dependent maximum. Поэтому наличие Support record само по себе не гарантирует возврат его parameter: при property ID 7 != 5 helper возвращает fallback, если counter +0x1C равен нулю; при ненулевом counter он уменьшает его на 1 и возвращает record parameter. При property ID 7 == 5 возвращается record parameter без decrement. Игровое назначение counter-а и property ID 7 всё ещё не установлено; не называть его spell cooldown/charge без дополнительного cross-reference.
 
 **Подтверждено:** поля counter object, пределы +0x1C по property ID 7, special no-update case при property 7 == 5, decrement/update side effects в 0x0043A82B и изменение counter через 0x0043A8DF/0x00439F8B.
 
@@ -2610,7 +2610,7 @@ Property ID 7 == 5 имеет дополнительное специально�
 - В 0x0042E384 выполняется lookup Type ID 10 через 0x0043A82B с fallback 1.0.
 - Если lookup возвращает 0, регистрация/обработка дополнительного hit Behavior entry пропускается.
 
-Здесь fallback и record parameter различаются: отсутствие Support Type ID 10 возвращает 1 и пропускает gate, присутствие записи возвращает 0 и блокирует соответствующую ветвь. Это согласуется с embedded string "Critical hits have no effect".
+Здесь fallback и record parameter различаются: если lookup достигает record parameter, значение 0 блокирует соответствующую ветвь; если record отсутствует или counter gate внутри 0x0043A82B не пройден, возвращается fallback 1 и ветвь не блокируется. При property ID 7 == 5 record parameter возвращается без counter decrement. Это согласуется с embedded string "Critical hits have no effect", но фактическая активация зависит от состояния counter object.
 
 ### Support Type ID 11 — transfer damagepoints to own puppet hitpoints
 
@@ -2620,21 +2620,21 @@ Property ID 7 == 5 имеет дополнительное специально�
 - Если parameter ненулевой, берётся отрицание result+0x00, умножается на Support parameter и передаётся в 0x0042F6CA для owner object.
 - 0x0042F6CA обновляет HP-like component через 0x00439643 при gate owner+0x303.
 
-Для обычного отрицательного damage delta это даёт положительное изменение HP owner-а. Это кодовое поведение соответствует data string о переносе damagepoints в hitpoints собственного puppet.
+Для обычного отрицательного damage delta это даёт положительное изменение HP owner-а. Но Support Type ID 11 lookup использует fallback 0 и проходит через counter gate 0x0043A82B: если associated counter недоступен/равен нулю (при property ID 7 != 5), heal path не активируется. Это кодовое поведение при успешном lookup соответствует data string о переносе damagepoints в hitpoints собственного puppet.
 
 ### Support Type ID 12 — Reflect damage
 
 - Data record: Support index 47, VA 0x005FF9CC.
 - Type ID 12, parameter +0x1C = 0.5.
-- В 0x0042E384 lookup с fallback 0 включает recursive secondary damage application к owner/source object на 50% исходного signed delta.
+- В 0x0042E384 lookup с fallback 0 включает recursive secondary damage application к owner/source object на 50% исходного signed delta, только если 0x0043A82B возвращает record parameter 0.5. При property ID 7 != 5 для этого также требуется ненулевой associated counter; при нулевом counter helper возвращает fallback 0.
 
 ### Сравнение трёх механизмов
 
 | Behaviour | Secondary operation | Gate / parameter |
 |---|---|---|
-| Support Type ID 10 | Блокирует соответствующую critical-effect registration branch | Present record returns 0; fallback absent = 1 |
-| Support Type ID 11 | Heal own puppet from dealt damage | 1.0 × (-damage delta), через 0x0042F6CA |
-| Support Type ID 12 | Reflect damage to owner/source | 0.5 × damage delta, через recursive 0x0042E384 |
+| Support Type ID 10 | Блокирует соответствующую critical-effect registration branch | Active lookup returns 0; fallback 1 otherwise |
+| Support Type ID 11 | Heal own puppet from dealt damage | Active lookup returns 1.0; applies (-damage delta) через 0x0042F6CA |
+| Support Type ID 12 | Reflect damage to owner/source | Active lookup returns 0.5; applies scaled delta через recursive 0x0042E384 |
 | Attack Type ID 13 | Дополнительно применяет исходный delta к owner/source | Flag receiver+0x301; 1.0 × damage delta |
 
 Эти четыре поведения принадлежат двум разным Behaviour tables и нескольким разным consumers. Совпадение того, что три последних способны менять HP owner/source, не делает их одним эффектом.
@@ -2660,3 +2660,26 @@ Attack Type ID 9 очищает combatant+0x2FE; restore Type ID 9 устана�
 **Подтверждено:** Support Type ID 13 используется в movement/jump update path; его параметр определяет выбор между +500 к Support component+0x78 и вызовом 0x0042B11C; Attack Type ID 9 переключает gate +0x2FE.
 
 **Открыто:** точное назначение component+0x78 и helper 0x0042B11C; является ли +500 resource value фактической заменой jump power или промежуточным параметром support-spell charge. Embedded string согласуется с control flow, но не заменяет полную трассировку.
+
+
+## 14.34. Коррекция условий активации Support Type IDs 10–12
+
+После проверки тела 0x0043A82B уточнены формулировки §14.32.
+
+Support getter 0x0043A82B не является простым поиском record:
+- если record отсутствует, возвращает caller-provided fallback;
+- если record найден и property ID 7 == 5, возвращает record+0x1C напрямую;
+- иначе проверяет associated counter object через 0x0044AEB4;
+- если counter +0x1C == 0, возвращает fallback;
+- если counter ненулевой, уменьшает counter на 1 через 0x0044AE68(-1), обновляет context+0xA8/+0xB4 и возвращает record+0x1C.
+
+Следовательно, Support Type IDs 10, 11 и 12 зависят не только от наличия table record, но и от успешного прохождения counter gate (кроме property ID 7 == 5).
+
+В частности:
+- Type ID 10 / fallback 1.0 / record parameter 0: блокирует соответствующую registration branch только при активном lookup;
+- Type ID 11 / fallback 0 / parameter 1.0: запускает transfer-to-heal только при активном lookup;
+- Type ID 12 / fallback 0 / parameter 0.5: запускает Reflect damage только при активном lookup.
+
+Также уточнено поведение Type ID 12 в 0x0042E384: при активном Reflect lookup и ненулевом result+0x10 устанавливается local gate byte +0x0B. Этот gate одновременно пропускает обычное добавление текущего Behavior record в status queue и запускает recursive secondary damage application к owner/source object. Значит Reflect path не просто добавляет вторичный урон параллельно регистрации эффекта: он обходит обычную queue-registration ветвь для данного hit result.
+
+Это статическое описание control flow; runtime-значения counter-а и совместимость с другими Support effects ещё не проверены.
