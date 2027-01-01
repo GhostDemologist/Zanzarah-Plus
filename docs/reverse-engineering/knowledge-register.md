@@ -26,7 +26,7 @@
 
 ---
 
-## 2. Подтверждено по оригинальному EXE
+## 2. Подтверждено статическим анализом EXE-образцов
 
 ### EXE-F-001 — преобразование FBS Spell.Mana и Spell.Damage
 
@@ -99,9 +99,10 @@
 - **Ограничение:** runtime-проверка всех десяти таблиц и граничных сценариев не проводилась; адреса candidate не являются обязательными адресами будущей DLL.
 - **Основной документ:** [инвентаризация EXE, §5.2](exe-analysis/current-executable-inventory.md#52-help-tables).
 
-### EXE-F-010 — BookFix / ZBook: отдельная модификация Fairy Book
+### EXE-F-010 — BookFix / ZBook candidate: отдельная модификация Fairy Book
 
 - **Статус:** назначение и работоспособность подтверждены пользователем; основные hooks, paging, resource lifecycle и зависимости реконструированы статически. Runtime-проверка всех сценариев не выполнена.
+- **Происхождение:** это результат анализа модифицированного BookFix candidate, а не утверждение о наличии ZBook в оригинальном EXE.
 - **Образец:** `zanthp.1366x768_book_fix.exe`, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`; база — `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
 - **Суть:** восемь активных JMP hooks, один resource-name pointer, 9×9 grid с 81 позицией на страницу, INI `ZanzarahBook.ini`, повторное использование штатных arrow resources и resource manager; часть состояния process-global.
 - **Ограничения:** не доказаны все runtime-computed paths, shutdown ownership глобальных arrows, поведение missing resources, multi-instance и практический предел страниц/EntityId. Clamp 999 не является доказанным пределом игры.
