@@ -8,11 +8,11 @@
 
 Документ описывает оригинальную игровую Fairy Book: как родительский экран регистрирует Fairy UI entries, как Book строит собственный список, как идентифицирует фею в сетке и передаёт выбор панели подробностей, а также как связана отметка активной феи с отдельной системой пяти слотов.
 
-Постраничное расширение, INI, восемь JMP-хуков, секция .zbook, изображения colNNNt.bmp и глобальное состояние BookFix описаны отдельно в [инвентаризации EXE, §5.3](../exe-analysis/current-executable-inventory.md#53-book-fix--zbook). Хронология трассировки, исправления прежних интерпретаций и дизассемблированные контексты сохранены в [журнале BookFix/ZBook](../../../logs/exe-analysis/bookfix-section-analysis.md).
+Уникальная реализация постраничной навигации, hooks, INI, секции .zbook и управления дополнительными ресурсами относится к отдельной модификации [BookFix / ZBook](../../modifications/other/book-fix-zbook.md). Здесь описываются только исходные механизмы Fairy Book, которые ZBook использует как основу.
 
 ## 2. Образцы и происхождение результатов
 
-Основной проход по root screen registry и generic UI entries явно выполнен по zanthp.1366x768.exe, SHA-256 b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456. Отдельные результаты по BookFix и его активным hooks относятся к zanthp.1366x768_book_fix.exe, SHA-256 f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c. В журнале для каждого прохода сохранены образец и контекст; не переносить адреса конкретного кандидата на произвольные сборки без сравнения.
+Основной проход по оригинальным root-screen registry и generic UI entries выполнен по `zanthp.exe` и `zanthp.1366x768.exe`; базовый 1366x768-образец имеет SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`. Выводы ниже относятся к оригинальному коду, а не к добавленной реализации ZBook. Для отдельных диапазонов выполнялось побайтовое сравнение с BookFix-образцом, чтобы проверить, что исследуемые оригинальные функции там не изменены; сама модификация и её hooks описаны отдельно.
 
 Источники утверждений разделяются так:
 
@@ -55,7 +55,6 @@ Book сохраняет root-screen pointer в [Book+0x0C] и при постр�
 | Book+0x0C | root screen context |
 | Book+0x164 | details child |
 | Book+0x170 | локальный список указателей на Fairy UI entries |
-| Book+0x180 | per-Book page-image/resource state в BookFix |
 | Book+0x194 | выбранный globalIndex |
 | Book+0x198 | convenience pointer на отдельный state child |
 
@@ -357,12 +356,7 @@ The earlier statement that both server `0x4C7F00` and client `0x4CCCE0` rebind c
 
 ### 5.1. Сетка и страницы
 
-Оригинальная Book использует геометрию сетки 9×9 с шагом ячейки 45 пикселей. BookFix добавляет фильтрацию по страницам и отображает 81 EntityId на страницу:
-
-- page = EntityId / 81;
-- localCell = EntityId % 81.
-
-Для raw FBS01 EntityId 0–76 попадают на страницу 0, а EntityId 140 и 141 — на страницу 1, в локальные ячейки 59 и 60. Подробный алгоритм и активные hooks BookFix описаны отдельно в §5.3 инвентаризации EXE.
+Оригинальная Book использует геометрию сетки 9×9 с шагом ячейки 45 пикселей. В штатном коде hit-test вычисляет позицию в этой сетке и сопоставляет её с Fairy EntityId у зарегистрированных entries. Само разделение глобального пространства EntityId на страницы, вычисление `page = EntityId / 81` и `localCell = EntityId % 81`, а также перелистывание не относятся к оригинальному механизму: это добавления [BookFix / ZBook](../../modifications/other/book-fix-zbook.md).
 
 ### 5.2. Выбор Fairy
 
@@ -489,7 +483,7 @@ Vanilla `zanthp.exe` contains a separate parent-screen state path that uses FBS0
 2. Полная семантика открытия/закрытия Book и все keyboard/controller actions. F1-associated input action code `0x18` maps to action 7, which selects `[parent+0x64]`, constructed through `0x46FC48` with Book main vtable `0x5A6ED0`. The physical F1 binding is based on the existing user/config observation; EXE code proves the internal action path in both compared samples. `Book+0x198` is a `0x6C`-byte resource-state tween object constructed by `0x47E70C` (vtable `0x5A7300`); it updates/applies a resource state through `0x47E75C`/`0x47E7A9` and is started/stopped by `0x47E7C3`/`0x47E7D5`. Its visual purpose and direct relationship to F1 remain unresolved.
 3. **Producer of `[Book+0x5C]` / `[Book+0x60]` is now identified.** In generic pre-update `0x443171`, `EDI=Book+0x44`; `0x422464` returns the enable BYTE at `[Book+0x44]`. The embedded input context is initialized by `0x4430FF` → `0x47855A` → `0x4222BA`: the constructor stores the owner pointer at `[Book+0x48]`, sets `[Book+0x44]=1`, zeroes context coordinates at `+0x18/+0x1C` (= Book `+0x5C/+0x60`) and initializes context subobject `+0x20` through `0x422676`. `0x422345` is the matching cleanup path; later enable/disable transitions are not yet fully enumerated. If nonzero, `0x4223A9` is called with `ECX=Book+0x44`; it calls Win32 `GetCursorPos` through IAT slot `0x005A5278` (import-name record `0x005C1B10`), `GetTopWindow` through `0x005A5298` (`0x005C1B00`), and `GetClientRect` through `0x005A52B0` (`0x005C1AF0`), then writes context offsets `+0x18/+0x1C`, i.e. exactly `[Book+0x5C]`/`[Book+0x60]`. `0x443171` then forwards the coordinates to `0x47869B` on `[Book+0x1C]` for child hit-testing; Book method `0x47037D` consumes the same fields for grid hit-testing. `0x4223A9` additionally calls `0x4078F1` with `[Book+0x48]+0x7D4` and a local point; that routine uses context dimensions `+0x13C/+0x140` and virtual methods on the context owner. The ranges `0x4223A9–0x422430`, `0x422464–0x422467`, and `0x443171–0x4431D7` are byte-identical across vanilla, 1366x768 baseline and BookFix samples. The Book main-object dispatch remains: F1-associated action `0x18` → internal action 7 selects `[parent+0x64]` and stores it at `[parent+0x38]`; constructor path `0x426835` creates it through `0x46FC48` with Book vtable `0x005A6ED0`; parent update `0x42824A` → `0x4431D7` → Book slot 0 `0x470460`; parent draw `0x428274` → `0x4431FA` → Book slot `+0x04` `0x470506`. `0x470460` queries action `0x0C` through `0x4070F1`/`0x417A6A` and calls `0x47037D`. `0x4431D7` also dispatches child-component slot `+0x04` through `0x478716`. The separate `0x427FAB` path dispatches root+`0x54` object vtable `0x5A5EF4`/`0x42969F`, not Book slot 0; generic `0x42588F` callsites `0x42A481` (transform helper) and `0x465C8D` (Fatal Script Error dialog) are unrelated.
 4. Полное соответствие пяти видимых параметров property indices, точное имя пятого параметра, evolution label condition и descriptive-text/FBS02 lookup.
-5. Runtime-проверка sparse EntityIds, пустых ячеек, page boundaries, re-open/rebuild, duplicate registration и обновления active deck при открытом Book.
+5. Runtime-проверка sparse EntityIds, пустых ячеек, re-open/rebuild, duplicate registration и обновления active deck при открытом Book. Проверка границ и перелистывания страниц относится к [BKF-007 для ZBook](../../modifications/other/book-fix-zbook.md).
 6. Точная внешняя семантика некоторых resource-manager callbacks и полная renderer-side интерпретация ActorEx resources.
 
 ### Граница доказательств
@@ -498,8 +492,8 @@ Vanilla `zanthp.exe` contains a separate parent-screen state path that uses FBS0
 
 ## 9. Основные первичные материалы
 
-- [Хронологический журнал BookFix/ZBook и реконструкции оригинальной Fairy Book](../../../logs/exe-analysis/bookfix-section-analysis.md) — первичный источник последовательности анализа, дизассемблированных контекстов, отрицательных результатов и superseding corrections.
-- [Инвентаризация EXE, §5.3](../exe-analysis/current-executable-inventory.md#53-book-fix--zbook) — профильная сводка именно модификации BookFix/ZBook.
+- [Журнал исследования BookFix/ZBook](../../../logs/exe-analysis/bookfix-section-analysis.md) — хронология исследования модификации и проверок её интеграции с оригинальным кодом; чистые выводы об оригинальной Fairy Book остаются в этом документе.
+- [BookFix / ZBook](../../modifications/other/book-fix-zbook.md) — профильное описание только уникальной реализации модификации.
 - [Fairy roster, уровни и EXP](level-xp-and-fairy-roster.md) — фактические диапазоны FBS01 EntityId и сопутствующие исследования.
 - [Аудит исходных FBS](../../../references/fbs-original-resource-audit.md) и [FBS schema](../../../references/fbs-schema.md) — raw data и ограничения позиционной схемы.
 - [zzio reference](../../../references/zzio.md) — внешний cross-check, не доказательство идентичной реализации оригинала.
