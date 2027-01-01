@@ -391,9 +391,9 @@ Indices 10–14 are initialized as Type ID 7, with float values 1.2, 1.4, 1.6, 1
 
 ### 17.4. Resolution of the earlier Type ID 11 candidate
 
-Support P index 46 is initialized at `0x005FF9A0` with Type ID 11 and float value 1.0. In `0x004497C5`, Type ID 11 is queried after the main integer damage result is available. The code negates that result, multiplies it by the Type ID 11 factor, converts it to integer, then calls `0x0042F6CA`. That function conditionally passes the value to HP update routine `0x00439643` for the object at `[context+0x284]` when `[context+0x303]` is set.
+Support P index 46 is initialized at `0x005FF9A0` with Type ID 11 and float value 1.0. In `0x004497C5`, Type ID 11 is queried after the main integer damage result is available. The code negates that result, multiplies it by the Type ID 11 factor, converts it to integer, then calls `0x0042F6CA` for the source/owner combatant. The helper reads `[source+0x284]`, checks that the component exists and that `[source+0x303] != 0`, then passes the amount to HP update routine `0x00439643`. That updater changes source HP `[component+0x5C]` and clamps it to `0..[component+0x60]` (max HP).
 
-This matches the user crosswalk description for Support P index 46: restoring HP corresponding to damage dealt. Therefore the earlier §13 label «percentage-like additional damage path» is superseded: Type ID 11 is the conditional life-steal/healing path, not the +damage-per-hit modifier.
+This matches the user crosswalk description for Support P index 46: restoring HP corresponding to damage dealt. The source-side receiver identity and HP clamp were confirmed in the later call-chain analysis, log §14.53. The earlier §13 label «percentage-like additional damage path» is superseded: Type ID 11 is the conditional source-side HP restoration path, not the +damage-per-hit modifier. Its actual runtime activation still depends on Support counter and source-side `+0x303` gates.
 
 Support P index 47 is initialized as Type ID 12 with float 0.5, consistent with the separate reflect-damage entry in the user crosswalk. This further confirms that the Type ID number must not be confused with the Support P index number.
 
