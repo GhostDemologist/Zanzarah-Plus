@@ -3088,3 +3088,22 @@ Constructor `0x00439FAE` создаёт component, который может б�
 **Эксперимент:** runtime-тест не проводился; вывод основан на constructor, caller и dispatcher disassembly.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.49. Support Type ID 8 — подтверждение receiver-side critical damage reduction
+
+Уточнена identity аргументов `0x004497C5` через caller `0x0043A4B6`.
+
+- `0x0043A4B6` передаёт в `0x004497C5` arg2 = source-side component `EBX`, arg3 = выбранный target combatant `ESI`, arg4 = result structure `EBX+0x44`.
+- Target `ESI` берётся из target array `[parent+0x08]+0xCEC`, индексируемого selector `[component+0x04]`.
+- В `0x004497C5` `EDI` получает arg3, то есть target combatant.
+- Support Type ID 7 lookup выполняется на target object (`ECX=EDI`); Type ID 8 lookup — на target-associated component (`ECX=[EDI+0x280]`). Оба lookup находятся после успешного critical check и их результаты перемножаются в итоговом damage calculation.
+
+Для Support Type ID 8 таблица содержит indices `0x0F–0x13` с multiplier values `0.8, 0.6, 0.4, 0.2, 0.0`. Они умножаются на critical damage result на receiver-side path. Поэтому code-level направление однозначно: при успешном lookup эти записи уменьшают получаемый target-ом critical damage на 20/40/60/80/100%, вплоть до нуля. Embedded string, повторяющий формулировку `more damage in case of a critical hit`, противоречит фактическому receiver-side multiplication и numeric values; в данном случае строку нельзя считать точным описанием поведения.
+
+Это также уточняет Support Type ID 7: его lookup идёт на том же target object и значения `1.2–2.0` увеличивают critical damage, получаемый target-ом. Type ID 8 — обратный receiver-side modifier.
+
+**Подтверждено:** target/source identity на этом call path; Type ID 7/8 lookup contexts; Type ID 8 values и направление применения в final critical damage multiplication. Статическая модель поддерживает интерпретацию пользователя о снижении получаемого критического урона.
+
+**Не установлено:** runtime activation конкретных Support indices `0x0F–0x13`, их counter availability и наличие дополнительных gates в реальном бою. Это не меняет статическое направление арифметики.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
