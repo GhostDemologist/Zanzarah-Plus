@@ -743,6 +743,6 @@ State 5 clears combatant flags +0x2FC/+0x2FD and its cleanup does not restore th
 - преобразует результат через 0x00535370;
 - рекурсивно вызывает 0x0042E384 для связанного owner/source object.
 
-Это отдельный secondary damage path от Attack Behaviour Type ID 13: Support Type ID 12 применяет масштабированный delta при gate result+0x10, а Attack Type ID 13 через receiver+0x301 повторно применяет исходный delta после основного hit result.
+Это отдельный secondary damage path от Attack Behaviour Type ID 13. Support index 47 (0x2F) — единственная запись с Support Type ID 12; её parameter равен 0.5, embedded string — “Reflect damage”. Поэтому в этом hit path Support Type ID 12 применяет 50% signed damage delta к owner/source object при default-enabled gate result+0x10. Attack Type ID 13 через receiver+0x301 повторно применяет исходный delta после основного hit result.
 
 В стандартном hit path result+0x10 инициализируется в 1 функцией 0x0042F8AB и не изменяется в просмотренных 0x004497C5/0x0042E263; поэтому для этого пути фактическим условием Support secondary damage является ненулевой Support Type ID 12 parameter. При одновременной активации оба механизма могут вызвать дополнительные применения к owner/source object; фактическое runtime-сочетание пока не проверено. Точное имя Support Type ID 12 остаётся открытым.
