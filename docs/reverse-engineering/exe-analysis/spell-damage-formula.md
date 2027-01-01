@@ -746,3 +746,12 @@ State 5 clears combatant flags +0x2FC/+0x2FD and its cleanup does not restore th
 Это отдельный secondary damage path от Attack Behaviour Type ID 13. Support index 47 (0x2F) — единственная запись с Support Type ID 12; её parameter равен 0.5, embedded string — “Reflect damage”. Поэтому в этом hit path Support Type ID 12 применяет 50% signed damage delta к owner/source object при default-enabled gate result+0x10. Attack Type ID 13 через receiver+0x301 повторно применяет исходный delta после основного hit result.
 
 В стандартном hit path result+0x10 инициализируется в 1 функцией 0x0042F8AB и не изменяется в просмотренных 0x004497C5/0x0042E263; поэтому для этого пути фактическим условием Support secondary damage является ненулевой Support Type ID 12 parameter. При одновременной активации оба механизма могут вызвать дополнительные применения к owner/source object; фактическое runtime-сочетание пока не проверено. Точное имя Support Type ID 12 остаётся открытым.
+
+
+### 22.13. Support Type IDs 10–12 in hit processing
+
+- Support index 45 / Type ID 10 ("Critical hits have no effect") has parameter +0x1C = 0. The lookup in 0x0042E384 uses fallback 1.0, so the record's presence returns zero and blocks the corresponding critical-effect registration branch.
+- Support index 46 / Type ID 11 has parameter 1.0. In 0x004497C5, negative damage delta is negated, multiplied by this parameter and sent to 0x0042F6CA for the owner object, producing a heal through the HP-like component updater when owner+0x303 permits it.
+- Support index 47 / Type ID 12 has parameter 0.5 and performs the separate 50% Reflect damage path described in §22.12.
+
+These are distinct from Attack/Critical Hit Behaviour Type ID 13, which uses receiver+0x301 to apply the original damage delta to owner/source. Do not merge the Support Type ID 11 transfer-to-heal path, Support Type ID 12 reflect path and Attack Type ID 13 secondary application into one mechanic.
