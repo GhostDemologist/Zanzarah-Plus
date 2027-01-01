@@ -3595,7 +3595,7 @@ On the standard path, a Critical A registration can be skipped unless receiver s
 
 ## 14.67. Critical A pending queue is a linked list and survives group teardown
 
-Direct reconstruction of the queue node and its lifecycle clarifies §14.78.
+Direct reconstruction of the queue node and its lifecycle clarifies the genuine combatant-group lifecycle established in §§14.79–14.80.
 
 - `0x0042EE23` allocates a `0x18`-byte node. It stores the Critical A record pointer at node `+0x08`, due/activation time at `+0x10`, and original hit-time value at `+0x14`, then inserts the node into the doubly linked list rooted at combatant `+0x29C/+0x2A0` through `0x0042F7D5`.
 - `0x0042EE65` is the queue consumer. It detaches/iterates the list and compares the update's current-time argument with node `+0x10`; nodes whose due time has not arrived remain queued. Due nodes with a valid record pointer activate through the Critical A dispatcher.
@@ -3841,7 +3841,7 @@ That would remove Critical A from every combatant in the group when the disable 
 **Не установлено:** the exact type/provenance of the state-machine constructor argument; game-facing names and duration of states 9/10; whether the relevant Critical A scenario crosses the disable branch during its active window.
 
 **Эксперимент:** не проводился.
-## 14.69. Critical A queue ordering, single active slot, replacement and `record+0x24`
+## 14.81. Critical A queue ordering, single active slot, replacement and `record+0x24`
 
 Разобраны queue consumer `0x0042EE65` и соседние registration/expiry paths на предмет stacking и неиспользуемых record fields.
 
@@ -3861,7 +3861,7 @@ Registration stores `hitTime` at `+0x2F0` and expiry `hitTime+record+0x20` at `+
 
 ### `record+0x24`
 
-The field `record+0x24` is not read by the inspected Critical A registration (`0x0042E384`), queue insertion/consumption (`0x0042EE23`, `0x0042EE65`), expiry (`0x0042E62E`), restore (`0x0042E701`) or Type ID apply handlers. `record+0x20` is the duration/expiry input; `+0x24` has no established runtime role in this path. It may be metadata or consumed by another code path, but that is not demonstrated.
+The field `record+0x24` is not read by the inspected Critical A registration (`0x0042E384`), queue insertion/consumption (`0x0042EE23`, `0x0042EE65`), expiry (`0x0042E62E`), restore (`0x0042E701`) or Type ID apply handlers. `record+0x20` is the duration/expiry input. The separate candidate selector consumer `0x0049C83E` does read `record+0x24` as a contribution to its float candidate score (§14.47); that is not part of the timed Critical A apply/expiry path.
 
 **Подтверждено:** single active slot; restore-before-apply replacement; queue due-time field; no pre-expiry rejection in queue consumer; `record+0x24` absent from inspected Critical A runtime path.
 
