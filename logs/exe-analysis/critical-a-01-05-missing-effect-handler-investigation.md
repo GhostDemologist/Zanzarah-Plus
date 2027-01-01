@@ -3697,7 +3697,7 @@ Thus `+0x303` is an object-level damage/HP update enable, not a critical-effect 
 ### `+0x304` — active status-update enable
 
 - Constructors initialize `+0x304` from their input byte (observed initial value zero in the normal construction path).
-- Setup method `0x0042E192` sets `+0x304=1` after initializing the associated update/resource component.
+- Setup method entry `0x0042E110` (vtable slot `+0x18`) sets `+0x304=1` at `0x0042E1B4` after initializing the associated update/resource component.
 - Teardown method `0x0042E1DA` restores active effects and clears `+0x304=0`.
 - Combatant update `0x0042DC18` processes queue activation and expiry only when state `+0x314==5` and byte `+0x304!=0`.
 
