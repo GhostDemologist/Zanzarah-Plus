@@ -3384,3 +3384,39 @@ Therefore, in the inspected status-application paths, Support Type IDs 14–18 d
 **Не установлено:** semantic source of property ID 7 values `0–5`; why specific immunity lookups are discarded; exact meaning of selector metadata changed at `0x0049CE9B`; runtime counter values/replenishment and whether another non-helper code path reads the specific immunity records.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.59. Property ID 7: counter capacity enum and unlimited mode
+
+Продолжена трассировка `0x004947F9` → `0x004995EE/0x004995DB`, `0x0044AE68` и `0x0044B3CF`.
+
+### Capacity mapping
+
+`0x0044B3CF` reads property ID 7 from the counter object's associated property container and maps values to maximum `counter+0x1C`:
+
+| Property ID 7 | `0x0044B3CF` result |
+|---:|---:|
+| 0 | 5 |
+| 1 | 15 |
+| 2 | 30 |
+| 3 | 40 |
+| 4 | 55 |
+| 5 | 1000 (sentinel/cap) |
+
+`0x0044AE68` applies delta to `counter+0x1C`, increments `counter+0x18` (change/version field), clamps the result to `0..0x0044B3CF(counter)`. It first checks property ID 7 on `counter+0x14`; if value is `5`, it returns without changing the counter. `0x0043A82B` performs a corresponding property ID 7 check on the resolved effect/counter record before calling `0x0044AE68`. Thus value `5` is not an ordinary 1000-charge mode: it is a special no-decrement mode (effectively unlimited for this helper path).
+
+### Initialization and mutation
+
+- Constructor `0x0044ADBA` creates the counter object's property container (`+0x14`), stores its associated object pointer (`+0x08`), initializes `+0x1C` from `0x0044B3CF` (starts at capacity), and initializes the change/version field `+0x18`.
+- Constructor callers include `0x00423467`, `0x00423596`, `0x00437F74`, `0x0045001A`, and `0x00466B17`; several paths then pass the object through collection helper `0x0044B5C0`. Destructor/cleanup path includes `0x0044AE5D`.
+- `0x00439F8B` is a setter-like wrapper: unless property ID 7 is `5`, it computes `requestedCount - currentCount` and passes the delta to `0x0044AE68`.
+- `0x0043A82B` consumes one count by calling `0x0044AE68(-1)` when its record value is nonzero and the property-ID-7 bypass does not apply. It also updates action component `+0xA8` and clears `+0xB4`.
+
+Therefore the previously observed bypass at property ID 7 == 5 is confirmed as a counter policy, not an arbitrary branch. Values 0–4 define finite capacities; value 5 disables normal decrement.
+
+### Remaining lifecycle gap
+
+**Подтверждено:** property ID 7 values 0–5; capacities 5/15/30/40/55/1000; special no-decrement mode at 5; constructor initialization to max; low-level delta/clamp helper; generic setter `0x00439F8B`; support lookup consumption path.
+
+**Не установлено:** semantic labels for capacity tiers 0–4; exact resource field that supplies property ID 7 in each effect/counter record; full owner/collection lifecycle for all constructor callers; all gameplay paths that replenish `counter+0x1C` and whether they represent recharge, reset or save/load restoration.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
