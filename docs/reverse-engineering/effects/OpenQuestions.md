@@ -57,9 +57,9 @@
 ### Attack Type ID 13 / Soul Thief
 
 - [ ] Проследить конкретную FBS03 Spell row и путь Spell Effect variable `0x27` до runtime Behavior index и Type ID. Числовое совпадение `0x27` не считать mapping.
-- [ ] Установить, почему дополнительное применение damage затрагивает caster/source в наблюдаемом сценарии, и отделить его от обычного HP delta.
-- [ ] Проверить, на каком объекте регистрируется debuff и какой receiver получает повторный damage delta.
-- [ ] Не считать self-damage у caster доказательством того, что debuff ошибочно наложен на caster; эти вопросы требуют раздельной проверки.
+- [x] **Source-side secondary damage path установлен статически для Attack Type ID 13.** Type ID 13 устанавливает flag `target+0x301`; после первого hit-result handling `0x0043A4B6` при этом flag повторно вызывает `0x0042E384` на parent/source combatant (`component+0x00`) с тем же result structure. Это объясняет дополнительное применение damage к caster/source без ошибочной регистрации debuff на caster. См. журнал §14.48.
+- [x] **Объекты регистрации и повторного HP update разделены.** Debuff flag находится на target; повторный receiver — parent/source combatant. Фактический размер второго HP delta может зависеть от gates/multiplier-ов source.
+- [ ] Установить, соответствует ли Spell Effect variable `0x27` этому Attack Behaviour Type ID 13: требуется конкретная FBS03 Spell row и подтверждённая row-to-Behavior mapping. Не использовать числовое совпадение как доказательство; также отдельно проверить runtime и ожидаемость source-side damage.
 
 ## Passive Effects
 
