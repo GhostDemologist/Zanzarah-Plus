@@ -98,6 +98,12 @@
 | u | 1 | нет | givePlayerPresent | — | zzio ignores argument |
 | 7 | 0 | нет | endIf | — | structural marker |
 
+## 1.1. Архивное расхождение по opcode spell / changeWaypoint
+
+В беседе «Zanzarah 2» пользователь однажды назвал команду `) (spell)` и описал назначение конкретного заклинания фее в позиции 0–3 (message `8d4768f3-c4bd-4095-b856-c6850b2bec14`). Это не совпадает с текущей таблицей команд и внешними описаниями, где `(` — `spell` (fairy slot, spell slot, Spell ID), а `)` — `changeWaypoint` (from waypoint, to waypoint).
+
+До проверки исходного script sample или opcode-dispatcher оригинального EXE сохранять это как архивное пользовательское расхождение, а не менять установленное соответствие. Возможно, в сообщении была опечатка/ошибка набора, но это не доказано. Для практической работы использовать текущую таблицу `(` → `spell`, `)` → `changeWaypoint`, пока не появится первичный контрпример.
+
 ## 2. Конфликт opcode у modifyWizform
 
 Сводная таблица Commands на странице Script language указывает opcode `;` для `modifyWizform`. Отдельная страница `modifyWizform` указывает short form `:`, однако этот символ в общей таблице и в `zzio/script/NPCScript.Execute.cs` занят командой `moveSystem`.
