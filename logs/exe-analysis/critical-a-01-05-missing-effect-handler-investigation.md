@@ -3719,7 +3719,7 @@ On the standard path, a Critical A registration can be skipped unless receiver s
 
 **Эксперимент:** no runtime trace of gate combinations.
 
-## 14.65. Qualification of status-gate state-machine callsites
+## 14.65. Qualification of generic scene-group callsites
 
 The previous §14.64 identified generic group helpers `0x0058F4A9` and `0x0058F4D0`, which invoke child virtual slots `+0x18) and `+0x1C), and listed state-machine callers `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). This section narrows the claim: those calls are candidates, not proven invocations of combatant status methods.
 
@@ -3738,36 +3738,19 @@ The group helpers may still iterate combatants, but the actual child pointers an
 **Следующий шаг:** trace the group object supplied as `this) to `0x0058F4A9) / `0x0058F4D0), identify its element producer/constructor and establish the vtable of the stored child pointers.
 
 
-## 14.66. Group activation/deactivation transitions toggle `+0x304` on combatants
+## 14.66. Withdrawn hypothesis: scene group helpers are not combatant status toggles
 
-Продолжена трассировка переходов, вызывающих `0x004AF057` / `0x004AF2F3` и group helpers `0x0058F4A9` / `0x0058F4D0`.
+An earlier interpretation treated `0x0058F4A9` / `0x0058F4D0` as group-wide calls to combatant vtable slots `+0x18) / `+0x1C). That interpretation is withdrawn.
 
-### Group helpers
+Inspection of `0x0058F3A3` shows that this collection creates/stores scene or render objects (including a child allocation of `0x1CC) and calls visual-object methods. The group helpers iterate those scene objects; their child vtables have not been shown to be combatant vtables. Equal virtual-slot offsets are insufficient to identify the target method.
 
-- `0x0058F4A9` iterates collection entries beginning at owner `+0x10`; for each child it calls vtable method `+0x18`.
-- `0x0058F4D0` iterates the same collection layout; for each child it calls vtable method `+0x1C`.
-- For the combatant class, vtable `+0x18` is setup method `0x0042E110`, which sets `+0x304=1`; vtable `+0x1C` is teardown method `0x0042E1DA`, which restores active effects and clears `+0x304=0`.
+The state-machine paths `0x004AF2F3) / `0x004AF057) do call the helper on their scene collection, but this does not establish that they toggle combatant `+0x304). A separate, genuine combatant-group path is documented in §14.67.
 
-Thus the group helpers are bulk activation/deactivation operations that toggle the status-update enable on every contained combatant.
+**Подтверждено:** `0x0058F4A9) / `0x0058F4D0) operate on the collection created by `0x0058F3A3), not the combatant manager established below.
 
-### State-machine callers
+**Withdrawn:** the claim that these helpers enable/disable combatant status updates.
 
-- `0x004AF2F3` calls `0x0058F4A9` and then the owner vtable `+0x18`: group activation path.
-- `0x004AF057` calls `0x0058F4D0` and then clears/deactivates associated owner/collection interfaces: group deactivation path.
-- Manager transitions in `0x004AE160–0x004AE256` and `0x004AE319–0x004AE44E` select these paths based on an event/resource state byte at `[entry+0x05]`; observed state value `1` reaches the activation path, while state value `0` reaches the deactivation path.
-- Additional manager methods around `0x004A7B80–0x004A7D20` invoke the same group helpers, confirming this is not an isolated callsite.
-
-### Effect-queue consequence
-
-When the manager takes the deactivation path, every child combatant enters teardown `0x0042E1DA`. Teardown calls `0x0042E701`, which restores the currently active effect and clears active-record pointer `+0x2EC` and active timing fields `+0x2F0/+0x2F4`; it also clears the separate status/resource manager at `+0x98` through `0x0044954E`. **However, the pending Critical A linked list at `+0x29C/+0x2A0` is not cleared by teardown.** Its nodes are inserted by `0x0042EE23`/`0x0042F7D5`, and `0x0042E1DA` does not call list-clear helper `0x0042F7FD`. Thus an already-applied active effect is restored/reset, but pending queue nodes survive while `+0x304=0` and can be processed after reactivation. The list is explicitly emptied by `0x0042F7FD` from the full destructor path at `0x0042D742`.
-
-**Подтверждено:** group helper iteration and vtable slots; combatant setup/teardown methods; manager state-byte branches selecting activation/deactivation; effect queue gated by `+0x304`.
-
-**Не установлено:** exact game-facing meaning of the event/resource state byte; whether these transitions occur between specific hit registration and the 250 ms queue deadline in ordinary combat; whether pending records survive every teardown path or are restored/cleared during teardown.
-
-**Эксперимент:** no runtime trace of a hit queued across group deactivation/reactivation.
-
-## 14.66. Confirmed combatant-group enable/disable path for status updates
+## 14.67. Confirmed combatant-group enable/disable path for status updates
 
 Проверен group manager и его virtual call chain в оригинальном `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`).
 
@@ -3819,3 +3802,36 @@ Direct reconstruction of the queue node and its lifecycle clarifies §14.66.
 **Confirmed lifecycle distinction:** group deactivation restores/removes the active effect and disables update processing, but does not discard pending Critical A nodes. Pending records survive until the object is fully destroyed or the queue consumer processes them after reactivation. This means `+0x304` deactivation can delay dispatch across the 250-unit queue delay; whether the record still has useful lifetime when resumed depends on its absolute expiry time.
 
 **Runtime gap:** no test yet demonstrates an ordinary combat transition occurring between hit registration and due time, nor whether an overdue node is applied then immediately expired or skipped before apply.
+
+## 14.68. State-machine calls into the combatant-group controller
+
+Further cross-reference traced the controller wrappers that operate the combatant group.
+
+### Controller and state-machine classes
+
+- Controller vtable `0x005A5DC0) maps slot `+0x18) to `0x004217C2) (group enable) and slot `+0x1C) to `0x004217B1) (group disable).
+- The controller constructor is `0x0041E99D); it installs vtable `0x005A5DC0) at `0x0041EBC8). The similarly named `0x0041ED58) path is cleanup/destruction and also writes the vtable during teardown.
+- State-machine class vtable `0x005A7870) maps its update method at slot `+0x08) to `0x004A7A98). Its constructor `0x004A5BA9) stores a supplied controller pointer in the state-machine object's `+0x08) field.
+- `0x004A7A98) reads the controller's `+0x284) through getter `0x0042106C), branches on state values 0, 9 and 10, then reaches methods that invoke the controller object's virtual slots `+0x18) / `+0x1C).
+
+### Activation/deactivation branch
+
+The state-machine paths around `0x004A7A98) have two relevant branches:
+- controller state 9 reaches `0x004A7B03); when the associated event/resource byte `[entry+0x05]) is nonzero, `0x004A7BFC) runs and calls controller slot `+0x18), which maps to `0x004217C2) and enables status updates for the combatant group;
+- controller state 10 reaches `0x004A7B72); when the byte is zero, the path calls controller slot `+0x1C), mapping to `0x004217B1) and disabling status updates for the combatant group.
+
+The parallel state-machine paths `0x004AF2F3) / `0x004AF057) also invoke the controller's slots `+0x18) / `+0x1C), in addition to their separate scene-object collection operations. The scene collection calls must not be confused with the controller's combatant-group operations.
+
+### Consequence for Critical A
+
+This is now a confirmed static path from a state machine to group-wide combatant status enable/disable:
+1. controller slot `+0x18) → `0x004217C2) → `0x00422A30) → each combatant slot `+0x18) → `0x0042E110) → `+0x304 = 1);
+2. controller slot `+0x1C) → `0x004217B1) → `0x00422812) → each combatant slot `+0x1C) → `0x0042E1DA) → `0x0042E701) restores active effect, then `+0x304 = 0).
+
+Thus the state machine can remove Critical A from every combatant in the group when it takes the disable branch. The exact semantic names of state 9/10 and whether the disable branch occurs after the 250 ms Critical A dispatch but before the next damage event remain unknown.
+
+**Подтверждено:** controller/state-machine vtable mapping; controller pointer field in the state-machine object; state-value branches and event-byte conditions; group-wide combatant enable/disable chain.
+
+**Не установлено:** the gameplay meaning and duration of states 9/10; the full caller chain that supplies the controller pointer to `0x004A5BA9); whether the relevant Critical A test scenario crosses the disable branch in its active window.
+
+**Эксперимент:** не проводился.
