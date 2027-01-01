@@ -52,7 +52,7 @@
 
 ### State transitions и Support gates
 
-- [ ] Установить смысл Support component `+0x78` и helper `0x0042B11C` для Support Type ID 13; отделить фактическое действие от embedded string.
+- [ ] Установить смысл Support component `+0x78` и helper `0x0042B11C` для Support Type ID 13; отделить фактическое действие от embedded string. Runtime lookup path уже описан в `passive/movement-jump-support.md`.
 - [ ] Установить runtime reachability Active dispatcher Type IDs 17–21 и соответствие masks 1–5 игровым состояниям.
 - [ ] Установить игровые названия и условия состояний 1–5, задаваемых Active dispatcher Type IDs 17–21.
 - [ ] Проверить, какие Support Type IDs 14–19 действительно работают как immunity gates, учитывая fallback 1.0 и совпадающий parameter 1.0 у записей.
