@@ -2597,3 +2597,44 @@ Property ID 7 == 5 имеет дополнительное специально�
 **Подтверждено:** поля counter object, пределы +0x1C по property ID 7, special no-update case при property 7 == 5, decrement/update side effects в 0x0043A82B и изменение counter через 0x0043A8DF/0x00439F8B.
 
 **Открыто:** класс counter object, кто задаёт property ID 7, кто и когда создаёт/обновляет этот counter, смысл context+0xA8/+0xB4 и связь counter-а с конкретной боевой/небоевой механикой.
+
+
+## 14.32. Support Type IDs 10–12: critical immunity, lifesteal и reflect
+
+Сопоставлены data records и consumers в hit calculation.
+
+### Support Type ID 10 — Critical hits have no effect
+
+- Data record: Support index 45, VA 0x005FF974.
+- Type ID 10, parameter +0x1C = 0.
+- В 0x0042E384 выполняется lookup Type ID 10 через 0x0043A82B с fallback 1.0.
+- Если lookup возвращает 0, регистрация/обработка дополнительного hit Behavior entry пропускается.
+
+Здесь fallback и record parameter различаются: отсутствие Support Type ID 10 возвращает 1 и пропускает gate, присутствие записи возвращает 0 и блокирует соответствующую ветвь. Это согласуется с embedded string "Critical hits have no effect".
+
+### Support Type ID 11 — transfer damagepoints to own puppet hitpoints
+
+- Data record: Support index 46, VA 0x005FF9A0.
+- Type ID 11, parameter +0x1C = 1.0.
+- В 0x004497C5 после расчёта signed hit delta выполняется lookup Type ID 11 через 0x0043A82B с fallback 0.
+- Если parameter ненулевой, берётся отрицание result+0x00, умножается на Support parameter и передаётся в 0x0042F6CA для owner object.
+- 0x0042F6CA обновляет HP-like component через 0x00439643 при gate owner+0x303.
+
+Для обычного отрицательного damage delta это даёт положительное изменение HP owner-а. Это кодовое поведение соответствует data string о переносе damagepoints в hitpoints собственного puppet.
+
+### Support Type ID 12 — Reflect damage
+
+- Data record: Support index 47, VA 0x005FF9CC.
+- Type ID 12, parameter +0x1C = 0.5.
+- В 0x0042E384 lookup с fallback 0 включает recursive secondary damage application к owner/source object на 50% исходного signed delta.
+
+### Сравнение трёх механизмов
+
+| Behaviour | Secondary operation | Gate / parameter |
+|---|---|---|
+| Support Type ID 10 | Блокирует соответствующую critical-effect registration branch | Present record returns 0; fallback absent = 1 |
+| Support Type ID 11 | Heal own puppet from dealt damage | 1.0 × (-damage delta), через 0x0042F6CA |
+| Support Type ID 12 | Reflect damage to owner/source | 0.5 × damage delta, через recursive 0x0042E384 |
+| Attack Type ID 13 | Дополнительно применяет исходный delta к owner/source | Flag receiver+0x301; 1.0 × damage delta |
+
+Эти четыре поведения принадлежат двум разным Behaviour tables и нескольким разным consumers. Совпадение того, что три последних способны менять HP owner/source, не делает их одним эффектом.
