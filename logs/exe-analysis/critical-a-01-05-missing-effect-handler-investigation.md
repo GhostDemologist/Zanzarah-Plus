@@ -2846,3 +2846,30 @@ Support getter 0x0043A82B не является простым поиском re
 **Подтверждено:** BL — не неизвестный общий gate, а локальный флаг результата critical check. Property ID `0x0D` и Critical A record lookup выполняются только после успешного critical check. Это связывает записи Critical A `0x01–0x05` с критическим исходом атаки на уровне прямого hit-result path.
 
 **Ограничение:** полная формула critical probability и точная семантика всех property IDs, участвующих в расчёте, ещё не восстановлены. Этот вывод не доказывает runtime достижимость каждого конкретного Critical A index.
+
+## 14.42. Support Type ID lookups inside the critical-hit calculation
+
+Проверена реализация helper `0x0043A82B`, который вызывается из `0x004497C5` несколько раз. Его второй stack argument — Support Behaviour **Type ID**, а не Support table index: helper разрешает Support record и сравнивает `[record+0x04]` с переданным Type ID.
+
+В `0x004497C5` обнаружены следующие вызовы:
+
+| Callsite | Type ID | Context object | Default |
+|---|---:|---|---:|
+| `0x0044987E` | 5 | `EDI` | 1.0 |
+| `0x00449891` | 1 | `[EDI+0x280]` | 1.0 |
+| `0x004498B9` | 6 | `EDI` | 1.0 |
+| `0x0044995C` | 7 | `EDI` | 1.0 |
+| `0x00449971` | 8 | `[EDI+0x280]` | 1.0 |
+
+Последние два lookup-а выполняются только в ветви успешного critical check (`BL != 0`); их значения перемножаются и входят в damage calculation. Type ID 6 lookup выполняется до critical decision и участвует в критическом пороге/вероятности.
+
+### Сопоставление со статическими Support records
+
+- Support Type ID 6: indices `0x19–0x1D` (25–29), строки описывают увеличение critical-hit probability.
+- Support Type ID 7: indices `0x0A–0x0E` (10–14), строки описывают увеличение damage in case of a critical hit; multiplier values `1.2–2.0`.
+- Support Type ID 8: indices `0x0F–0x13` (15–19), строки также говорят `more damage in case of a critical hit`, но multiplier values идут `0.8–0.0`. Это числовое противоречие с текстом и сильный признак, что фактическая роль Type ID 8 — уменьшение критического damage, хотя точное направление эффекта требует runtime confirmation.
+- Support Type ID 5 records (indices `0x05–0x09`) имеют multipliers `1.2–2.0`; Support Type ID 1 records (indices `0x01–0x04`) имеют multipliers `0.8–0.0`. Оба Type ID участвуют в общем damage calculation независимо от критической ветви.
+
+**Подтверждено:** критический расчёт не сводится к одному Critical A lookup. Он отдельно запрашивает Support Type IDs 5, 1, 6, а после успешного critical check — Type IDs 7 и 8. Номера Support indices и Type IDs нельзя смешивать.
+
+**Не установлено:** точная семантика двух context objects `EDI` и `[EDI+0x280]` относительно attacker/receiver во всех call contexts; runtime эффект Type ID 8; точная формула probability и итогового damage multiplier.
