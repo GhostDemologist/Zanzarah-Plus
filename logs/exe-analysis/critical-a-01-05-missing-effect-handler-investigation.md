@@ -3444,3 +3444,52 @@ Type ID 20 applies state code `4`, zeroes the current charge-like field `[compon
 **Не установлено:** whether FBS03 Spell Effect variables `0x22` and `0x24` actually select Critical A indices `0x22` and `0x24`; exact gameplay labels of target fields `+0xC8/+0xCC/+0xD0`; runtime reachability and whether the Silence cleanup bug explains the user's reported scenario.
 
 **Эксперимент:** runtime reproduction and post-cure state inspection not performed.
+
+## 14.59. Critical A multiplier \`+0x31C\`: connection to final HP damage application
+
+Проверен исходный файл \`/mnt/data/zanthp.exe\` дизассемблированием \`objdump -d -Mintel\`. PE image: \`pei-i386\`; original EXE SHA-256 из установленного образца проекта: \`1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc\`. Это статический анализ; runtime experiment/logging не проводился.
+
+### Main spell formula versus downstream multiplier
+
+\`0x004497C5\` computes the base spell damage formula and writes its integer signed result into the result structure. The Critical A receiver multiplier \`combatant+0x31C\` is not read in the \`SpellF / FinalF\` arithmetic block of this function.
+
+Instead, the damage-application routine \`0x0042E384\` processes the result delta. After its result/reflection adjustment, the code:
+- checks byte \`[receiver+0x303]\` at \`0x0042E4A7\`;
+- when nonzero, loads float \`[receiver+0x31C]\` at \`0x0042E4B1\`;
+- multiplies it by the computed damage delta at \`0x0042E4B7\`;
+- converts through \`0x00535370\` at \`0x0042E4B9\`;
+- passes the integer amount to \`0x00439643\` at \`0x0042E4C7\`.
+
+\`0x00439643\` adds the supplied integer to component HP at \`component+0x5C\`, clamps to \`0..[component+0x60]\`, and updates derived HP state.
+
+Thus the intended Critical A dataflow is statically present:
+1. Critical A records \`0x01–0x05\` carry Type ID 1 and multipliers 1.2, 1.4, 1.6, 1.8, 2.0 in \`record+0x1C\`.
+2. Type ID 1 apply handler \`0x0042EEE0–0x0042EF01\` saves prior \`[combatant+0x31C]\` to \`[combatant+0x2F8]\` and multiplies \`[combatant+0x31C]\` by \`[record+0x1C]\`.
+3. A later damage application on that same combatant can multiply its computed HP delta by \`[receiver+0x31C]\` before HP update.
+
+### Writers / initialization of +0x31C
+
+A full-text disassembly search in the supplied original EXE found these writes to \`[esi+0x31C]\`:
+- \`0x0042D0A5\`, \`0x0042D243\`, \`0x0042D3B9\`: write \`1.0\` during combatant setup/constructor paths;
+- \`0x0042D402\`: another \`1.0\` initialization in setup routine \`0x0042D3E1\`;
+- \`0x0047F94E\`, \`0x0047FF87\`, \`0x00480864\`: copy a float from x87 \`ST(1)\` into \`[esi+0x31C]\` as part of larger state setup/copy routines;
+- \`0x0042EEEC\`: obtains the address of \`[esi+0x31C]\` for the Type ID 1 multiplier update; actual store occurs in the following instruction at \`0x0042EEF2\` (the multiply/store pair);
+- \`0x0042E72F\`: restore path writes the saved prior value back into \`[esi+0x31C]\`.
+
+The three \`0x0047F...\` writes are not yet semantically attributed. They may represent setup/copy or state restoration; do not label them as an in-combat reset without proving their callers and x87 input value.
+
+### What this narrows down
+
+The issue is no longer simply “does the damage formula contain Critical A?” The answer is: the base formula does not directly contain \`+0x31C\`, but the final HP application stage does.
+
+The remaining static questions are:
+1. Does the Type ID 1 handler update the same combatant object later passed as \`receiver\` to \`0x0042E384\`?
+2. Can any of the \`0x0047F94E\` / \`0x0047FF87\` / \`0x00480864\` setup/copy paths overwrite \`+0x31C\` after Critical A application during the relevant battle lifecycle?
+3. Which damage callers bypass \`0x0042E384\` and call \`0x00439643\` directly, and which of those are relevant to the user's observed symptom?
+4. Are there any writes to \`+0x31C\` through alternate registers/pointers or indirect stores not covered by the \`[esi+0x31C]\` text search?
+
+**Подтверждено:** main formula boundary; downstream multiplication at \`0x0042E4B1\`; \`+0x303\` gate; HP updater; constructor initialization and the currently identified explicit \`+0x31C\` writers.
+
+**Не установлено:** runtime object identity, runtime values, in-battle reachability of the three setup/copy paths, complete indirect writer/caller set, and the precise cause of the observed Critical A failure.
+
+**Эксперимент:** не проводился; текущий этап основан на статическом disassembly original EXE.
