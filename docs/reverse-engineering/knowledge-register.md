@@ -497,14 +497,14 @@
 
 - **Статус:** подтверждено статическим анализом оригинального EXE для lookup, арифметики, owner/source context и вызова HP updater; runtime-активация зависит от associated counter gate.
 - **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
-- **Результат:** Support index 46 имеет Type ID 11 и parameter 1.0. В `0x004497C5` lookup Type ID 11 использует fallback 0. При успешном lookup отрицательный signed damage delta инвертируется, умножается на parameter и передаётся в `0x0042F6CA` для owner/source object; при прохождении object/flag gate HP-like component обновляется через `0x00439643`. Для обычного damage delta это арифметически соответствует восстановлению HP на owner/source side.
+- **Результат:** Support index 46 имеет Type ID 11 и parameter 1.0. В `0x004497C5` lookup Type ID 11 использует fallback 0 на source-owned action component. При успешном lookup отрицательный signed damage delta инвертируется, умножается на parameter и передаётся через `0x0042F6CA` в HP component source/owner combatant `[source+0x284]`; `0x00439643` меняет source HP с clamp `0..maxHP`. Source-side `+0x303` и Support counter gate остаются условиями фактического update. См. журнал §14.53.
 - **Activation gate:** `0x0043A82B` возвращает parameter только при property ID 7 == 5 либо при ненулевом associated counter; во втором случае counter уменьшается на 1. При непрохождении условия возвращается fallback 0. Наличие Support record само по себе не гарантирует transfer.
 - **Разграничение:** Type ID 11 не равен Spell.Behavior index. Это отдельный side path, не множитель основного SpellF damage. Не объединять его с Support Type ID 12 Reflect или Attack Type ID 13.
 - **Ограничения:** raw FBS03 отсутствует; конкретные Spell rows, runtime counter lifecycle и частота активации не установлены.
 - **Основной документ:** [effects/passive/hit-response.md](effects/passive/hit-response.md). Исторический анализ основного damage caller — [spell-damage-formula.md](exe-analysis/spell-damage-formula.md), §13; общая архитектура — [effects/README.md](effects/README.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
 ### EXE-F-014 — два контекста Support Behavior lookup и кандидат Support P 0x05–0x09
 
-- **Статус:** подтверждено — оригинальный EXE для двух разных входных контекстов Type ID 5/1; связь конкретных Support P indices с Type ID остаётся гипотезой.
+- **Статус:** подтверждено статически; контексты Type IDs 5/1 и mapping Support P 5–9 → Type ID 5 установлены. См. EXE-F-017 и `effects/passive/spell-damage-modifiers.md`.
 - **Результат:** в `0x004497C5` Type ID 5 получает ECX из arg2, а Type ID 1 — из `[arg3+0x280]`. Caller `0x0043A4B6` передаёт arg2 как caller context, arg3 как объект из manager slot array. Это два независимых lookup context.
 - **Пользовательская карта:** `spell_behavior_index_map.xlsx` описывает Support P indices `0x05–0x09` как +20/+40/+60/+80/+100% damage per hit и `0x0A–0x0E` как такой же ряд только при critical hit. Это crosswalk, не raw FBS03; index нельзя отождествлять с Type ID.
 - **Рабочая гипотеза:** постоянный бонус урона на каждом ударе может быть связан с Type ID 5 / SupportAttackF, но соответствие P indices `0x05–0x09` и Type ID 5 не доказано.
@@ -514,14 +514,14 @@
 
 - **Статус:** подтверждено — оригинальный EXE для использования одного context+index; семантика всех полей manager entries остаётся частично открытой.
 - **Результат:** caller `0x0043A4B6` передаёт `[caller+0x04]` как index и `[caller+0x0C]` как context/manager. `0x00449766` использует `manager + index*0x18 + 0x10`; Type ID 5 lookup через `0x0043A82B` и `0x00449AB9` использует тот же context+index и адрес `manager + index*0x18 + 0x40`. Type ID 1 lookup берёт отдельный context `[arg3+0x280]`.
-- **Значение:** Type ID 5 — сильный кандидат на множитель активного spell slot; это ещё не доказывает, что Support P indices `0x05–0x09` имеют Type ID 5.
+- **Значение:** Type ID 5 lookup привязан к текущему spell-processing slot; точный index → Type ID/value mapping позднее подтверждён статической инициализацией полной runtime Support table (EXE-F-017).
 - **Ограничение:** raw FBS03 отсутствует среди доступных файлов; mapping Behavior index → Type ID/value не установлен.
 - **Основной документ:** [spell-damage-formula.md, §15](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
 ### EXE-F-016 — Type ID 5 использует тот же index, что и spell-processing call
 
 - **Статус:** подтверждено — оригинальный EXE для совпадения index/context в двух последовательных call paths; полная семантика manager entries остаётся открытой.
 - **Результат:** callers `0x0043A107` и `0x0043ACBD` передают один и тот же `[EBP+0x08]` сначала в `0x00449671`, затем в `0x0043A4B6`. `0x00449671` адресует `manager + index*0x18 + 0x10`; Type ID 5 lookup внутри `0x004497C5` использует тот же context+index и offset `+0x40`.
-- **Значение:** Type ID 5 относится к тому же spell-processing slot, который только что обработан через `0x00449671`. Это сильное свидетельство связи Type ID 5 с текущим заклинанием, но не прямое mapping конкретных Support P indices.
+- **Значение:** Type ID 5 относится к тому же spell-processing slot, который только что обработан через `0x00449671`; mapping Support P 5–9 → Type ID 5 подтверждён статической инициализацией таблицы в EXE-F-017.
 - **Ограничение:** raw FBS03 отсутствует; Behavior index → Type ID/value не установлен.
 - **Основной документ:** [spell-damage-formula.md, §16](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
 ### EXE-F-017 — подтверждённые Support P 5–9 active-spell damage multipliers
@@ -557,7 +557,7 @@
 - **Статус:** подтверждено статически по оригинальному `zanthp.exe`; runtime-достижимость и clock semantics остаются открытыми.
 - **Разграничение:** getter `0x004946C4` и таблица Critical Hit/Attack Behaviour (43 записи) не являются Support Behaviour getter `0x004946F7` и таблицей (55 записей).
 - **Attack Behaviour path:** Critical A indices `0x01–0x05` создаются через `0x00499C13`/`0x00499B7E`; все имеют Type ID 1, multiplier 1.2/1.4/1.6/1.8/2.0 и `record+0x20=5000`. Их record pointer проходит через `0x0042E384` → `0x0042EE23`; consumer `0x0042EE65` применяет Type ID 1 через `0x0042EEE0–0x0042EF01`; timer/restore path включает `0x0042E62E` и `0x0042E701`.
-- **Ограничение:** это статическая реконструкция, не подтверждение runtime-работы каждого индекса. Поле `record+0x24`, state/flags и единицы времени требуют проверки.
+- **Ограничение:** это статическая реконструкция, не подтверждение runtime-достижимости каждого индекса. Поле `record+0x24` имеет отдельный candidate-scoring consumer; clock domain и runtime behavior в конкретных сценариях следует оценивать отдельно.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md). **Контекст формулы:** [effects/active/critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md).
 ### EXE-F-022 — Attack Behaviour multiplier application and update timing
 
@@ -565,8 +565,8 @@
 - **Damage application:** `0x0042E384` applies `[ESI+0x31C]` to the remaining damage float, converts via `0x00535370`, and passes the integer HP delta to `0x00439643` for `[ESI+0x284]`.
 - **Queue timing:** entry created by `0x0042EE23` stores record pointer at +0x08, `EBX+250` at +0x10, and EBX at +0x14. `0x0042EE65` waits until the supplied time reaches +0x10 before applying the Behavior.
 - **Update method:** `0x0042DC18` is the first virtual method in vtable `0x005A5FAC`; it forwards the time pointer to the status consumer and expiry check when state +0x314 is 5 and flag +0x304 is set.
-- **Duration:** record+0x20=5000 is used as the expiry offset; another timer uses +1000. Millisecond interpretation is plausible but not yet proven because the time producer/frequency has not been traced.
-- **Open:** runtime reachability, exact seconds, stacking/replacement behavior and player/enemy object identity.
+- **Duration:** record+0x20=5000 задаёт expiry от hit-time; time-structure tracing в журнале §§34+ подтверждает миллисекундную шкалу. Queue delay составляет 250 ms, поэтому nominal active window при своевременном dispatch около 4750 ms.
+- **Open:** runtime reachability конкретных индексов и причины проблемного сценария. Статически установлено, что повторное наложение сначала снимает старый multiplier, затем ставит новый с задержкой 250 ms; при блокировке `+0x304` dispatch может задержаться до expiry. Это объясняет возможные окна без эффекта, но не локализует конкретный баг.
 - **Primary document:** [effects/active/critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md). **Primary log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
 
 ### EXE-F-023 — Critical A: result registration, HP multiplier and independent gates
@@ -577,7 +577,7 @@
 - **Registration gates:** `receiver+0x314 == 5`; reflect-related local gate (Support Type ID 12 вместе с `result+0x10 != 0`); Support Type ID 10 не должен быть нулём при наличии Support component. Это gates регистрации, не универсальные gates HP update.
 - **Queue gate:** `receiver+0x304 != 0` требуется для dispatch в `0x0042DC18`; запись может быть поставлена в очередь до включения этого флага.
 - **HP gate and multiplier:** `receiver+0x303 != 0` разрешает прямой HP update в `0x0042E384`; signed HP delta умножается на `receiver+0x31C`, затем передаётся в `0x00439643`. При нуле `+0x303` пропускается весь этот HP update.
-- **Lifecycle:** `0x0042EE23` добавляет status entry; `0x0042EE65` dispatch-ит Type ID 1; `0x0042EEE0–0x0042EF01` сохраняет прежний `+0x31C` в `+0x2F8` и умножает `+0x31C` на `record+0x1C`; `0x0042E62E` / `0x0042E701` проверяют expiry и восстанавливают прежний multiplier. Queue delay 250 и duration 5000 — clock units; трактовка как миллисекунд/секунд ещё не подтверждена источником clock.
+- **Lifecycle:** `0x0042EE23` добавляет status entry; `0x0042EE65` dispatch-ит Type ID 1; `0x0042EEE0–0x0042EF01` сохраняет прежний `+0x31C` в `+0x2F8` и умножает `+0x31C` на `record+0x1C`; `0x0042E62E` / `0x0042E701` проверяют expiry и восстанавливают прежний multiplier. Queue delay — 250 ms; expiry — hit-time + 5000 ms. Повторное наложение сначала восстанавливает прежний multiplier, затем откладывает новый dispatch на 250 ms.
 - **Scope limitation:** отдельные periodic/status HP paths вызывают `0x00439643` без умножения на `+0x31C`; нельзя считать Critical A универсальным множителем всех HP changes. Каждый тип активного заклинания нужно сопоставить с фактическим HP caller path.
 - **Main documentation:** [effects/active/critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md). **Detailed log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
 
