@@ -1,6 +1,6 @@
 # Effects — открытые вопросы
 
-Этот документ содержит только незакрытые вопросы по Active / Passive Effects. Он не заменяет центральный [knowledge register](../knowledge-register.md): статусы исследовательских задач и запрет повторного анализа без нового основания ведутся там. Подробные промежуточные результаты и callsite analysis находятся в [журнале](../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
+Этот документ содержит только незакрытые вопросы по Active / Passive Effects. Он не заменяет центральный [knowledge register](../knowledge-register.md): статусы формализованных исследовательских задач и запрет повторного анализа без нового основания ведутся там. Перечень ниже — навигация по открытым вопросам, а не самостоятельный реестр Task ID. Подробные промежуточные результаты и callsite analysis находятся в [журнале](../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
 
 ## Общая инфраструктура
 
