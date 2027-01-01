@@ -2068,3 +2068,82 @@ Producer path → 0x0042EE23 (allocate 0x18-byte entry and fill fields) → 0x00
 Следовательно, очередь не имеет корректного graceful fallback на allocation failure: статически прослеживается путь к null dereference. Это вывод о кодовом пути оригинального EXE, а не утверждение, что allocation failure наблюдался в runtime.
 
 Уточнение второго producer-а 0x004BE84F: 0x00494896 — простой index-to-record resolver, который возвращает адрес Attack/Critical Hit Behaviour record по формуле base 0x005FEA50 + index*0x2C. Producer передаёт этот pointer как entry+0x08; остальные два аргумента для entry+0x10/+0x14 берутся из исходного descriptor context (в частности, entry+0x14 получает 0 в рассмотренном caller). Семантика значения, передаваемого в entry+0x10 этим вторым producer-ом, пока не установлена; не считать его автоматически тем же clock value, что и timestamp прямого hit path.
+
+
+## 14.18. Восстановление Type ID и фактическое действие флага Type ID 13
+
+Этот этап выявил важную связь между dispatcher flags и повторным применением hit damage.
+
+### Restore switch 0x0042E701
+
+Функция 0x0042E701 читает активный Behavior record pointer из combatant+0x2EC, берёт record Type ID из +0x04 и выполняет отдельный jump-table dispatch по адресу 0x0042E7D0. Таблица содержит 16 entries; это не та же таблица, что dispatcher 1–21 по адресу 0x0042F2DC.
+
+Соответствие restore switch:
+
+| Type ID | Restore action |
+|---:|---|
+| 1 | Восстановить combatant+0x31C из combatant+0x2F8. |
+| 2 | Восстановить [combatant+0x58]+0x2C из combatant+0x2F8. |
+| 3 | Восстановить Support component [combatant+0x280]+0x18 из combatant+0x2F8. |
+| 4–6 | Специального restore action в этой таблице нет. |
+| 7 | Установить byte combatant+0x2FC = 1. |
+| 8 | Установить byte combatant+0x2FD = 1. |
+| 9 | Установить byte combatant+0x2FE = 1. |
+| 10 | Очистить byte combatant+0x2FF. |
+| 11 | Восстановить [combatant+0x284]+0xC8 из combatant+0x2F8. |
+| 12 | Очистить byte combatant+0x300. |
+| 13 | Очистить byte combatant+0x301. |
+| 14 | Восстановить [combatant+0x58]+0x2C из combatant+0x2F8. |
+| 15 | Специального restore action в этой таблице нет. |
+| 16 | При combatant+0x2B8 == 1 очистить byte combatant+0x302 и вызвать 0x0042F60A. |
+
+После выбранной ветви функция очищает combatant+0x2EC, +0x2F8, +0x2F0 и +0x2F4. При отсутствии active record pointer эти поля не проходят через type-specific restore branch.
+
+Эта таблица уточняет предыдущие описания: например, Type ID 11 действительно восстанавливает Support component+0xC8, а Type ID 16 очищает +0x302 и вызывает дополнительный helper. Не переносить нумерацию ветвей из другого jump table без проверки его конкретного base address.
+
+### Инициализация и lifecycle flags +0x2FC…+0x302
+
+В трёх constructor/initialization paths (0x0042D04C, 0x0042D1EA, 0x0042D360) повторяется одна и та же инициализация:
+- +0x2FC, +0x2FD, +0x2FE = 1;
+- +0x2FF, +0x300, +0x301, +0x302 = 0.
+
+Сопоставление dispatcher и restore switch:
+- Type IDs 7–9 очищают +0x2FC/+0x2FD/+0x2FE; restore соответствующего Type ID устанавливает байт обратно в 1.
+- Type ID 10 устанавливает +0x2FF=1; restore Type ID 10 очищает его.
+- Type ID 12 устанавливает +0x300=1; restore Type ID 12 очищает его.
+- Type ID 13 устанавливает +0x301=1; restore Type ID 13 очищает его.
+- Type ID 16 устанавливает +0x302=1; restore Type ID 16 очищает его и вызывает 0x0042F60A.
+
+Это подтверждает временное переключение набора boolean gates. Игровые названия этих gates пока не установлены.
+
+### Runtime reader Type ID 13 flag: 0x0043A4B6
+
+Найден общий hit application function 0x0043A4B6. В нём:
+1. выбирается receiver из owner->manager->receiver collection;
+2. вызывается 0x004497C5 для формирования hit result;
+3. вызывается 0x0042E263;
+4. выполняется основной вызов 0x0042E384 для выбранного receiver;
+5. затем проверяется byte [receiver+0x301];
+6. если он ненулевой, 0x0042E384 вызывается повторно, но теперь ECX = owner/source object, а receiver argument передаётся как первоначальный receiver.
+
+Таким образом, **Type ID 13 (+0x301) включает дополнительное применение того же signed damage delta к owner/source object после обычного применения к receiver**. Это подтверждённый runtime reader найденного flag-а. Кодовая последовательность похожа на отражение/возврат урона источнику, однако точное игровое название механики требует проверки направления объектов в конкретных callers и поведения в runtime.
+
+0x0043A4B6 вызывается как минимум из:
+- 0x0043A176;
+- 0x0043AD3A;
+- 0x004BCA2B;
+- 0x004BCA76.
+
+В первых двух callers вызов условен по caller-supplied boolean; два последних находятся в отдельном внешнем path. Это подтверждает, что функция является общей точкой hit application, а не обработчиком одного конкретного spell.
+
+### Значение для исследования Soul Thief
+
+Attack Behaviour Type ID 13 — кандидат на механизм, который может приводить к дополнительному damage application на owner/source object. Но это не доказывает, что Spell Effect variable 0x27 Soul Thief создаёт именно этот Attack Behaviour record или активирует Type ID 13.
+
+Чтобы подтвердить связь, необходимо проследить от Spell Effect 0x27 до record pointer, попадающего в status queue, и установить receiver, на котором выставляется +0x301. Пока подтверждены только:
+- Type ID 13 устанавливает receiver+0x301;
+- hit application path читает receiver+0x301;
+- при установленном флаге тот же damage delta дополнительно применяется к owner/source object;
+- restore Type ID 13 очищает флаг.
+
+Это даёт проверяемую гипотезу для наблюдаемого урона по двум участникам, но не позволяет пока объявить эффект Soul Thief неисправным или доказать его идентичность Type ID 13.
