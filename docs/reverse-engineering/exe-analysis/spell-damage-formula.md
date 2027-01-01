@@ -524,7 +524,7 @@ This is statically established replacement behavior. Whether ordinary gameplay s
 
 ### 22.4. The HP updater does not apply Critical A globally
 
-`0x00439643` is a generic HP component updater: it adds the supplied integer delta to `component+0x5C` and clamps the result to `0..component+0x60`. It does not read `combatant+0x31C).
+`0x00439643` is a generic HP component updater: it adds the supplied integer delta to `component+0x5C` and clamps the result to `0..component+0x60`. It does not read `combatant+0x31C`.
 
 The `+0x31C` multiplier is applied by its caller at `0x0042E4B1`, in the main hit-result path `0x0042E384`. Therefore, any other caller that sends an HP delta directly to `0x00439643` bypasses Critical A unless it applies the multiplier separately.
 
