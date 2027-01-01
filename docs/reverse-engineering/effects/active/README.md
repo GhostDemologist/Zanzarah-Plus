@@ -7,7 +7,7 @@
 ## Исследованные группы
 
 - [Critical A 0x01–0x05 — временное увеличение получаемого урона](critical-a-damage-amplification.md): общий Type ID 1 handler, множители 1.2–2.0, регистрация в status queue, независимые gates и expiry/restore.
-- [Attack Type ID 13 — дополнительное применение damage к owner/source](secondary-damage-application.md): dispatcher flag `receiver+0x301` и повторный вызов hit application.
+- [Attack Type ID 9 — gate в movement/jump update path](movement-gate.md): взаимодействие с Support Type ID 13 через `combatant+0x2FE`.\n- [Attack Type ID 13 — дополнительное применение damage к owner/source](secondary-damage-application.md): dispatcher flag `receiver+0x301` и повторный вызов hit application.
 
 ## Источники
 
