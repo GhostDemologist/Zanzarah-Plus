@@ -3107,3 +3107,44 @@ Constructor `0x00439FAE` создаёт component, который может б�
 **Не установлено:** runtime activation конкретных Support indices `0x0F–0x13`, их counter availability и наличие дополнительных gates в реальном бою. Это не меняет статическое направление арифметики.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.50. Context map of Support Type IDs 1, 5, 6, 7 and 8 in direct hit calculation
+
+Сведены constructor/caller identity из §§14.44, 14.48–14.49 с аргументами `0x004497C5` и фактическими lookup contexts.
+
+### Source и target на direct hit path
+
+- `0x00439FAE` constructor создаёт action component с `component+0x00 = parent combatant`.
+- `0x0043A4B6` использует этот component; `parent` является source/owner combatant.
+- Target выбирается из `[parent+0x08]+0xCEC` по selector `[component+0x04]` и передаётся в `0x004497C5` как arg3.
+- Следовательно, внутри `0x004497C5` `EDI` — выбранный target combatant, `[EDI+0x280]` — target-associated component, а arg2 — source-owned action component.
+
+### Lookup context и место в damage calculation
+
+| Support Type ID | Lookup context in `0x004497C5` | Stage | Static multiplier values |
+|---:|---|---|---|
+| 5 | target (`EDI`) | общий damage path | 1.2–2.0 |
+| 1 | target-associated component (`[EDI+0x280]`) | общий damage path | 0.8–0.0 |
+| 6 | source-owned action component (arg2) | critical threshold | 1.2–2.0; fallback 1.0 |
+| 7 | target (`EDI`) | только после successful critical check | 1.2–2.0 |
+| 8 | target-associated component (`[EDI+0x280]`) | только после successful critical check | 0.8–0.0 |
+
+Таким образом, Support Type IDs 5 и 1 образуют пару общих receiver-side damage multipliers; Type IDs 7 и 8 — receiver-side modifiers только для critical damage; Type ID 6 находится на source-side context и влияет на critical threshold. Это code-level context map для данного прямого hit path, не универсальное утверждение для всех 21 callers общего Support lookup helper.
+
+### Сводная статическая модель critical decision
+
+1. Source-owned action component накапливает charge progress; `q = min(1, progress/5)`.
+2. До проверки `q` выполняется Type ID 6 lookup и, при успешном counter gate, расходуется counter unit.
+3. При `q < 0.5` random check не выполняется.
+4. При `0.5 <= q < 1` общий random pool сравнивается с `P * TypeID6`.
+5. При `q >= 1` общий random pool сравнивается с `2 * P * TypeID6`.
+6. `P` вычисляется в target-associated component `+0xC8` по property ID `0x15`, level-like scaling `+0x3C/60` и gate `+0x68==3`.
+7. При successful critical check property ID `0x0D` разрешает Critical A record; Type IDs 7 и 8 затем входят в critical damage multiplier.
+
+Это восстанавливает статический порядок и источники основных Support multipliers. Полная численная формула итогового HP delta по-прежнему включает base damage/table terms и другие gates; её нельзя свести только к произведению пяти Support values.
+
+**Подтверждено:** source/target object identity на этом call path; context каждого из Support Type IDs 1/5/6/7/8; разделение общего damage и critical-only multipliers; source-side location Type ID 6.
+
+**Не установлено:** переносимость этой context map на другие callers `0x0043A82B`; runtime активность записей и counter values; точные игровые имена component fields и все base damage terms.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
