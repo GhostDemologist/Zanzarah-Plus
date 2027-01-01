@@ -39,7 +39,7 @@ Getter: \`0x004946C4\`. Таблица: base \`0x005FEA50\`, stride \`0x2C\`, 43
 - reflect-related local gate, связанный с Support Type ID 12 и \`result+0x10\);
 - результата lookup Support Type ID 10, если Support component существует.
 
-Это условия регистрации эффекта, а не универсальные gates HP update. Подробности Support gates приведены в [critical-hit-modifiers.md](../passive/critical-hit-modifiers.md) и [общей модели Support](../passive/README.md).
+Это условия регистрации эффекта, а не универсальные gates HP update. Type ID 12 может подавить регистрацию при reflection; Type ID 10 может блокировать её при успешном counter-gated lookup. Подробности Support gates приведены в [critical-hit-modifiers.md](../passive/critical-hit-modifiers.md) и [общей модели Support](../passive/README.md).
 
 ## 3. Дополнительный producer и lifecycle gates
 
@@ -50,7 +50,7 @@ Getter: \`0x004946C4\`. Таблица: base \`0x005FEA50\`, stride \`0x2C\`, 43
 - \`receiver+0x304\`: enable gate status-list/update phase; устанавливается \`0x0042E110\`, очищается \`0x0042E1DA\).
 - \`receiver+0x314\`: status-list dispatch требует значение 5; \`0x0042DC18\` при нулевом HP-like field \`[receiver+0x284]+0x5C\` переводит state в 4.
 
-Эти условия независимы: успешная регистрация, прямое применение HP delta и последующая обработка status list — разные стадии. Статическая реконструкция lifecycle gates не доказывает, что они являются причиной наблюдаемого бага.
+Эти условия независимы: успешная регистрация, прямое применение HP delta и последующая обработка status list — разные стадии. Повторное наложение сначала снимает предыдущий Type ID 1 multiplier через `0x0042E701`, затем ставит новую запись с задержкой 250 ms; поэтому возникает временной gap без бонуса. Если `+0x304` блокирует dispatch до наступления expiry, запись может активироваться уже после своего expiry и сразу быть восстановлена. Это статически установленные сценарии, но ни один из них пока не установлен как причина конкретного наблюдаемого бага.
 
 ## 4. Применение и время жизни
 
