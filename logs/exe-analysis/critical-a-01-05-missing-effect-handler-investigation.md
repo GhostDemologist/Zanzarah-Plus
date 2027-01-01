@@ -2357,3 +2357,40 @@ Branch 0x0042F248:
 Это подтверждает обратимость числовых преобразований state 3 и state 4 с учётом округления float. Для state 5 cleanup не возвращает +0x2FC/+0x2FD к constructor default 1; это отдельная особенность, которую нельзя трактовать как обычную симметричную отмену.
 
 **Вывод:** state masks 3 и 4 связаны с временными multiplicative modifiers двух групп component fields; cleanup содержит математически обратные коэффициенты. State 1/2 — чистые mask transitions. State 5 также переключает flags +0x2FC/+0x2FD, но его cleanup оставляет их очищенными.
+
+
+## 14.25. Сводная карта всех 21 dispatcher branches (кодовое поведение)
+
+Ниже — сводка подтверждённых операций по jump table 0x0042F2DC. Это описание машинного поведения, а не присвоение игровых названий.
+
+| Type ID | Branch VA | Подтверждённая операция | Restore через 0x0042E701 |
+|---:|---:|---|---|
+| 1 | 0x0042EEE0 | Сохраняет combatant+0x31C в +0x2F8; умножает +0x31C на record+0x1C. | Восстанавливает +0x31C. |
+| 2 | 0x0042EF06 | Сохраняет [combatant+0x58]+0x2C; умножает его на record+0x1C. | Восстанавливает +0x2C. |
+| 3 | 0x0042EF28 | Сохраняет Support component+0x18; умножает его на record+0x1C. | Восстанавливает Support+0x18. |
+| 4 | 0x0042EF4C | Через 0x0042F8C1 читает normalized component value, сохраняет его, умножает на record+0x1C и пишет через 0x0042F8D6 в component+0x78. | Отдельной ветви restore нет. |
+| 5 | 0x0042EF93 | Через 0x0043A8DF изменяет поле +0x1C двух связанных Support component objects с дополнительной property-7 gate. | Отдельной ветви restore нет. |
+| 6 | 0x0042EFB2 | При combatant+0x303 != 0 преобразует отрицательный record+0x1C и применяет delta через 0x00439643. | Отдельной ветви restore нет. |
+| 7 | 0x0042F1AE | Очищает byte combatant+0x2FC. | Устанавливает +0x2FC = 1. |
+| 8 | 0x0042F1BA | Очищает byte combatant+0x2FD. | Устанавливает +0x2FD = 1. |
+| 9 | 0x0042F1C6 | Очищает byte combatant+0x2FE. | Устанавливает +0x2FE = 1. |
+| 10 | 0x0042F205 | Устанавливает +0x2FF = 1; записывает +0x310 = queue due-time + record+0x20. | Очищает +0x2FF. |
+| 11 | 0x0042F1D2 | Сохраняет Support component+0xC8; умножает его на record+0x1C. | Восстанавливает Support+0xC8. |
+| 12 | 0x0042F1F9 | Устанавливает byte combatant+0x300 = 1. | Очищает +0x300. |
+| 13 | 0x0042F222 | Устанавливает byte combatant+0x301 = 1; общий hit path затем может повторно применить damage delta к owner/source object. | Очищает +0x301. |
+| 14 | 0x0042F22E | Сохраняет [combatant+0x58]+0x2C; умножает его на -1.0 (меняет знак). | Восстанавливает исходное +0x2C. |
+| 15 | 0x0042F248 | Ищет подходящий entity в bounded collection и передаёт результат во внешние interface methods. | Отдельной ветви restore нет. |
+| 16 | 0x0042F2AE | При [combatant+0x2B8] == 1 сохраняет resource/interface state и устанавливает +0x302 = 1. | Очищает +0x302 и восстанавливает resource/interface snapshot. |
+| 17 | 0x0042EFE4 | При Support gates вызывает cleanup и устанавливает component mask 1. | Cleanup через 0x0042F4C0. |
+| 18 | 0x0042F047 | При Support gates вызывает cleanup и устанавливает component mask 2. | Cleanup через 0x0042F4C0. |
+| 19 | 0x0042F09C | При Support gates вызывает cleanup, устанавливает mask 3 и умножает Support fields +0xD0/+0xCC/+0xC8 на 0.7. | Cleanup mask 3 и inverse multiplier 1.4285714. |
+| 20 | 0x0042F106 | При Support gates устанавливает mask 4; умножает [combatant+0x58]+0x2C и Support+0xD0 на 0.5. | Cleanup mask 4 и inverse multiplier 2.0. |
+| 21 | 0x0042F15A | При Support gates устанавливает mask 5 и очищает +0x2FC/+0x2FD. | Снимает mask 5 и повторно очищает +0x2FC/+0x2FD. |
+
+Важные оговорки:
+- Restore switch имеет только 16 entries и не покрывает Type IDs 17–21; они используют отдельный component-state cleanup mechanism.
+- Для Type IDs 4, 5, 6 и 15 в restore switch нет отдельной операции; это не доказывает, что эффект не имеет других способов завершения.
+- Type ID 13 — единственный из этой карты, для которого уже найден конкретный reader, повторно вызывающий общий hit damage application path.
+- Часть ветвей имеет ноль прямых call instructions и выполняет inline writes; нулевое число вызовов не означает отсутствия действия.
+
+Эта таблица является текущей полной картой code-level branch behavior. Игровые названия, связь со Spell Effect IDs и runtime frequency остаются отдельными вопросами.
