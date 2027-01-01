@@ -658,6 +658,44 @@
 - **Открыто:** блокирует ли gate только defensive/support spells или более широкий класс; влияет ли на уже заряженные/исполняемые spells; есть ли альтернативный producer без queue delay; runtime tests.
 - **Основной документ:** [effects/active/other-dispatcher-handlers.md](effects/active/other-dispatcher-handlers.md). **Журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.57.
 
+
+### EXE-F-033 — Support lookup helper audit, status-immunity gates and counter policy
+
+- **Статус:** подтверждено статическим анализом оригинального EXE для всех 21 callsites, helper side effects и counter capacity mapping; runtime counter lifecycle остаётся открытым.
+- **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Результат:** все 21 callsites `0x0043A82B` классифицированы по Type ID, fallback, context и использованию результата в журнале §14.58. Helper может расходовать counter даже если caller отбрасывает возвращённый float.
+- **Status gates:** Support Type ID 19 (`No conditions`, fallback 0) является реальным общим gate condition application. Support Type IDs 14–18 (`Can't be poison/burn/frozen/silent/curse`) вызываются соответствующими handlers, но их return сразу discarded; они могут потребить counter, однако не блокируют применение статуса в исследованном path.
+- **Property ID 7:** values 0–4 задают maximum counts 5/15/30/40/55; value 5 соответствует sentinel 1000, но обходит decrement в `0x0043A82B` и `0x0044AE68` (эффективно unlimited на этом path). Constructor `0x0044ADBA` и mutator `0x0044AE68` инициализируют/ограничивают `counter+0x1C`; `0x00439F8B` — setter-like wrapper.
+- **Ограничения:** semantic labels capacity tiers 0–4, точный resource field property ID 7, все replenishment paths и runtime counter values не установлены.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.58–14.59.
+
+### EXE-F-034 — condition state codes 1–5 and Silence cleanup mismatch
+
+- **Статус:** condition handlers, target fields and cleanup code confirmed statically; runtime reachability and symptom correlation remain open.
+- **Результат:** Active Type IDs 17–21 set condition codes in `component+0x68`: Poison=1, Burn=2, Curse=3, Freeze=4, Silence=5. Before applying a new state, `0x0042F4C0` cleans the previous one.
+- **Curse:** candidate Critical A index `0x22` / Type ID 19 sets code 3 and scales target fields `+0xC8/+0xCC/+0xD0` by 0.7; cleanup applies reciprocal `1/0.7`.
+- **Silence:** candidate index `0x24` / Type ID 21 sets code 5 and clears spell/action flags `+0x2FC/+0x2FD`. Cleanup `0x0042F3E2` clears those flags again rather than restoring them to 1, although constructors initialize them to 1 and Type ID 7/8 restore handlers also set them to 1. This is a static bug candidate that can leave attack/support spell paths disabled after Silence removal/replacement.
+- **Freeze:** candidate Type ID 20 halves target `+0xD0` and resets a charge-like field; cleanup doubles the target field and leaves the charge reset.
+- **Ограничения:** FBS03 Spell Effect variables `0x22/0x24` are not yet proven to map to Critical A indices `0x22/0x24`; exact semantic names of the target fields and runtime reproduction remain open.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.60.
+
+### EXE-F-035 — Active Type IDs 2–5 and 11: field/resource mapping
+
+- **Статус:** статические apply/restore paths и затрагиваемые поля подтверждены; runtime measurements and some field semantics remain open.
+- **Результат:** Active Type ID 2 scales `[combatant+0x58]+0x2C` (movement field) and restores it; Type ID 3 scales `[combatant+0x280]+0x18` (spell-loadup field) and restores it; Type ID 4 changes jump current/max ratio through `0x0042F8C1/0x0042F8D6`; Type ID 5 scales two associated counter `+0x1C` values (Critical A mana rows); Type ID 11 scales `[combatant+0x284]+0xC8` to zero (No critical hits) and restores it.
+- **Lifecycle:** Type IDs 2/3/11 have restore handlers; Type IDs 4/5 use `record+0x18=2` one-shot mode and have no dedicated restore body. Type ID 4's saved `+0x2F8` lifecycle remains open.
+- **Разграничение:** Active/Critical A Type ID 11 (No critical hits) is not Support Type ID 11 (lifesteal); Active Type ID 5 (mana counters) is not Support Type ID 5 (damage multiplier).
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.62–14.63.
+
+### EXE-F-036 — Active Type IDs 15/16: entity search and interface snapshot
+
+- **Статус:** static handler and lifecycle mapped; runtime reachability remains open.
+- **Type ID 15:** Critical A index `0x29` (`Teleport enemy`) searches candidate entities through `0x0042284C`, then invokes a virtual action chain. `record+0x18=2` makes it a one-shot action; restore dispatcher has no body.
+- **Type ID 16:** Critical A index `0x2A` (`No conditions` table label) snapshots and changes resource/interface state through `0x0042F52C`, then restores it through `0x0042F60A`; gated by `[combatant+0x2B8]==1`. Flag `+0x302` is separate from action-selection flags `+0x300/+0x301`.
+- **Timing:** Type ID 16 record expiry `hitTime+1` precedes standard queue activation `hitTime+250`, so snapshot/restore occurs in the same update pass on the normal path.
+- **Ограничения:** runtime reachability, precise virtual method semantics and reason for the `No conditions` table label remain unknown.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.61.
+
 ## 12. Дополнительные открытые вопросы и пользовательские наблюдения из архива бесед
 
 Этот раздел добавляет в актуальный реестр небольшие, но содержательно значимые линии из архивных сегментов, для которых раньше не было явной профильной записи. Это не новые результаты анализа EXE. Пользовательские наблюдения, внешние сведения и гипотезы явно разделены.
