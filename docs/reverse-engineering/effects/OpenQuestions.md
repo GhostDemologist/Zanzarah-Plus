@@ -86,7 +86,7 @@
 - [ ] Установить смысл Support component `+0x78` и helper `0x0042B11C` для Support Type ID 13; отделить фактическое действие от embedded string. Runtime lookup path уже описан в `passive/movement-jump-support.md`.
 - [ ] Установить runtime reachability Active dispatcher Type IDs 17–21 и соответствие masks 1–5 игровым состояниям.
 - [ ] Установить игровые названия и условия состояний 1–5, задаваемых Active dispatcher Type IDs 17–21.
-- [ ] Проверить, какие Support Type IDs 14–19 действительно работают как immunity gates, учитывая fallback 1.0 и совпадающий parameter 1.0 у записей.
+- [x] **Статические immunity gates определены:** Type ID 19 (`No conditions`, fallback `0.0`) — реальный общий gate: ненулевой return пропускает condition application. Type IDs 14–18 (`Can't be poison/burn/frozen/silent/curse`) в соответствующих handlers вызываются с fallback `0.0`, но return сразу discarded; helper side effects (counter consumption) остаются, однако эти значения не блокируют применение соответствующего статуса в inspected path. См. полный audit §14.58. Это code-level mismatch с embedded labels; runtime и возможные внешние/non-helper paths не проверены.
 - [ ] Проследить корректность cleanup/restore при смене состояний и повторной активации.
 
 ## Данные и пользовательский crosswalk
