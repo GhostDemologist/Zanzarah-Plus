@@ -58,7 +58,7 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 1. `0x0042EE23` добавляет entry в очередь `receiver+0x29C`.
 2. `0x0042EE65` обрабатывает entry после наступления due-time и выбирает handler по Type ID.
 3. Type ID 1 handler `0x0042EEE0–0x0042EF01` сохраняет прежнее значение `receiver+0x31C` в `receiver+0x2F8`, затем умножает `+0x31C` на `record+0x1C`.
-4. В прямом hit HP path signed delta умножается на `receiver+0x31C` перед вызовом `0x00439643`.
+4. После вычисления и коррекции result delta функция `0x0042E384` проверяет `receiver+0x303`; если gate ненулевой, участок `0x0042E4B1–0x0042E4C7` умножает delta на `receiver+0x31C`, конвертирует её через `0x00535370` и передаёт в `0x00439643` для обновления HP. Это downstream application stage, а не часть арифметики `0x004497C5`.
 5. `0x0042E62E` проверяет expiry; `0x0042E701` восстанавливает прежний множитель.
 
 Queue entry создаётся с due-time `hit-time + 250 ms`; expiry задаётся от hit-time как `hit-time + 5000 ms`. При своевременном dispatch nominal active window составляет около 4750 ms. Это подтверждено трассировкой time structure в журнале §§34+; queue delay и duration — разные стадии.
@@ -74,7 +74,7 @@ Queue entry создаётся с due-time `hit-time + 250 ms`; expiry зада�
 3. **Record registration:** записан ли ожидаемый pointer в `result+0x08`, проходит ли ветвь `0x0042E384` и какой gate её пропускает.
 4. **Queue:** появляется ли entry в `receiver+0x29C`, какое значение due-time передано и доходит ли consumer `0x0042EE65` до записи.
 5. **Effect activation:** вызывается ли Type ID 1 handler и меняются ли `receiver+0x31C` / `receiver+0x2F8`.
-6. **Damage application:** использует ли конкретный последующий HP path `receiver+0x31C` или вызывает `0x00439643` напрямую.
+6. **Damage application:** доходит ли конкретное попадание до `0x0042E384` → `0x0042E4B1`, совпадает ли объект с combatant, на котором Critical A изменил `+0x31C`, и не использует ли caller обходной путь к `0x00439643`.
 7. **Expiry/restore:** не происходит ли преждевременное истечение или некорректное восстановление множителя.
 
 Это план локализации, а не утверждение, что баг уже сводится к одной из перечисленных стадий. Требуется контролируемый runtime trace с известным Critical A index, одинаковыми участниками/условиями и записью состояния до и после попадания.
@@ -84,13 +84,13 @@ Queue entry создаётся с due-time `hit-time + 250 ms`; expiry зада�
 - Статическая цепочка handler-а подтверждена; runtime-достижимость всех индексов и корректное поведение в игре не доказаны.
 - `receiver+0x303 != 0` отдельно разрешает прямой HP update; при нуле пропускается этот update.
 - `receiver+0x304 != 0` отдельно разрешает status-list/update phase.
-- Не все HP paths используют `+0x31C): некоторые periodic/status/generic callers передают значения в `0x00439643` напрямую.
-- Не установлены stacking/replacement semantics и причина наблюдаемого бага.
+- `+0x31C` применяется в downstream path `0x0042E384` (`0x0042E4B1`) при `+0x303 != 0`; некоторые другие HP callers могут обращаться к `0x00439643` напрямую и обходить этот множитель.
+- Не установлено, совпадает ли объект, на котором Critical A меняет `+0x31C`, с receiver конкретного последующего damage application; не проверены все writers/callers `+0x31C` и обходные HP paths. Причина наблюдаемого бага остаётся открытой.
 
 ## 7. Источники
 
 - [Общая архитектура effects](../README.md).
 - [Таблицы Behaviour](../../exe-analysis/spell-behaviour-tables.md), §4.
-- [Подробный журнал Critical A](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§12, 14, 21–22, 24–30, 34–40, 14.43–14.53.
+- [Подробный журнал Critical A](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§12, 14, 21–22, 24–30, 34–40, 14.43–14.53, 14.59.
 - [Support critical modifiers and registration gates](../passive/critical-hit-modifiers.md).
 - [Knowledge register](../../knowledge-register.md).
