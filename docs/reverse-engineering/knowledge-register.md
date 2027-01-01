@@ -571,3 +571,15 @@
 - **Duration:** record+0x20=5000 is used as the expiry offset; another timer uses +1000. Millisecond interpretation is plausible but not yet proven because the time producer/frequency has not been traced.
 - **Open:** runtime reachability, exact seconds, stacking/replacement behavior and player/enemy object identity.
 - **Primary log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
+
+### EXE-F-023 — Critical A: result registration, HP multiplier and independent gates
+
+- **Статус:** подтверждено статически по оригинальному `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`; runtime root cause для конкретного сценария не установлена.
+- **Таблица:** Critical Hit / Attack Behaviour getter `0x004946C4`, base `0x005FEA50`, 43 записи, stride `0x2C`. Critical A indices `0x01–0x05`: Type ID 1, factors 1.2/1.4/1.6/1.8/2.0, `record+0x20=5000`. Пользовательский целевой диапазон — `0x01–0x04`; `0x05` остаётся соседней записью.
+- **Result registration:** прямой hit caller `0x0043A4B6` передаёт один target receiver в `0x004497C5` и `0x0042E384`. При локальном `BL != 0` `0x004497C5` читает property ID `0x0D` у target receiver через `0x004946A5` / `0x004946C4`; допустимый индекс таблицы превращается в pointer в `result+0x08`. Getter использует общий property-collection accessor; принадлежность property ID `0x0D` к Support Behaviour **не доказана**. Его категория и смысл `BL` остаются открытыми.
+- **Registration gates:** `receiver+0x314 == 5`; reflect-related local gate (Support Type ID 12 вместе с `result+0x10 != 0`); Support Type ID 10 не должен быть нулём при наличии Support component. Это gates регистрации, не универсальные gates HP update.
+- **Queue gate:** `receiver+0x304 != 0` требуется для dispatch в `0x0042DC18`; запись может быть поставлена в очередь до включения этого флага.
+- **HP gate and multiplier:** `receiver+0x303 != 0` разрешает прямой HP update в `0x0042E384`; signed HP delta умножается на `receiver+0x31C`, затем передаётся в `0x00439643`. При нуле `+0x303` пропускается весь этот HP update.
+- **Lifecycle:** `0x0042EE23` добавляет status entry; `0x0042EE65` dispatch-ит Type ID 1; `0x0042EEE0–0x0042EF01` сохраняет прежний `+0x31C` в `+0x2F8` и умножает `+0x31C` на `record+0x1C`; `0x0042E62E` / `0x0042E701` проверяют expiry и восстанавливают прежний multiplier. Queue delay 250 и duration 5000 — clock units; трактовка как миллисекунд/секунд ещё не подтверждена источником clock.
+- **Scope limitation:** отдельные periodic/status HP paths вызывают `0x00439643` без умножения на `+0x31C`; нельзя считать Critical A универсальным множителем всех HP changes. Каждый тип активного заклинания нужно сопоставить с фактическим HP caller path.
+- **Main documentation:** [spell-damage-formula.md, §21](exe-analysis/spell-damage-formula.md). **Detailed log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
