@@ -3881,3 +3881,16 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 **Подтверждено:** counter wrappers are resource-object keyed; property ID 7 belongs to the wrapped resource property object; two distinct resource classes (class byte 1 and 2) have separate counter collections; each initializer randomly selects a resource ID into a selection object.
 
 **Не установлено:** game-facing names of resource classes 1/2; whether these collections correspond to two spell categories, two fairy resource groups, or another system; mapping of four nested counters to those classes; exact owner component and gameplay event for each initializer.
+
+## 14.83. Support Behavior table has one runtime resolver/callsite
+
+Проверены references to the Support Behavior table base `0x005FF1B8` and resolver functions.
+
+- `0x004946F7` is the Support Behavior record resolver: it reads property ID `0x0D` from the resource object, bounds-checks the index against global count `0x005A7760`, and returns `0x005FF1B8 + index*0x2C` or null.
+- Its only direct runtime caller is `0x0043A865` inside Support lookup helper `0x0043A82B`. That helper then checks record Type ID at `+0x04`, reads parameter `+0x1C`, and applies the counter logic.
+- Table initialization code at `0x0049AD5C` and `0x0049C2D1` registers base `0x005FF1B8` with record size `0x2C` and count `0x37` (55 entries); these are table setup paths, not alternate per-record gameplay lookups.
+- The nearby resolver `0x004946C4` and base `0x005FEA50` are a different behavior table and must not be mistaken for Support Behavior table access.
+
+**Подтверждено:** in the analyzed original EXE, Support Behavior records are read at runtime through `0x004946F7`, whose only direct caller is `0x0043A82B`. No alternate direct lookup path for Support Type IDs 14–18 was found. Their discarded return is not bypassed by another known direct resolver.
+
+**Ограничение:** this does not prove that no indirect/raw-pointer access exists outside the scanned references; it establishes the only direct resolver/callsite found in the binary.
