@@ -3420,3 +3420,27 @@ Therefore the previously observed bypass at property ID 7 == 5 is confirmed as a
 **Не установлено:** semantic labels for capacity tiers 0–4; exact resource field that supplies property ID 7 in each effect/counter record; full owner/collection lifecycle for all constructor callers; all gameplay paths that replenish `counter+0x1C` and whether they represent recharge, reset or save/load restoration.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.60. Status conditions: Curse/Freeze/Silence field effects and Silence cleanup mismatch
+
+Уточнены конкретные state-side mutations в Critical A condition handlers 17–21 и соответствующие cleanup helpers.
+
+### Curse candidate: Critical A index 0x22 / Type ID 19
+
+Record index `0x22` dispatches Type ID 19, `record+0x18=3`, `record+0x20=0`: persistent condition, not a timed multiplier. Handler sets condition state mask/code `3` through `0x00439563(1,3)`, after normalizing the previous condition via `0x0042F4C0`. It then calls `0x0042F404`, which multiplies target component fields `+0xD0`, `+0xCC`, `+0xC8` by `0.7`. Cleanup `0x0042F464` multiplies those same fields by `1/0.7 = 1.428571...` and clears state mask/code `3`. Thus the static effect is a reversible 30% reduction of those three target-side fields; their exact gameplay names remain unassigned.
+
+### Silence candidate: Critical A index 0x24 / Type ID 21
+
+Record index `0x24` dispatches Type ID 21, `record+0x18=3`, `record+0x20=0`: persistent condition. Apply helper `0x0042F3BB` normalizes previous condition, sets state mask/code `5` via `0x00439563(1,5)`, then clears receiver flags `+0x2FC` and `+0x2FD`. These flags are initialized to `1` in combatant constructors (`0x0042D04C`, `0x0042D1EA`, `0x0042D360`); spell/update routines use them as enable gates: `+0x2FC` for one spell/action path, `+0x2FD` for support-spell path.
+
+**Cleanup mismatch:** when state `+0x68 == 5` is normalized/removed, `0x0042F4C0` calls `0x0042F3E2`. That helper clears state mask/code `5` but also clears `+0x2FC` and `+0x2FD` again. Unlike Type ID 7/8 restore handlers (`0x0042E748` / `0x0042E751`), it does not restore either flag to `1`. This can leave the combatant's attack/support spell update paths disabled after Silence is removed or replaced. This is a concrete static bug candidate for persistent inability to attack/cast and related spell-state/animation anomalies.
+
+### Freeze cross-check
+
+Type ID 20 applies state code `4`, zeroes the current charge-like field `[component+0x58]+0x2C`, and multiplies target `+0xD0` by `0.5`; cleanup `0x0042F378` doubles the same fields, restoring `+0xD0` while the zeroed charge-like field remains zero. This supports a movement/stat slow plus charge reset, rather than an unbounded timed status.
+
+**Подтверждено:** candidate record indices and Type IDs from the runtime table; persistent state marker (`+0x18=3`, `+0x20=0`); Curse target-field multiplier and reciprocal cleanup; Silence disable flags, constructor defaults, consumers and cleanup mismatch.
+
+**Не установлено:** whether FBS03 Spell Effect variables `0x22` and `0x24` actually select Critical A indices `0x22` and `0x24`; exact gameplay labels of target fields `+0xC8/+0xCC/+0xD0`; runtime reachability and whether the Silence cleanup bug explains the user's reported scenario.
+
+**Эксперимент:** runtime reproduction and post-cure state inspection not performed.
