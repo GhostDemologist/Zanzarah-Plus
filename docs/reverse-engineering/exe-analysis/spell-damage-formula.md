@@ -737,21 +737,21 @@ State 5 clears combatant flags +0x2FC/+0x2FD and its cleanup does not restore th
 
 ### 22.12. Support Type ID 12: scaled secondary damage application
 
-Внутри 0x0042E384 Support Behaviour Type ID 12 запрашивается через 0x0043A82B. Если его parameter ненулевой и byte result+0x10 ненулевой, функция:
+Внутри 0x0042E384 Support Behaviour Type ID 12 запрашивается через 0x0043A82B с fallback 0. Parameter 0.5 возвращается только если record найден и helper проходит associated counter gate (либо property ID 7 == 5); при нулевом counter и property ID 7 != 5 возвращается fallback 0. Если lookup возвращает ненулевой parameter и byte result+0x10 ненулевой, функция:
 - берёт signed damage delta из result+0x00;
 - умножает его на Support Type ID 12 parameter;
 - преобразует результат через 0x00535370;
 - рекурсивно вызывает 0x0042E384 для связанного owner/source object.
 
-Это отдельный secondary damage path от Attack Behaviour Type ID 13. Support index 47 (0x2F) — единственная запись с Support Type ID 12; её parameter равен 0.5, embedded string — “Reflect damage”. Поэтому в этом hit path Support Type ID 12 применяет 50% signed damage delta к owner/source object при default-enabled gate result+0x10. Attack Type ID 13 через receiver+0x301 повторно применяет исходный delta после основного hit result.
+Это отдельный secondary damage path от Attack Behaviour Type ID 13. Support index 47 (0x2F) — единственная запись с Support Type ID 12; её parameter равен 0.5, embedded string — “Reflect damage”. При успешном lookup Support Type ID 12 применяет 50% signed damage delta к owner/source object. Важная деталь: этот путь одновременно обходит обычную регистрацию текущего Behavior record в status queue для данного hit result. Attack Type ID 13 через receiver+0x301 повторно применяет исходный delta после основного hit result.
 
-В стандартном hit path result+0x10 инициализируется в 1 функцией 0x0042F8AB и не изменяется в просмотренных 0x004497C5/0x0042E263; поэтому для этого пути фактическим условием Support secondary damage является ненулевой Support Type ID 12 parameter. При одновременной активации оба механизма могут вызвать дополнительные применения к owner/source object; фактическое runtime-сочетание пока не проверено. Точное имя Support Type ID 12 остаётся открытым.
+В стандартном hit path result+0x10 инициализируется в 1 функцией 0x0042F8AB и не изменяется в просмотренных 0x004497C5/0x0042E263. Однако ненулевой parameter зависит также от counter gate внутри 0x0043A82B. При одновременной активации Support Reflect и Attack Type ID 13 оба механизма могут инициировать дополнительные применения к owner/source object; фактическое runtime-сочетание пока не проверено. Точное имя Support Type ID 12 остаётся открытым.
 
 
 ### 22.13. Support Type IDs 10–12 in hit processing
 
-- Support index 45 / Type ID 10 ("Critical hits have no effect") has parameter +0x1C = 0. The lookup in 0x0042E384 uses fallback 1.0, so the record's presence returns zero and blocks the corresponding critical-effect registration branch.
-- Support index 46 / Type ID 11 has parameter 1.0. In 0x004497C5, negative damage delta is negated, multiplied by this parameter and sent to 0x0042F6CA for the owner object, producing a heal through the HP-like component updater when owner+0x303 permits it.
-- Support index 47 / Type ID 12 has parameter 0.5 and performs the separate 50% Reflect damage path described in §22.12.
+- Support index 45 / Type ID 10 ("Critical hits have no effect") has parameter +0x1C = 0. The lookup in 0x0042E384 uses fallback 1.0. The branch is blocked only when 0x0043A82B returns the record parameter; if the record is absent or its counter gate is not passed (property ID 7 != 5 and counter is zero), fallback 1.0 is returned and the branch proceeds.
+- Support index 46 / Type ID 11 has parameter 1.0. In 0x004497C5, negative damage delta is negated, multiplied by this parameter and sent to 0x0042F6CA for the owner object, producing a heal through the HP-like component updater when owner+0x303 permits it. The transfer occurs only when the Support lookup returns 1.0; its fallback is 0 and it is subject to the associated counter gate in 0x0043A82B.
+- Support index 47 / Type ID 12 has parameter 0.5 and performs the separate 50% Reflect damage path described in §22.12 only when the lookup returns that parameter; fallback 0 and the associated counter gate can suppress it.
 
 These are distinct from Attack/Critical Hit Behaviour Type ID 13, which uses receiver+0x301 to apply the original damage delta to owner/source. Do not merge the Support Type ID 11 transfer-to-heal path, Support Type ID 12 reflect path and Attack Type ID 13 secondary application into one mechanic.
