@@ -723,3 +723,10 @@ Consumer 0x0042EE65 проверяет due time entry+0x10. После прим�
 Для record+0x18 == 2 или 3 обычная установка +0x2F4 пропускается, а expiry handler вызывает restore по отдельной ветви. Type ID 10 дополнительно устанавливает state timer combatant+0x310 = queue due time + record+0x20; это отдельное поле, не тождественное +0x2F4.
 
 Следовательно, queue activation delay и duration active effect — разные стадии и разные time fields. Их единицы и точная шкала должны интерпретироваться относительно clock source конкретного caller-а.
+
+
+### 22.10. Type IDs 17–21: shared component-state transitions
+
+Type IDs 17–21 form a shared state-transition family rather than five independent HP damage handlers. They check Support Behaviour Type IDs, call cleanup helper 0x0042F4C0, then set one of masks 1–5 in component+0x68 via 0x00439563. Type IDs 20–21 perform the corresponding setup through helper functions 0x0042F330 and 0x0042F3BB; Type ID 19 uses 0x0042F404.
+
+0x0042F4C0 normalizes the previous component state before the new mask is applied. The exact gameplay names of states 1–5 and the associated Support Behaviour conditions remain unverified.
