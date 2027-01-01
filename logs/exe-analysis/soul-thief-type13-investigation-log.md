@@ -430,8 +430,8 @@ mov esi,[ecx+eax*4] ; selected entry
 
 **Открыто:**
 - полная семантика каждого Type ID;
-- назначение каждого бита `component+0x68` и byte `+0xB0);
-- назначение `object+0x2FC…+0x310);
+- назначение каждого бита `component+0x68` и byte `+0xB0`;
+- назначение `object+0x2FC…+0x310`; 
 - роль `0x0043A8DF`, `0x0042F8D6` и виртуальных вызовов в ID 15;
 - соответствие ветвей Type ID конкретным Spell Effect IDs и отдельным gameplay-механикам.
 
