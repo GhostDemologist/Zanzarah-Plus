@@ -1,6 +1,6 @@
 # Passive Effects
 
-**Рабочая группа:** Support Behaviour (runtime table, getter \`0x004946F7\`, 55 записей, indices \`0x00–0x36\`).
+**Рабочая группа:** Support Behaviour (runtime table, getter `0x004946F7`, 55 записей, indices `0x00–0x36`).
 
 Название Passive Effects используется как проектная группировка Support P. Оно не означает, что каждый Support record всегда активен: применение зависит от caller context, fallback value, наличия связанного component и общего counter gate.
 
@@ -8,19 +8,19 @@
 
 ### Таблица и идентификаторы
 
-Support index выбирает запись в runtime table; DWORD \`[record+0x04]\` задаёт внутренний Type ID; параметры находятся в остальных полях записи. Эти уровни нельзя смешивать с пользовательским номером эффекта или Spell column 13.
+Support index выбирает запись в runtime table; DWORD `[record+0x04]` задаёт внутренний Type ID; параметры находятся в остальных полях записи. Эти уровни нельзя смешивать с пользовательским номером эффекта или Spell column 13.
 
-- Getter: \`0x004946F7\`.
-- Runtime base: \`0x005FF1B8\`.
-- Record stride: \`0x2C\`.
+- Getter: `0x004946F7`.
+- Runtime base: `0x005FF1B8`.
+- Record stride: `0x2C`.
 - Record count: 55.
-- Constructor: \`0x0049ACE2\`; initializer: \`0x0049AD77\`.
+- Constructor: `0x0049ACE2`; initializer: `0x0049AD77`.
 
-Полный inventory и constructor arguments находятся в [spell-behaviour-tables.md](../../exe-analysis/spell-behaviour-tables.md), §5. Семантика параметров зависит от Type ID; не следует считать \`+0x1C\`, \`+0x20\` и \`+0x24\` универсальными полями одного назначения.
+Полный inventory и constructor arguments находятся в [spell-behaviour-tables.md](../../exe-analysis/spell-behaviour-tables.md), §5. Семантика параметров зависит от Type ID; не следует считать `+0x1C`, `+0x20` и `+0x24` универсальными полями одного назначения.
 
 ### Общий lookup helper
 
-Исследованные consumers используют helper \`0x0043A82B\`. Он не является простым getter-ом:
+Исследованные consumers используют helper `0x0043A82B`. Он не является простым getter-ом:
 
 1. По caller context и индексу получает Support record.
 2. Сверяет внутренний Type ID записи с запрошенным Type ID.
@@ -39,21 +39,21 @@ Support index выбирает запись в runtime table; DWORD \`[record+0x
 
 ### Контекст lookup — часть эффекта
 
-На прямом hit path в \`0x004497C5\` подтверждены следующие контексты:
+На прямом hit path в `0x004497C5` подтверждены следующие контексты:
 
 | Support Type ID | Lookup context | Роль на этом call path |
 |---:|---|---|
-| 1 | target-associated component \`[target+0x280]\` | общий defensive factor |
+| 1 | target-associated component `[target+0x280]` | общий defensive factor |
 | 5 | source-owned action component / текущий spell-processing slot | общий active-spell damage factor |
 | 6 | source-owned action component | critical-check threshold factor |
 | 7 | source-owned action component | critical-only damage factor |
-| 8 | target-associated component \`[target+0x280]\` | critical-only defensive factor |
+| 8 | target-associated component `[target+0x280]` | critical-only defensive factor |
 
-Это карта конкретного прямого hit path, а не универсальное утверждение обо всех callers \`0x0043A82B\`. Для каждого нового Type ID необходимо отдельно устанавливать context и fallback.
+Это карта конкретного прямого hit path, а не универсальное утверждение обо всех callers `0x0043A82B`. Для каждого нового Type ID необходимо отдельно устанавливать context и fallback.
 
 ### HP updates и hit-result processing
 
-Не все Support effects изменяют основной damage formula. В частности, Type ID 11 инициирует отдельное source-side HP update после расчёта damage; Type ID 12 выполняет отражённое применение signed damage delta внутри hit-result consumer. Поэтому \`receiver+0x31C\` нельзя считать универсальным множителем всех HP changes.
+Не все Support effects изменяют основной damage formula. В частности, Type ID 11 инициирует отдельное source-side HP update после расчёта damage; Type ID 12 выполняет отражённое применение signed damage delta внутри hit-result consumer. Поэтому `receiver+0x31C` нельзя считать универсальным множителем всех HP changes.
 
 ## Исследованные группы
 
@@ -70,4 +70,4 @@ Support index выбирает запись в runtime table; DWORD \`[record+0x
 - [Подробный журнал](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.43–14.53.
 - [Knowledge register](../../knowledge-register.md).
 
-Статические выводы относятся к оригинальному \`zanthp.exe\` SHA-256 \`1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc\`. Они не подтверждают runtime activation, counter replenishment или row-to-index mapping конкретных заклинаний.
+Статические выводы относятся к оригинальному `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`. Они не подтверждают runtime activation, counter replenishment или row-to-index mapping конкретных заклинаний.
