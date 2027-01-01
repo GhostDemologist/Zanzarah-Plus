@@ -182,3 +182,18 @@ VA `0x0049ACE2` — конструктор Support Behavior record (записы
 - Определить exact runtime identity of `[context+0x284]` для life-steal ветки.
 - Отдельно перепроверить адрес регенерации `0x0049ACE2` из прежней заметки.
 - При наличии исходного FBS03 определить, какие конкретные spell rows используют Support P indices 5–9; это уже не требуется для подтверждения самой таблицы множителей.
+## 10. Этап 7 — integer conversion и округление
+
+В основном damage path float result передаётся в `0x00535370` по `0x004499EB`; integer result записывается в output по `0x004499F9`.
+
+`0x00535370` выставляет x87 RC bits через `OR AH,0x0C`, выполняет `FISTP` и восстанавливает исходный control word. Это truncate toward zero. Значит, Type ID 5 множитель применяется до финальной integer conversion, а дробная часть результата отбрасывается при переходе к integer.
+
+Тот же helper используется при конверсии Type ID 11 life-steal amount. Runtime damage boundary tests пока не выполнялись.
+
+## 11. Текущий завершённый вывод
+
+Support P indices 5–9 подтверждены как активные per-hit damage multipliers: Type ID 5, values 1.2/1.4/1.6/1.8/2.0. Они перемножаются с отдельным Type ID 1 factor в основном damage function и участвуют до integer truncation.
+
+Type ID 7 / indices 10–14 — отдельная critical-hit-only группа. Type ID 11 / index46 — conditional life-steal HP restoration path, не bonus damage.
+
+Оставшаяся работа для полной практической картины: runtime tests at integer boundaries, точная идентичность `[context+0x284]` в life-steal path и перепроверка старой regen-атрибуции VA `0x0049ACE2`.
