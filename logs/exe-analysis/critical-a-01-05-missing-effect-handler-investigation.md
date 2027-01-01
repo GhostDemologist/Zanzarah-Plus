@@ -3050,3 +3050,41 @@ Support indices `0x19–0x1D` (25–29) имеют Type ID 6 и float `record+0x
 **Не установлено:** семантическое имя score и роль выбранного candidate в каждом из двух caller contexts.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.48. Attack Type ID 13: secondary damage receiver is the source combatant
+
+Продолжена трассировка secondary call по combatant flag `+0x301`, описанного в §26.6. В этой секции устанавливается identity обоих объектов на прямом hit-result path.
+
+### Identity объекта `this` в `0x0043A4B6`
+
+Constructor `0x00439FAE` создаёт component, который может быть назначен в `[combatant+0x280]` через `0x0042D797` / `0x0042D7D0`. Constructor записывает:
+- `component+0x00 = parent combatant`;
+- `component+0x04 = selector/index`;
+- `component+0x0C = parent+0x98`;
+- `component+0x10 = [parent+0x08]+0xCEC` (target array pointer).
+
+В `0x0043A4B6`:
+- `EBX = this/component`;
+- `EDI = [EBX+0x00]` — parent combatant/source;
+- выбранный target `ESI` читается из массива `[EDI+0xCEC]` по selector `[EBX+0x04]`.
+
+Следовательно, первый вызов `0x0042E384` с `ECX=ESI` обрабатывает выбранного target combatant, а второй вызов с `ECX=[EBX]` обрабатывает parent/source combatant.
+
+### Связь с Type ID 13
+
+Для Attack Behaviour Type ID 13 dispatcher `0x0042F222` устанавливает `[target+0x301] = 1`; restore branch `0x0042E787` очищает этот byte. После первого `0x0042E384` caller `0x0043A4B6` проверяет именно `[ESI+0x301]`. Если flag установлен, он вызывает `0x0042E384` второй раз, передавая:
+- тот же result structure `&[EBX+0x44]`;
+- тот же time argument;
+- `ECX=[EBX]`, то есть parent/source combatant.
+
+Таким образом, Type ID 13, будучи активным на target, включает дополнительную обработку того же hit result на source combatant. Это статически объясняет наблюдение «дополнительный урон получает caster/source» без предположения, что сам debuff ошибочно зарегистрирован на caster.
+
+### Граница доказательства
+
+**Подтверждено:** Type ID 13 flag устанавливается на target; target-side hit path затем повторно вызывает HP-result handler на parent/source; оба вызова получают один и тот же result structure. Дополнительный HP update может быть ограничен собственными gates и multiplier-ами source, поэтому равенство фактически применённого signed HP delta для обоих объектов отдельно не доказано.
+
+**Не установлено:** соответствует ли именно пользовательская Spell Effect variable `0x27` этому Attack Behaviour Type ID 13. Это требует row-level FBS03 mapping; числовое совпадение не используется как доказательство. Также не установлено, является ли source-side damage ожидаемой механикой конкретного заклинания или наблюдаемым багом.
+
+**Эксперимент:** runtime-тест не проводился; вывод основан на constructor, caller и dispatcher disassembly.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
