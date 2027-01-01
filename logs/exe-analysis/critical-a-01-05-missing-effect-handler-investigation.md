@@ -2778,3 +2778,22 @@ Support getter 0x0043A82B не является простым поиском re
 **Подтверждено:** оба producer-а используют одну и ту же очередь и одинаковое поле entry `+0x10` как порог активации; внешний Critical A path передаёт порог из `[event+0x00]` напрямую. Поле entry `+0x14` у внешнего producer-а получает ноль.
 
 **Открыто:** кто формирует `[event+0x00]`, является ли это текущим временем или заранее вычисленным due-time, каковы единицы clock domain и используется ли entry `+0x14` другими consumers/cleanup paths.
+
+## 14.39. Контекст второго producer-а: client-game/player assignment path
+
+Проверены embedded strings, на которые ссылаются соседние методы объекта с vtable `0x005A7A1C`.
+
+- `0x005CEC08` содержит `G: Client game created !` и используется в методе `0x004BDC80`.
+- `0x005CEC24` содержит `G: Client game destroyed!` и также используется в `0x004BDC80`.
+- `0x005CEC40` содержит `G: Player(%d) '%s' assigned to this client !` и используется в `0x004BDDF0`.
+- Эти методы относятся к объектному семейству с vtable `0x005A7A1C`, у которого первый method entry — `0x004BDF40`; именно этот dispatcher направляет discriminator 2 в Critical A producer `0x004BE7D0`.
+
+### Уточнение области применения
+
+Второй producer `0x004BE84F` теперь можно локализовать точнее: он находится в client-game/player assignment subsystem, а не в основном hit-result calculation path. Это делает вероятным, что он обслуживает обновление состояния игрока в client-side game context (возможно, сетевом), а не является единственным или типичным механизмом наложения Critical A при одиночном боевом попадании.
+
+**Подтверждено:** embedded logging strings явно называют создание/уничтожение client game и назначение Player на client; dispatcher с Critical A registration принадлежит тому же vtable family.
+
+**Не подтверждено:** что subsystem обязательно сетевой в runtime, что он не используется в одиночной игре, и что event discriminator 2 никогда не вызывается из обычного боя. Строки логирования дают контекст объекта, но не заменяют динамическую трассировку.
+
+**Практическое следствие:** основной путь для обычного боя по-прежнему следует искать в hit-result producer `0x0042E384`; внешний producer надо учитывать как отдельный client/player state synchronization path, пока не доказано иное.
