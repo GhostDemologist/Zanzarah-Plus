@@ -23,4 +23,4 @@
 - Обработка мёртвой Fairy в оригинале.
 - Соответствие игровых тестов точным EXE SHA и сценариям.
 
-**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6, 8.3; [TEST-F-002](../../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
+**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6, 8.3; [TEST-F-002](../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
