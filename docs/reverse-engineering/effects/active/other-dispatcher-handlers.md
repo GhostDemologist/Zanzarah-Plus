@@ -24,7 +24,7 @@
 | 5 | `0x0042EF93` | Через `0x0043A8DF` изменяет поле `+0x1C` двух связанных Support component objects с дополнительной property-7 gate. | Отдельной ветви restore в `0x0042E701` нет. |
 | 6 | `0x0042EFB2` | При `combatant+0x303 != 0` преобразует отрицательный `record+0x1C` и применяет delta через `0x00439643`. | Отдельной ветви restore в `0x0042E701` нет. |
 | 7 | `0x0042F1AE` | Очищает byte `combatant+0x2FC`. | Устанавливает `+0x2FC = 1`. |
-| 8 | `0x0042F1BA` | Очищает byte `combatant+0x2FD`. | Устанавливает `+0x2FD = 1`. |
+| 8 | `0x0042F1BA` | Очищает byte `combatant+0x2FD`; flag gate-ит отдельные spell/loadup paths. | Устанавливает `+0x2FD = 1`. |
 | 10 | `0x0042F205` | Устанавливает `+0x2FF = 1`; записывает `+0x310 = queue due-time + record+0x20`. | Очищает `+0x2FF`. |
 | 11 | `0x0042F1D2` | Сохраняет Support component `+0xC8` и умножает его на `record+0x1C`. | Восстанавливает Support `+0xC8`. |
 | 12 | `0x0042F1F9` | Устанавливает byte `combatant+0x300 = 1`; flag читается action/spell-selection path. | Очищает `+0x300`. |
@@ -87,7 +87,30 @@ Apply dispatcher `0x0042F1F9` устанавливает `combatant+0x300 = 1`; 
 
 Это указывает на несогласованность duration и activation delay, но не объясняет само по себе наблюдавшиеся мгновенную смерть игрока, остановку вражеской феи и сбой анимации. Не установлено, соответствует ли Spell Effect variable `0x26` этому Critical A index, существует ли другой producer path, обходящий queue delay, и какой object/action получает fatal result.
 
-## 5. Ограничения общего restore switch
+## 5. Type ID 8 — Critical A index `0x1D` / no support spells
+
+Attack/Critical Hit Behaviour index `0x1D` (decimal 29) имеет Type ID 8, embedded string `no support spells`, `record+0x18=1`, `record+0x20=1`, `record+0x24=0.5`.
+
+Apply dispatcher `0x0042F1BA` очищает receiver byte `+0x2FD` to 0; restore dispatcher `0x0042E751` устанавливает `+0x2FD` to 1.
+
+### Readers и ограниченный смысл gate
+
+`+0x2FD` читается в нескольких spell/update paths:
+- `0x0042EA19`: при `+0x2FD == 0` пропускается вызов `0x0043A735` для spell-loadup component update;
+- `0x0049CBD7` / `0x0049CE21`: `+0x2FD == 0` прерывает аналогичный spell-loadup/update branch;
+- `0x00449B23`: после проверки spell-slot object и его `[object+0x1C] != 0` функция возвращает true только если `[context+0x08]+0x2FD != 0`; это явный gate одного из spell-slot paths.
+
+Следовательно, Active Type ID 8 управляет разрешением определённого support-spell/loadup path. Это согласуется с embedded string `no support spells`, но имеющиеся callsites не доказывают, что он блокирует только defensive spells, все support spells или само исполнение уже заряженного заклинания. Подтверждён именно gate описанных update/eligibility paths.
+
+### Queue/expiry mismatch
+
+Для index `0x1D` expiry задаётся как `hitTime+1 ms`, а queue activation — как `hitTime+250 ms`. На стандартном queue path `0x0042EE65` сначала очищает `+0x2FD`, затем expiry pass `0x0042E62E` в том же combatant update вызывает restore и возвращает `+0x2FD=1`. Поэтому запрет не сохраняется до следующего обычного spell/update pass при этом стандартном scheduling.
+
+Не установлено, существует ли другой producer path без 250 ms delay и влияет ли этот gate на уже заряженные/исполняемые заклинания.
+
+**Не путать:** Active Attack/Critical Hit Behaviour Type ID 8 / index `0x1D` — это `+0x2FD` spell/loadup gate. Support Behaviour Type ID 8 / P indices `0x0F–0x13` — отдельный target-side critical damage reduction, описанный в [Support critical modifiers](../passive/critical-hit-modifiers.md).
+
+## 6. Ограничения общего restore switch
 
 Restore switch `0x0042E701` содержит entries для Type IDs 1–16, но не для всех ветвей одинаково:
 - Type IDs 2, 3, 7, 8, 9, 10, 11, 12, 13, 14 и 16 имеют описанные restore operations;
@@ -96,8 +119,8 @@ Restore switch `0x0042E701` содержит entries для Type IDs 1–16, н�
 
 Type IDs 17–21 используют отдельный component-state cleanup path.
 
-## 6. Источники
+## 7. Источники
 
 - [Общая архитектура Effects](../README.md).
 - [Attack/Critical Hit Behaviour table](../../exe-analysis/spell-behaviour-tables.md), §4.
-- [Журнал общей инфраструктуры и dispatcher](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.9–14.12, 14.18–14.25, 14.56.
+- [Журнал общей инфраструктуры и dispatcher](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.9–14.12, 14.18–14.25, 14.56–14.57.
