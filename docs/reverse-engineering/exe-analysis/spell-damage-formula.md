@@ -451,20 +451,99 @@ In the current original sample and all four supplied modified samples, the 91-by
 
 ## 21. Critical A: отдельный множитель на стадии применения рассчитанного урона
 
-Основная формула \`0x004497C5\` вычисляет базовый spell damage и записывает целочисленную signed delta в result structure. Множитель Critical A \`receiver+0x31C\` не входит непосредственно в арифметическую последовательность \`SpellF / FinalF\` этой функции. Он применяется позднее, в downstream damage/HP path.
+Основная формула `0x004497C5` вычисляет базовый spell damage и записывает целочисленную signed delta в result structure. Множитель Critical A `receiver+0x31C` не входит непосредственно в арифметическую последовательность `SpellF / FinalF` этой функции. Он применяется позднее, в downstream damage/HP path.
 
-В функции \`0x0042E384\` после обработки/коррекции result delta код проверяет \`receiver+0x303\`. Если gate ненулевой, участок \`0x0042E4B1–0x0042E4C7\`:
-1. загружает float \`[receiver+0x31C]\`;
+В функции `0x0042E384` после обработки/коррекции result delta код проверяет `receiver+0x303`. Если gate ненулевой, участок `0x0042E4B1–0x0042E4C7`:
+1. загружает float `[receiver+0x31C]`;
 2. умножает на него вычисленную разницу между исходным и скорректированным damage result;
-3. преобразует результат через \`0x00535370\` (truncate toward zero);
-4. передаёт integer delta в \`0x00439643\`, который изменяет HP и ограничивает его диапазоном \`0..maxHP\`.
+3. преобразует результат через `0x00535370` (truncate toward zero);
+4. передаёт integer delta в `0x00439643`, который изменяет HP и ограничивает его диапазоном `0..maxHP`.
 
 Следовательно, для Critical A существуют две связанные, но разнесённые по времени/функциям операции:
-- Active Type ID 1 handler \`0x0042EEE0–0x0042EF01\` сохраняет прежний \`receiver+0x31C\` в \`receiver+0x2F8\` и умножает \`receiver+0x31C\` на \`record+0x1C\` (1.2–2.0 для Critical A \`0x01–0x05\`);
-- последующий damage application path \`0x0042E4B1\` использует \`receiver+0x31C\` при пересчёте фактической HP delta.
+- Active Type ID 1 handler `0x0042EEE0–0x0042EF01` сохраняет прежний `receiver+0x31C` в `receiver+0x2F8` и умножает `receiver+0x31C` на `record+0x1C` (1.2–2.0 для Critical A `0x01–0x05`);
+- последующий damage application path `0x0042E4B1` использует `receiver+0x31C` при пересчёте фактической HP delta.
 
-Это уточняет роль основной формулы: отсутствие \`receiver+0x31C\` в арифметике \`0x004497C5\` само по себе не является ошибкой — множитель предусмотрен на следующей стадии применения урона. Проверять нужно, совпадает ли combatant object, чей \`+0x31C\` изменяет Critical A, с receiver object в \`0x0042E384\`, проходит ли \`+0x303\` gate и не обходит ли конкретный damage caller этот downstream path.
+Это уточняет роль основной формулы: отсутствие `receiver+0x31C` в арифметике `0x004497C5` само по себе не является ошибкой — множитель предусмотрен на следующей стадии применения урона. Проверять нужно, совпадает ли combatant object, чей `+0x31C` изменяет Critical A, с receiver object в `0x0042E384`, проходит ли `+0x303` gate и не обходит ли конкретный damage caller этот downstream path.
 
-\`receiver+0x31C\` инициализируется значением \`1.0\` в combatant setup paths \`0x0042D0A5\`, \`0x0042D243\`, \`0x0042D3B9\` и \`0x0042D402\`. Кроме того, три setup/copy paths (\`0x0047F94E\`, \`0x0047FF87\`, \`0x00480864\`) записывают в это поле значение из x87 \`ST(1)\`. Семантика этих трёх входных значений и условия вызова setup/copy paths относительно активного боя пока не установлены; это кандидаты для проверки возможной перезаписи, но не доказанная причина бага.
+`receiver+0x31C` инициализируется значением `1.0` в combatant setup paths `0x0042D0A5`, `0x0042D243`, `0x0042D3B9` и `0x0042D402`. Кроме того, три setup/copy paths (`0x0047F94E`, `0x0047FF87`, `0x00480864`) записывают в это поле значение из x87 `ST(1)`. Семантика этих трёх входных значений и условия вызова setup/copy paths относительно активного боя пока не установлены; это кандидаты для проверки возможной перезаписи, но не доказанная причина бага.
 
-**Граница вывода:** статический код подтверждает наличие downstream применения множителя. Он не доказывает, что конкретный игровой сценарий достигает \`0x0042EEE0\` с нужной записью, что затем сохраняет значение больше 1.0 до следующего попадания, или что каждый вид урона проходит через \`0x0042E4B1\`. Для этого требуется дальнейший статический аудит всех writers/callers и object identity; runtime logger для текущего этапа не требуется.
+**Граница вывода:** статический код подтверждает наличие downstream применения множителя. Он не доказывает, что конкретный игровой сценарий достигает `0x0042EEE0` с нужной записью, что затем сохраняет значение больше 1.0 до следующего попадания, или что каждый вид урона проходит через `0x0042E4B1`. Для этого требуется дальнейший статический аудит всех writers/callers и object identity; runtime logger для текущего этапа не требуется.
+
+## 22. Critical A: field writers, status-update lifecycle and HP-path coverage
+
+### 22.1. Corrected writer audit for combatant `+0x31C`
+
+A full disassembly scan of the supplied original EXE found the following explicit `0x31C` references. The combatant class is identified by vtable `0x005A5FAC`, installed by its constructor paths.
+
+| Address | Operation | Interpretation |
+|---|---|---|
+| `0x0042D0A5`, `0x0042D243`, `0x0042D3B9` | store float `1.0` to `[esi+0x31C]` | combatant construction / initialization |
+| `0x0042D402` | store float `1.0` to `[esi+0x31C]` | shared initializer `0x0042D3E1`, called by the constructor variants |
+| `0x0042EEEC` → `0x0042EEFF` | obtain address of `[esi+0x31C]`, then multiply/store through that pointer | Active Type ID 1 apply handler |
+| `0x0042E72F` | restore `[esi+0x2F8]` to `[esi+0x31C]` | active-effect restore handler |
+| `0x0042E4B1` | load `[esi+0x31C]` | main hit-result HP application |
+
+The previously suspected writes at `0x0047F94E`, `0x0047FF87` and `0x00480864` are false positives for this field's combatant semantics:
+- `0x0047F94E` belongs to initialization of a different class with vtable `0x005A7368`;
+- `0x0047FF87` belongs to a positioning method on that same class, called while iterating objects in an array at parent offset `+0x45E0`;
+- `0x00480864` belongs to another class with vtable `0x005A73D4`.
+
+Neither vtable matches the combatant vtable `0x005A5FAC`. Equal numeric offsets across unrelated class layouts do not imply equal field semantics. These three instructions must not be treated as combatant multiplier resets.
+
+Within the direct references found in the disassembly, there is no additional combatant `+0x31C` writer beyond initialization, Type ID 1 multiplication and restore. This substantially weakens the hypothesis of an unknown ordinary overwrite. It does not rule out an indirect alias that does not contain the literal displacement in its instruction.
+
+### 22.2. Status-update gate can restore the multiplier
+
+Combatant vtable `0x005A5FAC` contains:
+- slot 0: `0x0042DC18`, per-combatant update method;
+- slot 6 (`+0x18)): `0x0042E110`, enables status-list updates by setting `combatant+0x304 = 1`;
+- slot 7 (`+0x1C)): `0x0042E1DA`, disables status-list updates.
+
+The update method `0x0042DC18` enters the status/effect update block only when:
+- `combatant+0x314 == 5`;
+- `combatant+0x304 != 0`.
+
+When enabled, it calls:
+- `0x0042EE65` — queued Behaviour dispatch;
+- `0x0042E62E` — active effect expiry/update;
+- `0x0042EDAC` and `0x0042ED0C` — other timed HP/status updates.
+
+The disable method `0x0042E1DA` calls `0x0042E701` before clearing `+0x304`. Therefore, disabling status updates also restores any currently active restorable effect, including Type ID 1's saved damage multiplier. This is a concrete cancellation path independent of the final damage arithmetic.
+
+Group iteration helpers `0x0058F4A9` and `0x0058F4D0` call child objects' virtual slots `+0x18` and `+0x1C), respectively. They are invoked from state-machine paths including `0x004A7CEA`, `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). The corresponding primary-object transitions at `0x004AF2F3) and `0x004AF057) also call the enable/disable virtual methods directly. These are confirmed call paths into the status enable/disable methods; the exact gameplay meaning of each surrounding state and whether it occurs between the Critical A application and the next hit remain open.
+
+### 22.3. Queue replacement semantics
+
+The queue dispatcher `0x0042EE65) calls `0x0042E701) before dispatching each newly due Behaviour record. The restore routine uses `combatant+0x2EC) to identify the currently active record and restores its saved value before the new record becomes current.
+
+Consequently, the combatant has one shared current-effect slot represented by `+0x2EC) and associated saved/timing fields, rather than independent simultaneously active slots for every Type ID. A later due Behaviour record on the same combatant can restore Critical A before its nominal 5000-unit expiry and replace it with the new effect. Critical A's 5000-unit duration is therefore an upper bound when no later due record or explicit disable transition intervenes.
+
+This is statically established replacement behavior. Whether ordinary gameplay schedules another due record on the affected combatant during the relevant interval must be checked separately.
+
+### 22.4. The HP updater does not apply Critical A globally
+
+`0x00439643` is a generic HP component updater: it adds the supplied integer delta to `component+0x5C` and clamps the result to `0..component+0x60`. It does not read `combatant+0x31C).
+
+The `+0x31C) multiplier is applied by its caller at `0x0042E4B1), in the main hit-result path `0x0042E384). Therefore, any other caller that sends an HP delta directly to `0x00439643` bypasses Critical A unless it applies the multiplier separately.
+
+Confirmed examples of separate direct HP-update paths include:
+- `0x0042ECFF): percentage/max-HP based periodic HP delta;
+- `0x0042ED43): timed HP delta stored in `+0x30C);
+- `0x0042EDF9` and `0x0042EE12`: condition-driven fixed HP deltas;
+- `0x0042EFDA`: direct fixed-damage Behaviour path (Attack Type ID 6).
+
+These paths do not load `+0x31C) at their callsites. They may be outside the intended scope of the Critical A label, but they prove that the modifier is not a global multiplier on every HP change.
+
+### 22.5. Separate `+0x303) gate
+
+The main hit-result path checks `receiver+0x303` before applying its HP delta. Combatant constructors initialize this byte to 1; bulk routine `0x004CD000) clears it while iterating a set of combatants. If the byte is zero, `0x0042E384) skips the direct HP update entirely, rather than merely ignoring the Critical A multiplier.
+
+Thus `+0x303) is a separate HP-update enable gate, not the multiplier variable. If ordinary damage is visibly being applied through `0x0042E384), this gate must be open for that hit; it cannot by itself explain a selective absence of the multiplier on the same path.
+
+### 22.6. Current conclusion and next static questions
+
+**Confirmed:** the combatant multiplier's explicit writer set; the unrelated-class false positives; the `+0x304) enable/disable methods; immediate restore on disable; one-current-effect replacement behavior; the fact that `0x00439643) is multiplier-agnostic and that the main spell hit caller applies `+0x31C` explicitly.
+
+**Not established:** whether the relevant combatant is disabled between Critical A dispatch and the next hit; whether another queued Behaviour replaces Critical A first; whether the user's observed damage type uses `0x0042E384) or a bypass caller; and the exact runtime value of `+0x31C`.
+
+The highest-value next static task is to map the state-machine branches that call `0x004AF057)/`0x004AF2F3) and their group helpers to actual battle phases, then determine whether those transitions occur between the delayed Critical A activation (`hitTime+250)) and subsequent damage. No runtime logger is assumed available for this stage.
