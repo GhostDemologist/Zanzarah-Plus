@@ -90,10 +90,10 @@
 ### State transitions и Support gates
 
 - [ ] Установить смысл Support component `+0x78` и helper `0x0042B11C` для Support Type ID 13; отделить фактическое действие от embedded string. Runtime lookup path уже описан в `passive/movement-jump-support.md`.
-- [ ] Установить runtime reachability Active dispatcher Type IDs 17–21 и соответствие masks 1–5 игровым состояниям.
-- [ ] Установить игровые названия и условия состояний 1–5, задаваемых Active dispatcher Type IDs 17–21.
+- [ ] Проверить runtime reachability Active dispatcher Type IDs 17–21 и подтвердить в игре соответствие condition codes 1–5. Статическая карта уже установлена: Type ID 17 → Poison/code 1; 18 → Burn/code 2; 19 → Curse/code 3; 20 → Freeze/code 4; 21 → Silence/code 5. Перед установкой нового состояния `0x0042F4C0` очищает предыдущее значение `component+0x68`.
+- [x] **Игровые condition codes 1–5 статически сопоставлены:** `component+0x68` хранит одно из состояний Poison=1, Burn=2, Curse=3, Freeze=4, Silence=5. Handlers Type IDs 17–21 устанавливают эти значения через `0x00439563`; перед новым состоянием `0x0042F4C0` очищает предыдущее. Детали полей/cleanup см. §14.60.
 - [x] **Статические immunity gates определены:** Type ID 19 (`No conditions`, fallback `0.0`) — реальный общий gate: ненулевой return пропускает condition application. Type IDs 14–18 (`Can't be poison/burn/frozen/silent/curse`) в соответствующих handlers вызываются с fallback `0.0`, но return сразу discarded; helper side effects (counter consumption) остаются, однако эти значения не блокируют применение соответствующего статуса в inspected path. См. полный audit §14.58. Это code-level mismatch с embedded labels; runtime и возможные внешние/non-helper paths не проверены.
-- [ ] Проследить корректность cleanup/restore при смене состояний и повторной активации.
+- [ ] Проверить runtime cleanup/restore при смене состояний и повторной активации. Статически: Poison/Burn очищают condition code; Curse восстанавливает три поля reciprocal `1/0.7`; Freeze восстанавливает `+0xD0` множителем `2.0`, но оставляет сброшенным charge-like field; Silence cleanup повторно очищает `+0x2FC/+0x2FD` вместо возврата к `1`, что может оставлять spell/action paths отключёнными. См. §14.60.
 
 ## Данные и пользовательский crosswalk
 
