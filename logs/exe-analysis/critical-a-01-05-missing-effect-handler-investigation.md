@@ -3718,3 +3718,21 @@ On the standard path, a Critical A registration can be skipped unless receiver s
 **Не установлено:** game-facing names and complete transition conditions for states 1–7; runtime combinations when objects enter/leave state 5 while a queue is pending; whether any producer path bypasses setup or changes these gates between hit registration and queue processing.
 
 **Эксперимент:** no runtime trace of gate combinations.
+
+## 14.65. Qualification of status-gate state-machine callsites
+
+The previous §14.64 identified generic group helpers `0x0058F4A9` and `0x0058F4D0`, which invoke child virtual slots `+0x18) and `+0x1C), and listed state-machine callers `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). This section narrows the claim: those calls are candidates, not proven invocations of combatant status methods.
+
+Combatant vtable `0x005A5FAC) does contain:
+- slot `+0x18) → `0x0042E110), enable status updates;
+- slot `+0x1C) → `0x0042E1DA), restore current effect and disable status updates.
+
+But the primary state-machine objects passed through `0x004AF057) / `0x004AF2F3) have a field at `+0x284) read through `0x0042106C) and compared as small state values (including 9/10). That is structurally unlike the combatant object, whose `+0x284) is dereferenced as its HP component. Therefore, the primary-object virtual calls at the same offsets cannot be equated with the combatant vtable methods.
+
+The group helpers may still iterate combatants, but the actual child pointers and their vtable identities must be traced before this can be asserted. The earlier conclusion that these state-machine paths are confirmed callers of the combatant enable/disable methods is withdrawn.
+
+**Подтверждено:** combatant vtable method mapping; generic group-helper iteration and virtual-slot offsets; exact state-machine callers of those generic helpers; different `+0x284) semantics on primary state-machine objects.
+
+**Гипотеза / open:** group elements may include combatants, and the group helpers may consequently invoke their status enable/disable methods. No proof yet.
+
+**Следующий шаг:** trace the group object supplied as `this) to `0x0058F4A9) / `0x0058F4D0), identify its element producer/constructor and establish the vtable of the stored child pointers.
