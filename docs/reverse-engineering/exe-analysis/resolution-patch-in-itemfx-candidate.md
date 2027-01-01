@@ -142,4 +142,4 @@ jmp 0x00411291
 - [Сравнение оригинала и itemfx candidate](original-vs-itemfx-candidate.md)
 - [Первичный анализ секции .itemfx](itemfx-section-analysis.md)
 - [Идентификация EXE-образцов](executable-samples.md)
-- [AspectMode в DLL v10](../../modifications/graphics/aspect-mode.md)
+- [Графическая подсистема: исследовательская сводка](../graphics/rendering-and-resolution-investigation.md)
