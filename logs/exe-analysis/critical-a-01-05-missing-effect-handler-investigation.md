@@ -3759,7 +3759,7 @@ Thus the group helpers are bulk activation/deactivation operations that toggle t
 
 ### Effect-queue consequence
 
-When the manager takes the deactivation path, every child combatant enters teardown `0x0042E1DA`. Teardown calls `0x0042E701`, which restores the current active record and clears `+0x2EC` (record pointer), `+0x2F0` (hit/queue time) and `+0x2F4` (expiry time); it also clears the status/resource manager at `+0x98` through `0x0044954E`. Therefore a pending/current Critical A record is **cancelled/reset**, not merely paused while `+0x304=0`. Reactivation initializes the manager again; no evidence shows a queued record survives this teardown.
+When the manager takes the deactivation path, every child combatant enters teardown `0x0042E1DA`. Teardown calls `0x0042E701`, which restores the currently active effect and clears active-record pointer `+0x2EC` and active timing fields `+0x2F0/+0x2F4`; it also clears the separate status/resource manager at `+0x98` through `0x0044954E`. **However, the pending Critical A linked list at `+0x29C/+0x2A0` is not cleared by teardown.** Its nodes are inserted by `0x0042EE23`/`0x0042F7D5`, and `0x0042E1DA` does not call list-clear helper `0x0042F7FD`. Thus an already-applied active effect is restored/reset, but pending queue nodes survive while `+0x304=0` and can be processed after reactivation. The list is explicitly emptied by `0x0042F7FD` from the full destructor path at `0x0042D742`.
 
 **Подтверждено:** group helper iteration and vtable slots; combatant setup/teardown methods; manager state-byte branches selecting activation/deactivation; effect queue gated by `+0x304`.
 
@@ -3805,3 +3805,17 @@ The wrapper constructor path at `0x0041ED58) installs vtable `0x005A5DC0). The m
 **Не установлено:** which higher-level callsites invoke wrapper virtual slots `+0x18) / `+0x1C) on the `0x005A5DC0) controller, what exact gameplay phases those transitions represent, and whether the disable method is reached after Critical A dispatch but before the next incoming hit.
 
 **Отдельное исключение:** generic helpers `0x0058F4A9) / `0x0058F4D0) are not this group manager; they iterate scene/render objects and remain excluded from combatant status-gate analysis.
+
+
+## 14.67. Critical A pending queue is a linked list and survives group teardown
+
+Direct reconstruction of the queue node and its lifecycle clarifies §14.66.
+
+- `0x0042EE23` allocates a `0x18`-byte node. It stores the Critical A record pointer at node `+0x08`, due/activation time at `+0x10`, and original hit-time value at `+0x14`, then inserts the node into the doubly linked list rooted at combatant `+0x29C/+0x2A0` through `0x0042F7D5`.
+- `0x0042EE65` is the queue consumer. It detaches/iterates the list and compares the update's current-time argument with node `+0x10`; nodes whose due time has not arrived remain queued. Due nodes with a valid record pointer activate through the Critical A dispatcher.
+- Group teardown `0x0042E1DA` calls `0x0042E701`, which clears only the currently active effect state (`+0x2EC`, `+0x2F0`, `+0x2F4`), not the pending list (`+0x29C/+0x2A0`). It also clears the separate manager at `+0x98`.
+- `0x0042F7FD` is the explicit linked-list clear/free helper. Its combatant callsite is the full cleanup/destructor path at `0x0042D742`, not the group teardown method.
+
+**Confirmed lifecycle distinction:** group deactivation restores/removes the active effect and disables update processing, but does not discard pending Critical A nodes. Pending records survive until the object is fully destroyed or the queue consumer processes them after reactivation. This means `+0x304` deactivation can delay dispatch across the 250-unit queue delay; whether the record still has useful lifetime when resumed depends on its absolute expiry time.
+
+**Runtime gap:** no test yet demonstrates an ordinary combat transition occurring between hit registration and due time, nor whether an overdue node is applied then immediately expired or skipped before apply.
