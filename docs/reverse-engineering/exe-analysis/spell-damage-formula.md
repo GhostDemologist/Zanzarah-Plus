@@ -510,7 +510,15 @@ When enabled, it calls:
 
 The disable method `0x0042E1DA` calls `0x0042E701` before clearing `+0x304`. Therefore, disabling status updates also restores any currently active restorable effect, including Type ID 1's saved damage multiplier. This is a concrete cancellation path independent of the final damage arithmetic.
 
-Generic group iteration helpers `0x0058F4A9` and `0x0058F4D0` call child objects' virtual slots `+0x18` and `+0x1C`, respectively. They are invoked from state-machine paths including `0x004A7CEA`, `0x004A7BB2`, `0x004AF2AD` and `0x004AF06C`. The primary-object transitions at `0x004AF2F3` and `0x004AF057` also call virtual slots at those offsets. However, these are not yet confirmed calls to combatant methods: the primary objects in these state machines use `+0x284` as a small state value (including comparisons against 9/10), whereas combatant `+0x284` is an HP-component pointer. The group members' runtime/static class identity has not yet been established. Treat these as candidate call paths until the child vtables are traced.
+A confirmed combatant-group lifecycle path was found in the separate manager object:
+- `0x004227C1` iterates the child list at `+0xD0) and reads each child's `+0x284` HP-component pointer and component `+0x5C) HP field. This establishes that these list entries are combatants.
+- `0x00422A30` iterates the same list and calls each child object's virtual slot `+0x18). For combatant vtable `0x005A5FAC), this is `0x0042E110), which enables status updates by setting `+0x304 = 1).
+- `0x00422812` iterates the same child list and calls virtual slot `+0x1C). For combatant vtable `0x005A5FAC), this is `0x0042E1DA), which restores the current active effect and disables status updates.
+- Wrapper methods `0x004217C2) (enable) and `0x004217B1) (disable) call these group methods. Their vtable is `0x005A5DC0), where they occupy slots `+0x18) and `+0x1C).
+
+This is a confirmed code path that enables/disables status updates across the combatant group. The exact higher-level game-state callers of the wrapper virtual methods `0x004217C2) / `0x004217B1) and whether disable occurs between Critical A activation and the next hit remain open.
+
+The earlier helpers `0x0058F4A9) / `0x0058F4D0) are a separate generic scene-object collection and are not evidence of combatant status toggling.
 
 ### 22.3. Queue replacement semantics
 
