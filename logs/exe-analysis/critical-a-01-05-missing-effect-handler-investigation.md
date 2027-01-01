@@ -3784,76 +3784,64 @@ The state-machine paths `0x004AF2F3) / `0x004AF057) do call the helper on their 
 
 ## 14.73. Confirmed combatant-group enable/disable path for status updates
 
-Проверен group manager и его virtual call chain в оригинальном `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`).
+Проверен group manager в оригинальном `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`).
 
 ### Child-list identity
 
-Constructor `0x00422758` installs group-manager vtable `0x005A5E40). The child list is stored at parent `+0xD0), with iterator current item at `+0xEC) (i.e. list base `+0x1C)) and child pointer array at `+0xE0).
+Constructor `0x00422758` installs group-manager vtable `0x005A5E40`. The child list is stored at parent `+0xD0`, with iterator current item at `+0xEC` (list base `+0x1C`) and child pointer array at `+0xE0`.
 
-Method `0x004227C1) iterates that child list. For each child it loads `[child+0x284]), then reads `[component+0x5C]`. This confirms that the children are combatant objects with the already established HP-component layout, not generic scene nodes.
+Method `0x004227C1` iterates that child list. For each child it loads `[child+0x284]`, then reads `[component+0x5C]`. This confirms that the children are combatant objects with the established HP-component layout.
 
 ### Enable all combatants
 
-Method `0x00422A30):
-- calls `0x004227C1) to refresh/count the group state;
-- iterates the child list at `+0xD0);
-- for each child, calls virtual slot `+0x18).
-
-Combatant vtable `0x005A5FAC) maps slot `+0x18) to `0x0042E110), which sets `combatant+0x304 = 1). Therefore `0x00422A30) enables status updates for every combatant in the group.
+Method `0x00422A30` calls `0x004227C1` to refresh/count group state, then iterates the child list and calls each child's virtual slot `+0x18`. Combatant vtable `0x005A5FAC` maps this slot to `0x0042E110`, which sets `combatant+0x304 = 1`. Therefore this method enables status updates for every combatant in the group.
 
 ### Disable all combatants
 
-Method `0x00422812) iterates the same list. The iterator's current child pointer is `[parent+0xEC]) (the same field as `[listBase+0x1C])); it calls that child's virtual slot `+0x1C) on each iteration.
+Method `0x00422812` iterates the same list. The iterator's current child pointer is `[parent+0xEC]` (the same field as `[listBase+0x1C]`); it calls that child's virtual slot `+0x1C` on each iteration.
 
-Combatant vtable `0x005A5FAC) maps slot `+0x1C) to `0x0042E1DA). That method calls `0x0042E701) to restore the current active effect and then sets `+0x304 = 0). Therefore the group disable operation restores active effects and disables status updates for each combatant.
+Combatant vtable `0x005A5FAC` maps slot `+0x1C` to `0x0042E1DA`. That method calls `0x0042E701` to restore the current active effect and then sets `+0x304 = 0`. Therefore group disable restores active effects and disables status updates for every combatant.
 
 ### Higher-level wrapper
 
-A second vtable, `0x005A5DC0), contains:
-- slot `+0x18) → `0x004217C2), which calls group enable method `0x00422A30);
-- slot `+0x1C) → `0x004217B1), which calls group disable method `0x00422812).
+Controller vtable `0x005A5DC0` maps slot `+0x18` to `0x004217C2` (group enable) and slot `+0x1C` to `0x004217B1` (group disable). These wrapper methods call `0x00422A30` / `0x00422812` respectively.
 
-The wrapper constructor path at `0x0041ED58) installs vtable `0x005A5DC0). The methods are therefore real lifecycle methods on a higher-level controller, not speculative matches based only on equal virtual offsets.
+Controller constructor path is `0x0041E99D`, with vtable assignment at `0x0041EBC8`. `0x0041ED58` is cleanup/destruction, not construction.
 
-**Подтверждено:** group children are combatants; group enable invokes each combatant's `0x0042E110); group disable invokes each combatant's `0x0042E1DA); the disable path restores active effects; wrapper methods `0x004217C2) / `0x004217B1) connect the higher-level controller to these group operations.
+**Подтверждено:** group children are combatants; group enable invokes each combatant's `0x0042E110`; group disable invokes each combatant's `0x0042E1DA`; disable restores active effects; wrapper methods connect the higher-level controller to group operations.
 
-**Не установлено:** which higher-level callsites invoke wrapper virtual slots `+0x18) / `+0x1C) on the `0x005A5DC0) controller, what exact gameplay phases those transitions represent, and whether the disable method is reached after Critical A dispatch but before the next incoming hit.
+**Не установлено:** which higher-level callers invoke controller virtual slots `+0x18` / `+0x1C`, the exact gameplay phase represented by those calls, and whether disable occurs after Critical A activation but before the next incoming hit.
 
-**Отдельное исключение:** generic helpers `0x0058F4A9) / `0x0058F4D0) are not this group manager; they iterate scene/render objects and remain excluded from combatant status-gate analysis.
+**Отдельное исключение:** generic helpers `0x0058F4A9` / `0x0058F4D0` iterate scene/render objects created by `0x0058F3A3`; they are not this combatant-group manager.
 
 ## 14.74. State-machine calls into the combatant-group controller
 
-Further cross-reference traced the controller wrappers that operate the combatant group.
+Further cross-reference traced the state-machine path that invokes the group lifecycle wrappers.
 
 ### Controller and state-machine classes
 
-- Controller vtable `0x005A5DC0) maps slot `+0x18) to `0x004217C2) (group enable) and slot `+0x1C) to `0x004217B1) (group disable).
-- The controller constructor is `0x0041E99D); it installs vtable `0x005A5DC0) at `0x0041EBC8). The similarly named `0x0041ED58) path is cleanup/destruction and also writes the vtable during teardown.
-- State-machine class vtable `0x005A7870) maps its update method at slot `+0x08) to `0x004A7A98). Its constructor `0x004A5BA9) stores a supplied controller pointer in the state-machine object's `+0x08) field.
-- `0x004A7A98) reads the controller's `+0x284) through getter `0x0042106C), branches on state values 0, 9 and 10, then reaches methods that invoke the controller object's virtual slots `+0x18) / `+0x1C).
+- Controller vtable `0x005A5DC0` maps slot `+0x18` to `0x004217C2` (group enable) and slot `+0x1C` to `0x004217B1` (group disable).
+- State-machine class vtable `0x005A7870` maps its update method at slot `+0x08` to `0x004A7A98`. Its constructor `0x004A5BA9` stores a supplied pointer in the state-machine object's `+0x08` field.
+- `0x004A7A98` reads the object stored at state-machine `+0x08` through getter `0x0042106C` (which reads `+0x284`), branches on state values 0, 9 and 10, and invokes that object's virtual slots `+0x18` / `+0x1C` in the corresponding transition branches.
 
 ### Activation/deactivation branch
 
-The state-machine paths around `0x004A7A98) have two relevant branches:
-- controller state 9 reaches `0x004A7B03); when the associated event/resource byte `[entry+0x05]) is nonzero, `0x004A7BFC) runs and calls controller slot `+0x18), which maps to `0x004217C2) and enables status updates for the combatant group;
-- controller state 10 reaches `0x004A7B72); when the byte is zero, the path calls controller slot `+0x1C), mapping to `0x004217B1) and disabling status updates for the combatant group.
+- State value 9 reaches `0x004A7B03`; when the associated event/resource byte `[entry+0x05]` is nonzero, `0x004A7BFC` calls the stored object's slot `+0x18`. If the stored object is the controller class `0x005A5DC0`, this resolves to `0x004217C2` and enables status updates for the combatant group.
+- State value 10 reaches `0x004A7B72`; when the byte is zero, the path calls the stored object's slot `+0x1C`. For controller vtable `0x005A5DC0`, this resolves to `0x004217B1` and disables status updates for the combatant group.
 
-The parallel state-machine paths `0x004AF2F3) / `0x004AF057) also invoke the controller's slots `+0x18) / `+0x1C), in addition to their separate scene-object collection operations. The scene collection calls must not be confused with the controller's combatant-group operations.
+Parallel state-machine paths `0x004AF2F3` / `0x004AF057` also invoke virtual slots `+0x18` / `+0x1C` on their stored controller-like object, in addition to separate scene-object collection operations.
 
 ### Consequence for Critical A
 
-This is now a confirmed static path from a state machine to group-wide combatant status enable/disable:
-1. controller slot `+0x18) → `0x004217C2) → `0x00422A30) → each combatant slot `+0x18) → `0x0042E110) → `+0x304 = 1);
-2. controller slot `+0x1C) → `0x004217B1) → `0x00422812) → each combatant slot `+0x1C) → `0x0042E1DA) → `0x0042E701) restores active effect, then `+0x304 = 0).
+If these state-machine objects carry the controller instance, the disable transition produces this chain: controller slot `+0x1C` → `0x004217B1` → `0x00422812` → each combatant slot `+0x1C` → `0x0042E1DA` → `0x0042E701` restores active effect, then `+0x304 = 0`.
 
-Thus the state machine can remove Critical A from every combatant in the group when it takes the disable branch. The exact semantic names of state 9/10 and whether the disable branch occurs after the 250 ms Critical A dispatch but before the next damage event remain unknown.
+That would remove Critical A from every combatant in the group when the disable branch runs. However, the exact constructor argument passed into state-machine `+0x08` has not yet been tied byte-for-byte to the controller instance constructed at `0x0041E99D`; therefore this final pointer identity remains a high-confidence mapping, not a fully closed proof.
 
-**Подтверждено:** controller/state-machine vtable mapping; controller pointer field in the state-machine object; state-value branches and event-byte conditions; group-wide combatant enable/disable chain.
+**Подтверждено:** controller and state-machine vtable mappings; state values and event-byte branches; virtual-slot callsites from the state machine; group-wide enable/disable implementation.
 
-**Не установлено:** the gameplay meaning and duration of states 9/10; the full caller chain that supplies the controller pointer to `0x004A5BA9); whether the relevant Critical A test scenario crosses the disable branch in its active window.
+**Не установлено:** the exact type/provenance of the state-machine constructor argument; game-facing names and duration of states 9/10; whether the relevant Critical A scenario crosses the disable branch during its active window.
 
 **Эксперимент:** не проводился.
-
 ## 14.69. Critical A queue ordering, single active slot, replacement and `record+0x24`
 
 Разобраны queue consumer `0x0042EE65` и соседние registration/expiry paths на предмет stacking и неиспользуемых record fields.
