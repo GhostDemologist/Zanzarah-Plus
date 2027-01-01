@@ -2468,3 +2468,22 @@ Branch 0x0042F248:
 **Подтверждено:** Support Type ID 12 lookup, result+0x10 gate, умножение result+0x00 на Support parameter, recursive call на owner/source object; три прямых call sites 0x0042E384.
 
 **Открыто:** игровое назначение result+0x10; конкретная связь Support Type ID 12 с именованным эффектом; runtime-порядок при одновременной активации Support Type ID 12 и Attack Type ID 13.
+
+
+## 14.28. Уточнение result+0x10 gate в Support Type ID 12 path
+
+Проверены initializer 0x0042F8AB, producer hit result 0x004497C5 и post-hit consumer 0x0042E263.
+
+0x0042F8AB инициализирует result structure:
+- +0x00 = 0;
+- +0x04 = 0;
+- +0x08 = 0;
+- +0x0C = -1;
+- +0x10 = 1;
+- +0x11 = 0.
+
+0x004497C5 затем записывает +0x08/+0x0C и устанавливает +0x11 при наличии соответствующего Attack Behaviour record. В просмотренном полном теле 0x004497C5 поле +0x10 не изменяется. 0x0042E263 также не записывает result+0x10.
+
+Следовательно, в стандартном hit path через 0x0043A4B6 result+0x10 остаётся равным 1 после initialization. Поэтому дополнительная проверка result+0x10 внутри 0x0042E384 не отсекает обычные hit results этого пути: фактическим условием secondary damage становится наличие ненулевого Support Type ID 12 parameter. Возможность внешнего изменения result+0x10 в иных caller contexts не исключена, но в исследованном стандартном path такого изменения не найдено.
+
+Это уточняет §14.27: result+0x10 следует считать default-enabled gate для secondary Support Type ID 12 path в стандартном hit flow, а не установленным признаком critical hit.
