@@ -27,7 +27,7 @@
 | 8 | `0x0042F1BA` | Очищает byte `combatant+0x2FD`. | Устанавливает `+0x2FD = 1`. |
 | 10 | `0x0042F205` | Устанавливает `+0x2FF = 1`; записывает `+0x310 = queue due-time + record+0x20`. | Очищает `+0x2FF`. |
 | 11 | `0x0042F1D2` | Сохраняет Support component `+0xC8` и умножает его на `record+0x1C`. | Восстанавливает Support `+0xC8`. |
-| 12 | `0x0042F1F9` | Устанавливает byte `combatant+0x300 = 1`. | Очищает `+0x300`. |
+| 12 | `0x0042F1F9` | Устанавливает byte `combatant+0x300 = 1`; flag читается action/spell-selection path. | Очищает `+0x300`. |
 | 14 | `0x0042F22E` | Сохраняет `[combatant+0x58]+0x2C` и умножает его на -1.0 (меняет знак). | Восстанавливает исходное `+0x2C`. |
 | 15 | `0x0042F248` | Ищет подходящий entity в bounded collection и передаёт найденный объект во внешние interface methods. | Отдельной ветви restore нет. |
 | 16 | `0x0042F2AE` | При `[combatant+0x2B8] == 1` сохраняет resource/interface state и устанавливает `+0x302 = 1`. | Очищает `+0x302` и восстанавливает resource/interface snapshot. |
@@ -58,7 +58,36 @@ Attack indices 6–10 имеют Type ID 6 и parameters `+0x1C = 5/10/25/30/50`
 
 При `[combatant+0x2B8] == 1` ветка сохраняет состояние внешнего resource/interface объекта и устанавливает flag `+0x302`. Restore branch очищает flag и восстанавливает snapshot. Полный игровой смысл интерфейса и условия достижения ветви не установлены.
 
-## 4. Ограничения общего restore switch
+## 4. Type ID 12 — Critical A index `0x26` / Instant spell burst
+
+Attack/Critical Hit Behaviour index `0x26` (decimal 38) имеет:
+- Type ID `[record+0x04] = 12`;
+- `record+0x18 = 1`;
+- `record+0x20 = 1`;
+- `record+0x24 = 0.3`;
+- embedded string `Instant spell burst`.
+
+Apply dispatcher `0x0042F1F9` устанавливает `combatant+0x300 = 1`; restore dispatcher `0x0042E77F` очищает этот byte.
+
+### Reader и action-selection path
+
+В combatant update path `0x0041F780–0x0041F8B7` flags `+0x300`, `+0x301`, `+0x302` участвуют в action-selection branch. При `+0x300 != 0` routine:
+
+1. вызывает `0x0042A601` и `0x004203AC`;
+2. потребляет следующее значение общего random pool;
+3. выбирает один из двух stored candidates `[object+0x17F0]` / `[object+0x17F4]` по random thresholds;
+4. вызывает `0x0041566A`, затем vtable method at `+0x14` с selector `0x1E`;
+5. вызывает `0x0042B246` и очищает flags `+0x300..+0x302`.
+
+Это подтверждает, что `+0x300` является входом в action/spell-selection path. Точное игровое имя выбранного действия и условия вызова routine относительно других update phases пока не установлены.
+
+### Queue/expiry mismatch
+
+`0x0042E384` задаёт expiry как `hitTime + record+0x20` и ставит запись в очередь с due-time `hitTime + 250 ms`. Для index `0x26` expiry равен `hitTime + 1 ms`, то есть наступает задолго до queue activation. Combatant update path сначала обрабатывает queue через `0x0042EE65`, затем expiry через `0x0042E62E`; поэтому на стандартном queue path Type ID 12 flag `+0x300` выставляется уже после записанного expiry и очищается следующим expiry pass в том же update routine.
+
+Это указывает на несогласованность duration и activation delay, но не объясняет само по себе наблюдавшиеся мгновенную смерть игрока, остановку вражеской феи и сбой анимации. Не установлено, соответствует ли Spell Effect variable `0x26` этому Critical A index, существует ли другой producer path, обходящий queue delay, и какой object/action получает fatal result.
+
+## 5. Ограничения общего restore switch
 
 Restore switch `0x0042E701` содержит entries для Type IDs 1–16, но не для всех ветвей одинаково:
 - Type IDs 2, 3, 7, 8, 9, 10, 11, 12, 13, 14 и 16 имеют описанные restore operations;
@@ -67,8 +96,8 @@ Restore switch `0x0042E701` содержит entries для Type IDs 1–16, н�
 
 Type IDs 17–21 используют отдельный component-state cleanup path.
 
-## 5. Источники
+## 6. Источники
 
 - [Общая архитектура Effects](../README.md).
 - [Attack/Critical Hit Behaviour table](../../exe-analysis/spell-behaviour-tables.md), §4.
-- [Журнал общей инфраструктуры и dispatcher](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.9–14.12, 14.18–14.25.
+- [Журнал общей инфраструктуры и dispatcher](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.9–14.12, 14.18–14.25, 14.56.
