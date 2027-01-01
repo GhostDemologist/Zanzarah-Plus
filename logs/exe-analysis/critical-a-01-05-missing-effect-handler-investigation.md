@@ -3245,3 +3245,30 @@ Type ID 11 lookup находится вне ветви `BL` successful critical 
 **Эксперимент:** runtime-тест не проводился.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.55. Reassessment: Attack Type ID 13 flag path is not yet a proven explanation for Soul Thief
+
+Сверена статическая цепочка §14.48 с полным Attack/Critical Hit Behaviour table in `docs/reverse-engineering/exe-analysis/spell-behaviour-tables.md` (SHA `003823683a1b44c5ab2e4982f430a5a6b5705b3a`) и lifecycle queue/expiry из §§13, 14.22 и 25.4.
+
+### Actual records
+
+- Critical A index `0x26` (38), embedded label `Instant spell burst`: Type ID 12, `record+0x18=1`, `record+0x20=1`.
+- Critical A index `0x27` (39), embedded label `Enemy take own damage`: Type ID 13, `record+0x18=1`, `record+0x20=1`.
+
+### Timing consequence
+
+`0x0042E384` sets expiry to `hitTime + record+0x20` and enqueues the record for activation at `hitTime + 250`. For both records above, expiry is `hitTime + 1`, while activation is scheduled for `hitTime + 250`. The combatant update path processes the queue with `0x0042EE65` and then checks expiry with `0x0042E62E` in the same update routine. Thus, when Type ID 12/13 flag is finally set by the queue dispatcher, its recorded expiry is already in the past; the following expiry pass immediately calls restore dispatcher `0x0042E701` and clears the flag (`+0x300` for Type ID 12, `+0x301` for Type ID 13).
+
+Consequently, the conditional source-side secondary call described in §14.48 is a real caller path if target `+0x301` is already set at the time of a hit, but the standard Critical A index `0x27` record does not appear to keep that flag alive until a later hit. It is therefore **not established** that Attack Type ID 13 explains the observed persistent extra damage to caster.
+
+### Competing mechanisms that must remain separate
+
+- Support index `0x2F` / Type ID 12 is a separate reflect path: on target-associated component it returns `0.5` and `0x0042E384` transfers half of the damage delta to the other combatant. This is a statically plausible source of caster-side damage if that Support record is active, but no FBS03 row mapping to Soul Thief is established.
+- Support index `0x2E` / Type ID 11 is a separate lifesteal path: it heals the source by `-resultDelta * multiplier`; it does not explain extra damage to source.
+- Attack/Critical A index `0x27` / Type ID 13 sets a temporary `+0x301` flag; its secondary source call path exists, but its 1-unit expiry versus 250-unit queue delay makes persistent activation doubtful on the standard queue path.
+
+**Подтверждено:** exact Attack table records and their Type IDs/`+0x20` values; queue delay and expiry ordering; separate code paths for Attack Type ID 13, Support Type ID 12 reflection, and Support Type ID 11 lifesteal.
+
+**Не установлено:** какой из этих records/paths реально связан с FBS03 Spell Effect variable `0x27` in the observed spell; whether other producer paths bypass the 250-unit queue delay; runtime scheduling order and actual symptom reproduction.
+
+**Вывод:** не считать §14.48 достаточным доказательством причины Soul Thief. Для точного mapping требуется конкретная FBS03 Spell row / column-13 value and its A/P table selection; для симптома — runtime trace of the observed cast/hit.
