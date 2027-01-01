@@ -4,7 +4,7 @@
 
 ## Общая инфраструктура
 
-- [ ] Проследить создание, инициализацию, владельца и lifecycle associated counter object, который проверяет `0x0043A82B`; установить, кто задаёт и пополняет `counter+0x1C).
+- [ ] Проследить создание, инициализацию, владельца и lifecycle associated counter object, который проверяет `0x0043A82B`; установить, кто задаёт и пополняет `counter+0x1C.
 - [ ] Установить источник и семантику property ID 7, включая назначение значений 0–5 и условие обхода decrement при ID 7 == 5.
 - [ ] Разобрать все 21 callsite `0x0043A82B` по вызываемому Support Type ID, fallback и context object; отделить lookup-и, где counter реально влияет на результат.
 - [ ] Установить clock source/frequency и единицы времени для queue due-time, active expiry и timer Type ID 10. Не считать значения 250/5000 миллисекундами без подтверждения clock producer.
@@ -45,7 +45,8 @@
 
 ### State transitions и Support gates
 
-- [ ] Установить смысл Support component `+0x78` и helper `0x0042B11C` для Support Type ID 13; отделить фактическое действие от embedded string.\n- [ ] Установить runtime reachability Active dispatcher Type IDs 17–21 и соответствие masks 1–5 игровым состояниям.
+- [ ] Установить смысл Support component `+0x78` и helper `0x0042B11C` для Support Type ID 13; отделить фактическое действие от embedded string.
+- [ ] Установить runtime reachability Active dispatcher Type IDs 17–21 и соответствие masks 1–5 игровым состояниям.
 - [ ] Установить игровые названия и условия состояний 1–5, задаваемых Active dispatcher Type IDs 17–21.
 - [ ] Проверить, какие Support Type IDs 14–19 действительно работают как immunity gates, учитывая fallback 1.0 и совпадающий parameter 1.0 у записей.
 - [ ] Проследить корректность cleanup/restore при смене состояний и повторной активации.
