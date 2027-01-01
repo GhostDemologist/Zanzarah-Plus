@@ -420,7 +420,7 @@ Combined evidence confirms that Support P indices 5–9 are the +20/+40/+60/+80/
 
 ### 17.3. Critical-hit-only group is separate
 
-Indices 10–14 are initialized as Type ID 7, with float values 1.2, 1.4, 1.6, 1.8 and 2.0 respectively. The main damage function separately queries Type ID 7 from the current spell context. This is consistent with the user crosswalk's separate critical-hit-only +20–100% group and must not be mixed with per-hit Type ID 5.
+Indices 10–14 are initialized as Type ID 7, with float values 1.2, 1.4, 1.6, 1.8 and 2.0 respectively. The main damage function separately queries Type ID 7 from the current spell context. This is the separate Support Behaviour critical-hit-only group (+20–100% on a critical hit). It is not the Attack/Critical Hit Behaviour group `Critical A 0x01–0x05`, which is routed through getter `0x004946C4` and the status-list Type ID 1 handler. Do not mix these tables or their indices.
 
 ### 17.4. Resolution of the earlier Type ID 11 candidate
 
@@ -467,3 +467,33 @@ In the current original sample and all four supplied modified samples, the 91-by
 7. **Жизненный цикл таблицы:** runtime Support Behavior table имеет 55 записей по 0x2C; её constructor/destructor и getter описаны выше. При переносе нужно решить, использовать ли native getter/table или собственную неизменяемую карту, но не создавать вторую несовместимую копию значений без необходимости.
 
 Это описание требований к совместимости, не предложение менять EXE или Launcher/DLL. Реализация не начиналась.
+## 20. Разграничение Support Behaviour и Attack/Critical Hit Behaviour
+
+**Коррекция предмета исследования (2027-01-01).** Предыдущие §§14–19 и EXE-F-014–020 описывают Support Behaviour и не являются исследованием целевого эффекта Attack Behaviour `Critical Hit - 20–100% more damage`. Их результаты по Support P нельзя использовать как доказательство реализации целевого Attack Behaviour.
+
+В оригинальном EXE используются отдельные таблицы и getter-функции:
+- Support Behaviour: getter `0x004946F7`, 55 записей; это отдельная система поддержки.
+- Critical Hit / Attack Behaviour: getter `0x004946C4`, 43 записи (индексы `0x00–0x2A`). Именно к этой таблице относятся записи Critical A `0x01–0x05`, исследованные в [critical-a-01-05-missing-effect-handler-investigation.md](../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
+
+### 20.1. Уже подтверждённый Attack Behaviour путь
+
+По журналу Critical A `0x01–0x05` для оригинального `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) статически установлено:
+
+- Getter `0x004946C4` возвращает запись из таблицы по base `0x005FEA50`, stride `0x2C`.
+- Инициализатор `0x00499C13` вызывает конструктор `0x00499B7E` для пяти записей `0x01–0x05`.
+- У всех пяти записей `[record+0x04] = 1`; `[record+0x1C]` содержит соответственно `1.2`, `1.4`, `1.6`, `1.8`, `2.0`; `[record+0x20] = 5000`.
+- Critical A record pointer передаётся из результата атаки через `0x0042E384` в status list, создаваемый `0x0042EE23`.
+- Consumer `0x0042EE65` dispatch-ит по `[record+0x04]`; Type ID 1 path `0x0042EEE0–0x0042EF01` сохраняет прежний `[ESI+0x31C]` и умножает его на `[record+0x1C]`.
+- Временная граница формируется в `0x0042E384` как `EBX + [record+0x20]`; `0x0042E62E` проверяет истечение, а `0x0042E701` восстанавливает прежний множитель.
+
+Это подтверждённая статическая цепочка Attack/Critical Hit Behaviour. Она не использует Support P indices `0x05–0x09` и не должна описываться через Support Type ID 5.
+
+### 20.2. Что остаётся открытым именно для Attack Behaviour
+
+Наличие и действие общего обработчика Type ID 1 статически подтверждены. Не закрыты runtime-достижимость ветки для каждого эффекта, точный смысл state/flags `[ESI+0x314]`, `[ESI+0x303]`, `[ESI+0x304]`, `[ESI+0x2DC]`, а также соответствие времени `5000` реальным пяти секундам в игровом clock domain. Поле `[record+0x24]` для пяти записей также пока не имеет установленной семантики.
+
+Отдельно следует проверить индексы `0x01–0x04`, явно обозначенные пользователем как целевой диапазон, и не предполагать без проверки, что пятая запись `0x05` обязательно входит в ту же требуемую группу. Существующий журнал исследовал все пять записей `0x01–0x05`.
+
+### 20.3. Support Behaviour findings remain separate
+
+Результаты §§7–19 о Support Behaviour могут оставаться полезными для общей формулы урона и соседних механик, но они не отвечают на вопрос о Attack Behaviour `Critical Hit - 20–100% more damage`. В частности, Support P `0x0A–0x0E` (Type ID 7) — отдельная support-ветка критического урона; её нельзя отождествлять с Critical A / Attack Behaviour `0x01–0x05`.
