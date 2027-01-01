@@ -509,16 +509,15 @@
 Один неудачный поиск по буквальному ключевому слову недостаточен. При необходимости использовать несколько ключевых слов и смежных терминов, проверять документы, на которые ссылаются найденные записи, и учитывать старые журнальные разделы с последующими исправлениями. Новую задачу создавать только после того, как установлено, что существующие материалы не отвечают на поставленный вопрос.
 
 
-### EXE-F-013 — Support Behavior Type ID 11 в основном damage path
+### EXE-F-013 — Support Behaviour Type ID 11: conditional damage-to-HP transfer
 
-- **Статус:** подтверждено — оригинальный EXE для lookup, арифметики и вызова HP setter; игровое назначение Type ID 11 не установлено.
+- **Статус:** подтверждено статическим анализом оригинального EXE для lookup, арифметики, owner/source context и вызова HP updater; runtime-активация зависит от associated counter gate.
 - **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
-- **Результат:** в `0x004497C5), после основного integer damage calculation, запрашивается Support Behavior Type ID 11 через `0x0043A82B). Ненулевой float из `[record+0x1C]` умножается на integer damage и передаётся в `0x0042F6CA), которая при выполнении объектного/флагового условия вызывает HP setter `0x00439643). Это отдельный условный HP side effect; не доказано, что он представляет увеличение основного урона активного заклинания.
-- **Разграничение:** Type ID 11 не равен Spell.Behavior index. Соседняя проверка Type ID 6 в caller `0x0043A5D5` выполняет сложение float с damage result и пока не связана доказательствами с Type ID 11 или активным заклинанием.
-- **Ограничения:** raw FBS03 отсутствует в проверенных материалах; неизвестны реальные значения Type ID 11, назначение эффекта и точный объект-получатель дополнительного HP изменения.
-- **Основной документ:** [effects/passive/hit-response.md](effects/passive/hit-response.md); историческая детализация lookup — [spell-damage-formula.md](exe-analysis/spell-damage-formula.md), §13. **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
-- **Следующий шаг:** получить raw FBS03, связать Spell.Behavior index с Type ID/value, затем проследить context/target цепочку `0x42F6CA` и основной result consumer.
-
+- **Результат:** Support index 46 имеет Type ID 11 и parameter 1.0. В `0x004497C5` lookup Type ID 11 использует fallback 0. При успешном lookup отрицательный signed damage delta инвертируется, умножается на parameter и передаётся в `0x0042F6CA` для owner/source object; при прохождении object/flag gate HP-like component обновляется через `0x00439643`. Для обычного damage delta это арифметически соответствует восстановлению HP на owner/source side.
+- **Activation gate:** `0x0043A82B` возвращает parameter только при property ID 7 == 5 либо при ненулевом associated counter; во втором случае counter уменьшается на 1. При непрохождении условия возвращается fallback 0. Наличие Support record само по себе не гарантирует transfer.
+- **Разграничение:** Type ID 11 не равен Spell.Behavior index. Это отдельный side path, не множитель основного SpellF damage. Не объединять его с Support Type ID 12 Reflect или Attack Type ID 13.
+- **Ограничения:** raw FBS03 отсутствует; конкретные Spell rows, runtime counter lifecycle и частота активации не установлены.
+- **Основной документ:** [effects/passive/hit-response.md](effects/passive/hit-response.md). Исторический анализ основного damage caller — [spell-damage-formula.md](exe-analysis/spell-damage-formula.md), §13; общая архитектура — [effects/README.md](effects/README.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
 ### EXE-F-014 — два контекста Support Behavior lookup и кандидат Support P 0x05–0x09
 
 - **Статус:** подтверждено — оригинальный EXE для двух разных входных контекстов Type ID 5/1; связь конкретных Support P indices с Type ID остаётся гипотезой.
@@ -584,7 +583,7 @@
 - **Update method:** `0x0042DC18` is the first virtual method in vtable `0x005A5FAC`; it forwards the time pointer to the status consumer and expiry check when state +0x314 is 5 and flag +0x304 is set.
 - **Duration:** record+0x20=5000 is used as the expiry offset; another timer uses +1000. Millisecond interpretation is plausible but not yet proven because the time producer/frequency has not been traced.
 - **Open:** runtime reachability, exact seconds, stacking/replacement behavior and player/enemy object identity.
-- **Primary log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
+- **Primary document:** [effects/active/critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md). **Primary log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
 
 ### EXE-F-023 — Critical A: result registration, HP multiplier and independent gates
 
