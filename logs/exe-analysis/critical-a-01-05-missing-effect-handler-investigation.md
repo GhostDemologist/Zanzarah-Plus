@@ -1431,3 +1431,12 @@ Manager method 0x00422A30 проходит descriptor this+0xD0 и вызыва�
 - result+0x10 и receiver+0x301: требуется найти writers и установить их значения/роль по caller paths.
 
 Следующий этап: найти writers result+0x10; проследить Type ID 13 → receiver+0x301 и secondary call; завершить caller/lifecycle analysis 0x00422A30/0x00422812; доказать отношение descriptor +0xD0 к target table +0xCEC; закрыть семантику состояний +0x314.
+
+
+## 31. T9 — дополнительный writer +0x301 вне Type ID 13
+
+Полный поиск прямых обращений к combatant offset +0x301 выявил writer, не учтённый в прежней модели. Помимо constructors (zero), Type ID 13 branch 0x0042F222 (set 1) и restore 0x0042E787 (clear), routine 0x0041F650–0x0041F99x устанавливает +0x301=1 по условию float [actionData+0x4C] > constant 0x005A5DB8 (0x0041F795). В той же routine +0x301 участвует в gate вместе с +0x300 (0x0041F7A9–0x0041F7B9), затем выполняется action path; оба flags позднее очищаются (0x0041F8A9–0x0041F8B0).
+
+Это доказывает, что +0x301 не является исключительно следствием Type ID 13. Поскольку caller 0x0043A4B6 использует receiver+0x301 для второго вызова 0x0042E384 на другом receiver, secondary call нельзя автоматически классифицировать как Type ID 13, reflection или redirect. Требуется установить caller routine 0x0041F650, смысл actionData+0x4C/constant 0x005A5DB8 и identity второго receiver.
+
+**Статус:** подтверждены минимум два независимых writers +0x301; назначение второго writer и отношение к secondary damage recipient открыты.
