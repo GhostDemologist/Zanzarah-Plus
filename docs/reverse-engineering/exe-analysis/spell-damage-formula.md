@@ -496,29 +496,23 @@ Within the direct references found in the disassembly, there is no additional co
 
 Combatant vtable `0x005A5FAC` contains:
 - slot 0: `0x0042DC18`, per-combatant update method;
-- slot 6 (`+0x18)): `0x0042E110`, enables status-list updates by setting `combatant+0x304 = 1`;
-- slot 7 (`+0x1C)): `0x0042E1DA`, disables status-list updates.
+- slot 6 (`+0x18`): `0x0042E110`, enables status-list updates by setting `combatant+0x304 = 1`;
+- slot 7 (`+0x1C`): `0x0042E1DA`, disables status-list updates.
 
-The update method `0x0042DC18` enters the status/effect update block only when:
-- `combatant+0x314 == 5`;
-- `combatant+0x304 != 0`.
-
-When enabled, it calls:
-- `0x0042EE65` — queued Behaviour dispatch;
-- `0x0042E62E` — active effect expiry/update;
-- `0x0042EDAC` and `0x0042ED0C` — other timed HP/status updates.
+The update method `0x0042DC18` enters the status/effect update block only when `combatant+0x314 == 5` and `combatant+0x304 != 0`. When enabled, it calls `0x0042EE65` (queued Behaviour dispatch), `0x0042E62E` (active effect expiry/update), and other timed HP/status update helpers.
 
 The disable method `0x0042E1DA` calls `0x0042E701` before clearing `+0x304`. Therefore, disabling status updates also restores any currently active restorable effect, including Type ID 1's saved damage multiplier. This is a concrete cancellation path independent of the final damage arithmetic.
 
-A confirmed combatant-group lifecycle path was found in the separate manager object:
-- `0x004227C1` iterates the child list at `+0xD0) and reads each child's `+0x284` HP-component pointer and component `+0x5C) HP field. This establishes that these list entries are combatants.
-- `0x00422A30` iterates the same list and calls each child object's virtual slot `+0x18). For combatant vtable `0x005A5FAC), this is `0x0042E110), which enables status updates by setting `+0x304 = 1).
-- `0x00422812` iterates the same child list and calls virtual slot `+0x1C). For combatant vtable `0x005A5FAC), this is `0x0042E1DA), which restores the current active effect and disables status updates.
-- Wrapper methods `0x004217C2) (enable) and `0x004217B1) (disable) call these group methods. Their vtable is `0x005A5DC0), where they occupy slots `+0x18) and `+0x1C).
+### Confirmed combatant-group lifecycle path
 
-This is a confirmed code path that enables/disables status updates across the combatant group. The exact higher-level game-state callers of the wrapper virtual methods `0x004217C2) / `0x004217B1) and whether disable occurs between Critical A activation and the next hit remain open.
+- `0x004227C1` iterates the child list at parent `+0xD0` and reads each child's `+0x284` HP-component pointer and component `+0x5C` HP field. This establishes that these list entries are combatants.
+- `0x00422A30` iterates the same list and calls each child object's virtual slot `+0x18`. For combatant vtable `0x005A5FAC`, this is `0x0042E110`, which enables status updates.
+- `0x00422812` iterates the same child list and calls virtual slot `+0x1C`. For combatant vtable `0x005A5FAC`, this is `0x0042E1DA`, which restores the current active effect and disables status updates.
+- Wrapper methods `0x004217C2` (enable) and `0x004217B1` (disable) call these group methods. Their wrapper vtable is `0x005A5DC0`, where they occupy slots `+0x18` and `+0x1C`. The controller constructor path is `0x0041E99D` (vtable assignment at `0x0041EBC8`); `0x0041ED58` is its cleanup/destructor path, not the constructor.
 
-The earlier helpers `0x0058F4A9) / `0x0058F4D0) are a separate generic scene-object collection and are not evidence of combatant status toggling.
+The state-machine class at vtable `0x005A7870` stores a controller pointer in its `+0x08` field (constructor `0x004A5BA9`); its update method `0x004A7A98` reads controller state through `0x0042106C` and then calls the controller's virtual slots `+0x18` / `+0x1C` in the state-specific branches. The matching controller vtable `0x005A5DC0` maps those slots to `0x004217C2` / `0x004217B1`. The higher-level transition conditions and exact identity of the constructor argument still require final cross-reference confirmation.
+
+The earlier helpers `0x0058F4A9` / `0x0058F4D0` are a separate scene/render-object collection and are not evidence of combatant status toggling.
 
 ### 22.3. Queue replacement semantics
 
