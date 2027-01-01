@@ -120,7 +120,7 @@ Entry имеет размер `0x18`; record pointer хранится в `entry+
 
 Каталог намеренно не перечисляет все 43/55 записей по отдельности. Документы создаются только для групп, по которым уже есть конкретные сведения о структуре, lookup или обработке.
 
-## 6. Источники и границы доказательств
+## 6. Открытые вопросы\n\n- [OpenQuestions.md](OpenQuestions.md) — незакрытые вопросы по общей инфраструктуре, Active Effects, Passive Effects и пользовательскому crosswalk. Статусы задач при этом остаются в центральном knowledge register.\n\n## 7. Источники и границы доказательств
 
 - [Attack/Critical Hit и Support tables: layout, constructors, значения и строки](../exe-analysis/spell-behaviour-tables.md).
 - [Формула расчёта урона заклинания](../exe-analysis/spell-damage-formula.md) — арифметика SpellF и её входные параметры.
