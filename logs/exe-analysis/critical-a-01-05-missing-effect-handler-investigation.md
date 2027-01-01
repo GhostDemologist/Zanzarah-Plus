@@ -3305,3 +3305,32 @@ Apply dispatcher `0x0042F1F9` sets `combatant+0x300 = 1`; restore dispatcher `0x
 **Не установлено:** является ли `0x300` единственным входом в этот action branch; точный action selected by vtable selector `0x1E`; есть ли другой producer, который обходит 250-unit delay; соответствует ли FBS03 Spell Effect variable `0x26` этому Critical A index.
 
 **Эксперимент:** runtime tracing не проводился.
+
+## 14.57. Critical A index 0x1D / Type ID 8: no-support-spells gate
+
+Исследован Attack/Critical Hit Behaviour index `0x1D` (decimal 29), который в runtime table имеет Type ID 8 и embedded string `no support spells`.
+
+### Apply/restore
+
+- Apply dispatcher `0x0042F1BA` очищает receiver byte `+0x2FD` to 0.
+- Restore dispatcher `0x0042E751` устанавливает receiver byte `+0x2FD` to 1.
+- Record `0x1D` имеет `record+0x18=1`, `record+0x20=1`, `record+0x24=0.5`; на standard Critical A queue path expiry задаётся как `hitTime+1`, activation — `hitTime+250`.
+
+### Readers and gated behavior
+
+`+0x2FD` проверяется в нескольких spell/update paths:
+- `0x0042EA19`: при `+0x2FD==0` пропускается вызов `0x0043A735` для spell-loadup component update;
+- `0x0049CBD7` / `0x0049CE21`: `+0x2FD==0` прерывает аналогичный spell-loadup/update branch;
+- `0x00449B23`: после проверки существующего spell-slot object и его `[object+0x1C] != 0` возвращает true только если `[context+0x08]+0x2FD != 0`. Это явный gate для одного из spell-slot paths.
+
+Следовательно, Type ID 8 действительно управляет разрешением определённого support-spell/loadup path. Это согласуется с embedded string `no support spells`. Но из этих callsites нельзя доказать, что он блокирует только defensive spells, все support spells или само исполнение уже заряженного заклинания; установлено именно блокирование указанного update/eligibility path.
+
+### Queue timing consequence
+
+Для записи `0x1D` expiry `hitTime+1` предшествует activation `hitTime+250`. На standard queue path `0x0042EE65` сначала выставляет `+0x2FD=0`, а следующий `0x0042E62E` expiry pass в том же combatant update вызывает restore и возвращает `+0x2FD=1`. Поэтому запись не сохраняет запрет до следующего обычного spell/update pass; статически это выглядит как кратковременный флаг, который снимается в том же update.
+
+**Подтверждено:** index/type/parameters; apply/restore values; concrete readers; `+0x2FD` gates support-spell/loadup eligibility; duration/queue mismatch.
+
+**Не установлено:** точная категория spell-slot objects с `[object+0x1C] != 0`; блокирует ли этот gate defensive spells exclusively; существует ли другой producer path без 250-unit delay; runtime effect on already-charged or already-cast spells.
+
+**Эксперимент:** runtime spell-cast tests не проводились.
