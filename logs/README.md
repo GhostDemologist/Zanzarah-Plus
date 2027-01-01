@@ -69,3 +69,5 @@
 - [Original EXE: XP eligibility filter and post-battle participant pass](exe-analysis/original-xp-eligibility-and-participant-pass.md) — статическая проверка оригинального `zanthp.exe`: флаг `+0x2D8`, фильтр кандидатов на XP, отдельный проход участников и открытые вопросы по полноте списков.
 
 - [v13: menu canvas and unresolved crop](diagnostics/v13-menu-canvas-investigation.md) — исторический отчёт из беседы о поверхности 1920×1440, центральной плитке меню, пропущенных Blt, гипотезах обрезания и не подтверждённом runtime-сборе DumpFrames.
+
+- [Ранние DirectDraw / Direct3D7 трассировки](diagnostics/directdraw-d3d7-initial-trace.md) — архивные результаты Zanzarah(1)–(9).log: внутренние поверхности 640×480, backbuffer 1366×768, Direct3D7 viewport, resource surfaces, Blt/Flip и ранние UI-scaling эксперименты. Числа унаследованы из старого анализа и требуют сверки с raw logs; не смешивать с System(1).zip и v13.
