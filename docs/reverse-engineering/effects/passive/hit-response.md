@@ -16,7 +16,7 @@ Support index 46 / Type ID 11:
 1. Берётся `result+0x00` (signed damage delta), инвертируется и умножается на Type ID 11 parameter.
 2. Amount конвертируется через `0x00535370` (truncate toward zero).
 3. `0x0042F6CA` получает именно source/owner combatant из `[sourceContext+0x08]`.
-4. Helper проверяет `[source+0x284]\ != null` и `[source+0x303] != 0`; только затем вызывает `0x00439643`.
+4. Helper проверяет `[source+0x284] != null` и `[source+0x303] != 0`; только затем вызывает `0x00439643`.
 5. `0x00439643` меняет source HP field `[component+0x5C]`, ограничивает его диапазоном `0..[component+0x60]`, обновляет связанные counters/percentage fields и update flag.
 
 Для обычного отрицательного damage delta и multiplier 1.0 это восстанавливает source HP на величину, равную абсолютному рассчитанному damage delta, с ограничением max HP. Lookup находится вне ветви успешного critical check: Type ID 11 path сам по себе не требует critical hit.
