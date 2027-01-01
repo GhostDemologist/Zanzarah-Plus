@@ -9,6 +9,7 @@
 - [Идентификация исследуемых EXE](executable-samples.md) — SHA-256 и назначение полученных образцов.
 - [Строковые таблицы скриптовых команд](script-command-name-table.md) — ASCII-имена команд, первичные code references и сопоставление с zzdocs/zzio; полная opcode-диспетчеризация ещё не восстановлена.
 - [Преобразование FBS Spell.Mana и Spell.Damage](spell-data-mapping.md) — подтверждённые функции чтения столбцов 7/12 и таблицы значений в оригинальном EXE.
+- [Таблицы Attack/Critical Hit Behaviour и Support Behaviour](spell-behaviour-tables.md) — адреса runtime-таблиц оригинального EXE, layout записей, все индексы, Type ID, constructor parameters и embedded strings.
 - [Формула урона и эффекты заклинаний](spell-damage-formula.md) — восстановленная по оригинальному EXE формула SpellF/FinalF/Damage, Support Behaviour и сводка механики Attack/Critical Hit Behaviour (временный Critical A multiplier, регистрация, HP/queue gates и ограничения путей применения; §21). Подробная хронология Critical A находится в отдельном исследовательском журнале.
 - [Анализ небольших исправлений в clear candidate](clear-candidate-analysis.md) — полная карта четырёх малых модулей в `clear.exe`: сворачивание, значение Spell Damage 3, XP60 и номер заклинания для технических стихий.
 - [Сравнение оригинала и itemfx candidate](original-vs-itemfx-candidate.md) — PE-структура и бинарные диапазоны, отличающиеся между двумя образцами.
