@@ -727,7 +727,7 @@ Consumer 0x0042EE65 проверяет due time entry+0x10. После прим�
 
 ### 22.10. Type IDs 17–21: shared component-state transitions
 
-Type IDs 17–21 form a shared state-transition family rather than five independent HP damage handlers. They check Support Behaviour Type IDs, call cleanup helper 0x0042F4C0, then set one of masks 1–5 in component+0x68 via 0x00439563. Type IDs 20–21 perform the corresponding setup through helper functions 0x0042F330 and 0x0042F3BB; Type ID 19 uses 0x0042F404.
+Type IDs 17–21 form a shared state-transition family rather than five independent HP damage handlers. They query Support Behaviour Type IDs, compare the returned float values, call cleanup helper 0x0042F4C0, then set one of masks 1–5 in component+0x68 via 0x00439563. The lookups pass fallback 1.0, and the relevant Support records also have +0x1C = 1.0; therefore the zero comparisons do not by themselves prove presence-based immunity gates. Type IDs 20–21 perform the corresponding setup through helper functions 0x0042F330 and 0x0042F3BB; Type ID 19 uses 0x0042F404.
 
 0x0042F4C0 normalizes the previous component state before the new mask is applied. States 3 and 4 apply multiplicative modifiers with matching inverse cleanup:
 - state 3: Support fields +0xD0/+0xCC/+0xC8 ×0.7; cleanup ×1.4285714;
