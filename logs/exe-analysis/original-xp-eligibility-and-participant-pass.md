@@ -1,0 +1,89 @@
+# Original EXE: XP eligibility filter and post-battle participant pass
+
+**Date:** 2027-01-01  
+**Binary:** original `zanthp.exe` supplied in the current research session  
+**SHA-256:** `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`  
+**Format:** PE32 / i386; ImageBase `0x400000`; `.text` VA range begins at `0x401000`.
+
+This is a static re-check against the original executable. It is not a runtime trace and does not establish that every battle mode follows the same participant-registration path.
+
+## 1. Confirmed machine-code facts
+
+### 1.1 `0x42F7BD` is a byte getter
+
+The complete routine is:
+
+```asm
+0042F7BD  mov al, byte ptr [ecx+0x2D8]
+0042F7C3  ret
+```
+
+It returns the byte at offset `+0x2D8` of the object passed in ECX. The routine itself performs no comparison and assigns no semantic name to the field.
+
+### 1.2 The XP award candidate filter
+
+The post-battle processing code at `0x43B616–0x43B6A1` walks an array based at `[controller+0x1B8]`, using `[controller+0x1CC]` as the current index. For each entry (held in EDI), it:
+
+1. obtains the fairy object pointer from `[participant+0x284]`;
+2. rejects the entry if the fairy's current HP at `fairy+0x5C` is zero;
+3. calls `0x42F7BD` with the participant pointer and rejects the entry if the returned byte is zero;
+4. rejects the entry if current EXP at `fairy+0x4C` equals `0x3A98` (15000);
+5. otherwise advances into the XP award flow and increments `[controller+0xC0]`.
+
+The relevant instructions are visible at:
+
+- `0x43B63F–0x43B657`: fairy pointer, HP check, `+0x2D8` check;
+- `0x43B65D–0x43B66A`: current EXP cap check;
+- `0x43B68A`: increment of `[controller+0xC0]`.
+
+This confirms that `+0x2D8` is one gate in the existing XP-candidate filter. It does **not**, by itself, prove that the field means “belongs to player”, nor that every participant with the flag set is necessarily a player fairy in every battle type.
+
+### 1.3 A second pass over the participant container
+
+In the routine beginning at `0x43BAB2`, for battle-mode values 0 and 3, the code walks the sequence whose container is reached through `[controller+0x0C]+0xD0`. Each non-null entry is passed to `0x43C03A` with the destination container at `controller+0x1A8`.
+
+The same routine then performs another pass over the `+0xD0` sequence. For each non-null entry it calls `0x42F7BD`; if the returned byte is nonzero, it increments `[controller+0xB8]`. It subsequently reads the old accumulator through `0x4237B2` and divides it by `[controller+0xB8]` at `0x43BC0D`.
+
+Thus the `+0x2D8` flag is also used to form a divisor from the participant sequence. The code alone does not establish that this sequence is the complete union of both teams for every encounter, nor that the divisor's set is identical to the later XP-award candidate array.
+
+### 1.4 The accumulator
+
+`0x4237A5` adds its stack argument to `[ecx+0xBC]`; `0x4237B2` returns that accumulator. A call to `0x4237A5` occurs at `0x42E292`. The caller obtains the fairy's current HP from `[object+0x284]+0x5C`, combines it with a signed value, and adds the result to the accumulator. This is consistent with the accumulated-damage path discussed in the project, but the precise damage-event semantics require following the caller's upstream inputs and all callsites before being treated as a complete definition.
+
+## 2. Field initialization and state changes
+
+Static xref scanning of the original `.text` found these writes to byte offset `+0x2D8` on the relevant object:
+
+- `0x42D028`, `0x42D1C6`, `0x42D33C`: copy BL into the field during initialization/reset-like paths;
+- `0x42D42B`: writes zero;
+- `0x42DBF1`: writes one, immediately before calling `0x42F72F`;
+- `0x42E11F`: writes zero in a routine that also resets/updates adjacent participant state.
+
+The observed one-write at `0x42DBF1` and zero-write at `0x42E11F` indicate that the flag is stateful and can change during object lifecycle. They do not yet reveal the higher-level condition that makes the flag true. The surrounding state-machine methods and their callers remain to be traced.
+
+## 3. Corrections to earlier working interpretations
+
+- Do not describe `0x42F7BD` as a “player-side test”. It is only a getter.
+- Do not equate all objects with `+0x2D8 != 0` to the full player roster without runtime evidence.
+- The later XP-award filter is stricter: nonzero flag, nonzero current HP, and EXP below 15000.
+- The `+0xD0` participant sequence and the `+0x1B8` candidate array are distinct structures in the code. Their relationship and completeness have not been established for all modes.
+- The proposed set operation `EnemyFairies = AllBattleParticipants - PlayerFairies` remains a project hypothesis. The original EXE evidence currently supports an XP eligibility gate, not yet a universal side-classification contract.
+
+## 4. Experiments and validation status
+
+No live game execution, memory snapshot, or `-duelstart` trace was performed in this pass. Therefore:
+- the field's runtime values for known OWN/OTHER participants are unknown;
+- the completeness of the participant sequence for NPC support decks and arena-triggered participants is unknown;
+- the relationship between the divisor count at `[controller+0xB8]` and the later candidate count at `[controller+0xC0]` is not yet proven;
+- the exact meaning and lifecycle of `+0x2D8` remain open.
+
+## 5. Next static-analysis steps
+
+1. Trace callers of the state transitions around `0x42DBF1` and `0x42E11F`, including the meaning of the state value at `[participant+0x314]`.
+2. Trace construction/population of `[controller+0xD0]` and the candidate array `[controller+0x1B8]`; compare their insertions, removals and ownership.
+3. Follow all relevant callsites of `0x4237A5` and the damage path at `0x42E263` to characterize exactly what contributes to the old accumulator.
+4. Only after static tracing, use a reproducible `-duelstart` setup to validate known OWN/OTHER, dead, max-EXP and support-deck cases.
+
+## 6. Provenance and interpretation boundaries
+
+Addresses and instruction sequences above are facts from static disassembly of the identified original binary. Field names such as “participant”, “candidate” and “controller” are descriptive labels used in this report, not recovered source-level type names. No `zzio` behavior is used as proof of the original implementation.
