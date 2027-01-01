@@ -40,7 +40,8 @@
 ### Остальные dispatcher handlers
 
 - [ ] Установить игровые значения Attack Type IDs 2–8, 10–12 и 14–16, где пока подтверждено только code-level действие.
-- [ ] Для Type IDs 4, 5, 6 и 15 найти отдельные termination/cleanup paths, поскольку отдельной restore-ветви в `0x0042E701` не обнаружено.
+- [x] **Статическая lifecycle classification Type IDs 4/5/6/15 выполнена:** все соответствующие Critical A records имеют `record+0x18=2` и идут по special one-shot branch; dedicated restore bodies в `0x0042E701` отсутствуют. Type ID 4 изменяет jump-power component field и сохраняет старое значение в `+0x2F8` (его дальнейший owner/lifetime ещё не ясен); Type ID 5 сразу масштабирует два counter `+0x1C`; Type ID 6 наносит fixed HP delta; Type ID 15 выполняет entity search/teleport action. См. журнал §14.62.
+- [ ] Проверить runtime reachability и, отдельно, судьбу saved value `+0x2F8` у Type ID 4 и replenishment counter values после Type ID 5.
 - [ ] Установить, какие поля/ресурсы затрагивают Type IDs 2–5 и 11, и как их изменения связаны с игровыми характеристиками.
 - [ ] **Runtime reachability Type IDs 15/16 remains open.** Static code is now mapped: Type ID 15 / Critical A index `0x29` (`Teleport enemy`) performs a candidate search through `0x0042284C` and a virtual action chain; `record+0x18=2` makes it a one-shot path. Type ID 16 / index `0x2A` snapshots and restores interface/resource state through `0x0042F52C` / `0x0042F60A`, gated by `+0x2B8==1`; its `+0x302` flag is separate from `+0x300/+0x301` action flags. Standard queue delay 250 exceeds its 1-unit expiry. See §14.61. Need runtime trace and explanation of the `No conditions` table label.
 
