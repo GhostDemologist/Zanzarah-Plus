@@ -2548,3 +2548,52 @@ Branch 0x0042F248:
 - Support Type ID 11 (index 46) и Support Type ID 12 (index 47) — разные механизмы: первый связан с переносом damage в own puppet hitpoints, второй — с Reflect damage.
 - Attack Type ID 13 (Attack index 39) — третья отдельная запись/ветвь, устанавливающая +0x301 и вызывающая дополнительное применение исходного delta.
 - Числовое совпадение Attack index 39 и Spell Effect variable 0x27 не доказывает mapping между таблицами.
+
+
+## 14.31. Property ID 7 и counter object, используемый 0x0043A82B
+
+Расширено исследование helper-ов 0x0044AE68, 0x0044AEB4, 0x0044B3CF и member function 0x00439F8B.
+
+### Counter object layout
+
+Для объекта, который передаётся в 0x0044AE68:
+- +0x14 — pointer на property object, из которого читается property ID 7;
+- +0x18 — update/change counter, увеличивается при успешной модификации;
+- +0x1C — текущее числовое значение;
+- maximum для +0x1C вычисляется helper-ом 0x0044B3CF на основе property ID 7.
+
+0x0044AEB4 возвращает boolean [this+0x1C] != 0.
+
+0x0044AE68:
+- если property ID 7 равен 5, ничего не меняет;
+- иначе прибавляет входной signed delta к +0x1C;
+- ограничивает результат снизу нулём и сверху значением 0x0044B3CF;
+- увеличивает +0x18 при изменении и при clamp.
+
+### Maximum по property ID 7
+
+В 0x0044B3CF зафиксировано:
+- property 7 = 0 → max 5;
+- 1 → max 15;
+- 2 → max 30;
+- 3 → max 40;
+- 4 → max 55;
+- 5 → max 1000;
+- значения выше 5 также приводят к max 1000 через fallback branch.
+
+Property ID 7 == 5 имеет дополнительное специальное значение: 0x0044AE68 полностью пропускает update, даже несмотря на max 1000.
+
+### Связь с 0x0043A82B
+
+В 0x0043A82B после Support Behaviour lookup:
+- property ID 7 == 5 → возвращает найденный record parameter без counter decrement;
+- иначе, если связанный counter object имеет +0x1C != 0, вызывает 0x0044AE68(-1), затем уменьшает context+0xA8 на 1.0 и очищает context+0xB4;
+- если counter +0x1C == 0, возвращает fallback.
+
+0x0043A8DF получает значения из двух связанных component objects, умножает их на входной float, преобразует результат в integer и вызывает 0x00439F8B. Последняя функция вычисляет delta относительно текущего +0x1C и передаёт его в 0x0044AE68.
+
+Это подтверждает, что side effects 0x0043A82B завязаны на отдельный bounded counter object с property-dependent maximum. Но игровое назначение counter-а и property ID 7 всё ещё не установлено; не называть его spell cooldown/charge без дополнительного cross-reference.
+
+**Подтверждено:** поля counter object, пределы +0x1C по property ID 7, special no-update case при property 7 == 5, decrement/update side effects в 0x0043A82B и изменение counter через 0x0043A8DF/0x00439F8B.
+
+**Открыто:** класс counter object, кто задаёт property ID 7, кто и когда создаёт/обновляет этот counter, смысл context+0xA8/+0xB4 и связь counter-а с конкретной боевой/небоевой механикой.
