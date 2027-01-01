@@ -616,11 +616,11 @@
 
 - **Статус:** подтверждено статически по оригинальному EXE для прямых writes и control flow; semantic names всех states не установлены.
 - **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
-- **`+0x303`:** устанавливается в 1 в setup paths `0x0042CF80`, `0x0042D0EF`, `0x0042D26B`; `0x004CD03C` очищает его в bulk object loop. `0x0042E384` проверяет его перед прямым HP update.
-- **`+0x304`:** устанавливается в 1 методом `0x0042E110`, очищается в `0x0042E1DA`. `0x0042DC18` выполняет status-list consumer `0x0042EE65`, expiry `0x0042E62E` и соседние update paths только при `+0x314 == 5` и `+0x304 != 0`.
-- **`+0x314`:** `0x0042D3E1` устанавливает state 5; одна ветвь меняет его на 6. В `0x0042DC18`, если HP-like component field `[object+0x284]+0x5C == 0`, state переводится в 4. Значение 5 является необходимым условием status-list dispatch.
-- **Следствие:** `+0x303`, `+0x304`, `+0x314` — независимые gates с разными lifecycle sources. Для исследованных setup paths `+0x303` включается при создании объекта, а `+0x304` включается отдельным setup method; поэтому их случайное отсутствие в штатном активном боевом объекте менее вероятно, но runtime порядок вызовов и конкретные scenario states ещё не проверены.
-- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.40.
+- **`+0x303`:** устанавливается в 1 в combatant constructors (`0x0042CF80`, `0x0042D0EF`, `0x0042D26B`; additional constructor paths detailed in log §14.65); manager method `0x004CD000` / instruction `0x004CD03C` clears it in a bulk object loop. `0x0042E384` checks it immediately before final received-damage HP update; Active Type ID 6 fixed-damage handler also checks it.
+- **`+0x304`:** setup method entry `0x0042E110` (vtable slot `+0x18`) sets it to 1; teardown `0x0042E1DA` (vtable slot `+0x1C`) restores active effects and clears it. `0x0042DC18` runs status-list consumer `0x0042EE65`, expiry `0x0042E62E` and related update paths only when `+0x314 == 5` and `+0x304 != 0`.
+- **`+0x314`:** `0x0042D3E1` sets state 5; one branch changes it to 6. In `0x0042DC18`, if HP-like component field `[object+0x284]+0x5C == 0`, state transitions to 4. State 5 is required for both Critical A registration and status-list dispatch.
+- **Следствие:** `+0x303`, `+0x304`, `+0x314` are independent gates at separate stages: final HP update, queue/expiry processing, and registration/queue state eligibility. Exact runtime combinations and game-facing state names remain unverified.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.40, 14.65.
 
 ### EXE-F-029 — BL в hit-result builder является successful critical-check flag
 
