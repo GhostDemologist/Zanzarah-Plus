@@ -3595,7 +3595,7 @@ On the standard path, a Critical A registration can be skipped unless receiver s
 
 ## 14.67. Critical A pending queue is a linked list and survives group teardown
 
-Direct reconstruction of the queue node and its lifecycle clarifies §14.66.
+Direct reconstruction of the queue node and its lifecycle clarifies §14.78.
 
 - `0x0042EE23` allocates a `0x18`-byte node. It stores the Critical A record pointer at node `+0x08`, due/activation time at `+0x10`, and original hit-time value at `+0x14`, then inserts the node into the doubly linked list rooted at combatant `+0x29C/+0x2A0` through `0x0042F7D5`.
 - `0x0042EE65` is the queue consumer. It detaches/iterates the list and compares the update's current-time argument with node `+0x10`; nodes whose due time has not arrived remain queued. Due nodes with a valid record pointer activate through the Critical A dispatcher.
@@ -3628,7 +3628,7 @@ Movement/jump update reads jump charge `[combatant+0x284]+0x78`. Below 500 (or w
 
 **Не установлено:** gameplay meaning of `[combatant+0x288]+0x38/+0x08`; whether the +500 step represents charging a support spell, substituting a jump action, or another state transition; runtime counter consumption and branch reachability.
 
-## 14.69. Critical A multiplier `+0x31C`: connection to final HP damage application
+## 14.75. Critical A multiplier `+0x31C`: connection to final HP damage application
 
 Проверен исходный файл `/mnt/data/zanthp.exe` дизассемблированием `objdump -d -Mintel`. PE image: `pei-i386`; original EXE SHA-256 из установленного образца проекта: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`. Это статический анализ; runtime experiment/logging не проводился.
 
@@ -3677,7 +3677,7 @@ The remaining static questions are:
 
 **Эксперимент:** не проводился; текущий этап основан на статическом disassembly original EXE.
 
-## 14.70. Critical A multiplier audit: corrected combatant writers, status gate and HP caller coverage
+## 14.76. Critical A multiplier audit: corrected combatant writers, status gate and HP caller coverage
 
 Проверен тот же оригинальный `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) с помощью полного дизассемблирования `objdump -D -Mintel`. Runtime logger/эксперимент не использовался.
 
@@ -3752,7 +3752,7 @@ The main hit-result path checks `receiver+0x303) before the HP update. Construct
 
 **Эксперимент:** не проводился.
 
-## 14.71. Qualification of generic scene-group callsites
+## 14.77. Qualification of generic scene-group callsites
 
 The previous §14.70 identified generic group helpers `0x0058F4A9` and `0x0058F4D0`, which invoke child virtual slots `+0x18) and `+0x1C), and listed state-machine callers `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). This section narrows the claim: those calls are candidates, not proven invocations of combatant status methods.
 
@@ -3770,7 +3770,7 @@ The group helpers may still iterate combatants, but the actual child pointers an
 
 **Следующий шаг:** trace the group object supplied as `this) to `0x0058F4A9) / `0x0058F4D0), identify its element producer/constructor and establish the vtable of the stored child pointers.
 
-## 14.72. Withdrawn hypothesis: scene group helpers are not combatant status toggles
+## 14.78. Withdrawn hypothesis: scene group helpers are not combatant status toggles
 
 An earlier interpretation treated `0x0058F4A9` / `0x0058F4D0` as group-wide calls to combatant vtable slots `+0x18) / `+0x1C). That interpretation is withdrawn.
 
@@ -3782,7 +3782,7 @@ The state-machine paths `0x004AF2F3) / `0x004AF057) do call the helper on their 
 
 **Withdrawn:** the claim that these helpers enable/disable combatant status updates.
 
-## 14.73. Confirmed combatant-group enable/disable path for status updates
+## 14.79. Confirmed combatant-group enable/disable path for status updates
 
 Проверен group manager в оригинальном `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`).
 
@@ -3814,7 +3814,7 @@ Controller constructor path is `0x0041E99D`, with vtable assignment at `0x0041EB
 
 **Отдельное исключение:** generic helpers `0x0058F4A9` / `0x0058F4D0` iterate scene/render objects created by `0x0058F3A3`; they are not this combatant-group manager.
 
-## 14.74. State-machine calls into the combatant-group controller
+## 14.80. State-machine calls into the combatant-group controller
 
 Further cross-reference traced the state-machine path that invokes the group lifecycle wrappers.
 
@@ -3858,7 +3858,7 @@ There is one active-record slot at `+0x2EC`, not a stack of simultaneous Critica
 
 ### Expiry vs due time
 
-Registration stores `hitTime` at `+0x2F0` and expiry `hitTime+record+0x20` at `+0x2F4` for ordinary mode records. Queue activation is independently scheduled at `hitTime+250`. The queue consumer checks due time but does not pre-reject a node because its expiry is already past; expiry processing `0x0042E62E` follows queue consumption in the update path. Therefore a delayed/overdue node can be activated and then immediately restored by expiry processing. Group deactivation may extend the delay because pending nodes survive teardown (§14.67).
+Registration stores `hitTime` at `+0x2F0` and expiry `hitTime+record+0x20` at `+0x2F4` for ordinary mode records. Queue activation is independently scheduled at `hitTime+250`. The queue consumer checks due time but does not pre-reject a node because its expiry is already past; expiry processing `0x0042E62E` follows queue consumption in the update path. Therefore a delayed/overdue node can be activated and then immediately restored by expiry processing. Group deactivation may extend the delay because pending nodes survive teardown (§14.79).
 
 ### `record+0x24`
 
