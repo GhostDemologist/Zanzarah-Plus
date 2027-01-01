@@ -3493,3 +3493,38 @@ The remaining static questions are:
 **Не установлено:** runtime object identity, runtime values, in-battle reachability of the three setup/copy paths, complete indirect writer/caller set, and the precise cause of the observed Critical A failure.
 
 **Эксперимент:** не проводился; текущий этап основан на статическом disassembly original EXE.
+
+
+## 14.61. Active Type IDs 15/16: teleport search and resource/interface snapshot
+
+Разобраны dispatcher handlers `0x0042F248` (Type ID 15), `0x0042F2AE` (Type ID 16), их expiry/restore paths и helper functions.
+
+### Type ID 15 — Critical A index 0x29 (`Teleport enemy`)
+
+Runtime table index `0x29` (41) has Type ID 15, `record+0x18=2`, `record+0x20=0.1`, `record+0x24=4`.
+
+Apply handler `0x0042F248` requires non-null `[combatant+0x2E4]` and its `+0x10` child. It calls `0x0042284C` with context `[combatant+0x94]` and numeric parameter `5.0`; helper searches candidate entries, uses a 100.0 bound in its local calculation, and returns an index or `-1`. A successful index resolves an object through `[combatant+0x08]+0x34C`, calls its virtual method `+0x0C`, then passes the returned object to another object's virtual method `+0x44`. A further optional object at `combatant+0x298` receives virtual method `+0x10`.
+
+This is a real entity-search/action path consistent with the table label `Teleport enemy`; exact target selection and the final virtual method's world-position semantics remain unresolved.
+
+Because `record+0x18=2`, expiry handler `0x0042E62E` takes its special branch without comparing the ordinary expiry timestamp. Type ID 15 has no state-restoration body in `0x0042E701` (default/no-op branch), so the search/action is a one-shot operation rather than a persistent status.
+
+### Type ID 16 — Critical A index 0x2A (`No conditions` table label)
+
+Runtime table index `0x2A` (42) has Type ID 16, `record+0x18=1`, `record+0x20=1`, `record+0x24=0.1`.
+
+Apply handler `0x0042F2AE` runs only when `[combatant+0x2B8]==1`; it calls `0x0042F52C` and sets `combatant+0x302=1`. `0x0042F52C` snapshots and changes an interface/resource object at `[combatant+0x08]+0x7D4`: it stores a returned pointer, four-byte interface values, a float, and additional resource values in the active record's fields `+0x78..+0x88`, and changes interface state including owner byte `+0xC9D`.
+
+Restore handler `0x0042E79D` checks the same `[combatant+0x2B8]==1`, clears `+0x302`, and calls `0x0042F60A`. The restore helper validates active Type ID 16, marks owner byte `+0xC9D`, and writes the saved resource/interface values back through the same interface vtable methods.
+
+Flag `+0x302` is not consumed by the `0x0041F780` action-selection branch (that branch requires `+0x300` or `+0x301`); it is a separate snapshot/restore marker.
+
+### Timing and runtime reachability
+
+Type ID 16 has ordinary `record+0x18=1` expiry `hitTime+1`, while standard Critical A queue activation is delayed to `hitTime+250`. It is therefore applied and restored in the same update pass, like other short-duration records in §§14.55–14.57. The interface snapshot path exists statically, but no persistent `No conditions` state is established by this standard queue timing.
+
+**Подтверждено:** Type ID 15 candidate search/action chain and special one-shot lifecycle; Type ID 16 resource/interface snapshot and restore fields; state gate `+0x2B8==1`; separation of flag `+0x302` from `+0x300/+0x301` action selection.
+
+**Не установлено:** runtime reachability of either handler; identity and world-space meaning of Type ID 15 virtual targets/methods; why Type ID 16 table label says `No conditions` despite interface snapshot behavior; other producer paths that may bypass the standard 250-unit delay.
+
+**Эксперимент:** runtime tracing not performed.
