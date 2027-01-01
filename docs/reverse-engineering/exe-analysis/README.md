@@ -9,7 +9,7 @@
 - [Идентификация исследуемых EXE](executable-samples.md) — SHA-256 и назначение полученных образцов.
 - [Строковые таблицы скриптовых команд](script-command-name-table.md) — ASCII-имена команд, первичные code references и сопоставление с zzdocs/zzio; полная opcode-диспетчеризация ещё не восстановлена.
 - [Преобразование FBS Spell.Mana и Spell.Damage](spell-data-mapping.md) — подтверждённые функции чтения столбцов 7/12 и таблицы значений в оригинальном EXE.
-- [Формула урона заклинаний](spell-damage-formula.md) — восстановленная по оригинальному EXE формула SpellF/FinalF/Damage и Support Behaviour; §§13–19 относятся к Support Behaviour, §20 отдельно разграничивает его с Attack/Critical Hit Behaviour и ссылается на исследование Critical A 0x01–0x05.
+- [Формула урона и эффекты заклинаний](spell-damage-formula.md) — восстановленная по оригинальному EXE формула SpellF/FinalF/Damage, Support Behaviour и сводка механики Attack/Critical Hit Behaviour (временный Critical A multiplier, регистрация, HP/queue gates и ограничения путей применения; §21). Подробная хронология Critical A находится в отдельном исследовательском журнале.
 - [Анализ небольших исправлений в clear candidate](clear-candidate-analysis.md) — полная карта четырёх малых модулей в `clear.exe`: сворачивание, значение Spell Damage 3, XP60 и номер заклинания для технических стихий.
 - [Сравнение оригинала и itemfx candidate](original-vs-itemfx-candidate.md) — PE-структура и бинарные диапазоны, отличающиеся между двумя образцами.
 - [Анализ секции .itemfx и исходного диспетчера modifyWizform](itemfx-section-analysis.md) — исходный диспетчер `modifyWizform` ID 0–18, используемые поля объекта и дизассемблирование трёх участков кода конкретного itemfx candidate.
