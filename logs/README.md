@@ -5,8 +5,11 @@
 ## Разделы
 
 - `exe-analysis/` — хронологические журналы статического/динамического анализа EXE:
-  - [BookFix / ZBook](exe-analysis/bookfix-section-analysis.md) — последовательность исследования восьми хуков, lifecycle, paging, resource manager и оставшихся вопросов BKF.
-  - [SMALL_ENEMY_ICONS](exe-analysis/small-enemy-icons-investigation-log.md) — трассировка пятислотовой структуры, история исправлений интерпретаций и незакрытый источник индекса.
+  - [BookFix / ZBook](exe-analysis/bookfix-section-analysis.md) — последовательность исследования восьми хуков, lifecycle, paging, resource manager, исходной Fairy Book и оставшихся вопросов BKF.
+  - [Critical A 0x01–0x05 и общий dispatcher](exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md) — hit-result path, регистрация и lifecycle Critical A, status queue, все 21 ветвь dispatcher, общие helper functions, callsite counts и исправления промежуточных интерпретаций.
+  - [Дополнительный множитель активного заклинания](exe-analysis/active-spell-damage-multiplier-investigation.md) — отдельная ветвь исследования Support P Type IDs 5/7/11/12; содержит заключительную коррекцию, отделяющую её от целевой Attack/Critical Hit Behaviour механики.
+  - [Soul Thief / Attack Behaviour Type ID 13](exe-analysis/soul-thief-type13-investigation-log.md) — специфическая трассировка дополнительного damage path и вопросы о связи с пользовательским Spell Effect; общий dispatcher вынесен в журнал Critical A.
+  - [SMALL_ENEMY_ICONS](exe-analysis/small-enemy-icons-investigation-log.md) — трассировка пятислотовой структуры, история исправлений интерпретаций и незакрытый upstream data flow.
 - `launcher/` — запуск и диагностика Launcher.
 - `experiments/` — отдельные экспериментальные запуски и проверки.
 - `diagnostics/` — исходные runtime-логи и сопровождающие карточки условий/целей эксперимента; актуальные выводы переносить в профильные документы только после проверки.
