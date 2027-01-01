@@ -3272,3 +3272,36 @@ Consequently, the conditional source-side secondary call described in §14.48 is
 **Не установлено:** какой из этих records/paths реально связан с FBS03 Spell Effect variable `0x27` in the observed spell; whether other producer paths bypass the 250-unit queue delay; runtime scheduling order and actual symptom reproduction.
 
 **Вывод:** не считать §14.48 достаточным доказательством причины Soul Thief. Для точного mapping требуется конкретная FBS03 Spell row / column-13 value and its A/P table selection; для симптома — runtime trace of the observed cast/hit.
+
+## 14.56. Critical A index 0x26 / Type ID 12: flag consumer and queue-expiry mismatch
+
+Уточнён Active dispatcher Type ID 12 с учётом runtime table row и readers byte `combatant+0x300`.
+
+### Record and handler
+
+Attack/Critical Hit Behaviour index `0x26` (decimal 38) has Type ID 12, `record+0x18=1`, `record+0x20=1`, `record+0x24=0.3`; embedded string is `Instant spell burst` (см. `spell-behaviour-tables.md`, проверенный SHA `003823683a1b44c5ab2e4982f430a5a6b5705b3a`).
+
+Apply dispatcher `0x0042F1F9` sets `combatant+0x300 = 1`; restore dispatcher `0x0042E77F` clears it.
+
+### Reader of +0x300
+
+В combatant update path `0x0041F780–0x0041F8B7` flags `+0x300`, `+0x301`, `+0x302` участвуют в action-selection branch. При `+0x300 != 0` routine:
+- вызывает `0x0042A601` и `0x004203AC`;
+- потребляет следующее значение общего random pool;
+- выбирает один из двух stored candidates `[object+0x17F0]` / `[object+0x17F4]` по random thresholds;
+- вызывает `0x0041566A`, затем vtable method at `+0x14` с selector `0x1E`;
+- вызывает `0x0042B246` и очищает flags `+0x300..+0x302`.
+
+Это подтверждает, что `+0x300` является входом в action/spell-selection path. Точное игровое имя выбранного действия и условия, при которых routine вызывается относительно status update, пока не установлены.
+
+### Queue timing mismatch
+
+Для Critical A index `0x26` `0x0042E384` задаёт expiry `hitTime + 1`, но очередь активирует запись только при `currentTime >= hitTime + 250`. Combatant update вызывает queue dispatcher `0x0042EE65`, а затем expiry/restore `0x0042E62E` в том же update path. Поэтому на стандартном Critical A queue path Type ID 12 flag `+0x300` выставляется уже после записанного expiry и очищается следующим expiry pass до возврата из update routine.
+
+Это делает persistent consumption флага в обычном следующем action update маловероятным и указывает на несогласованность duration и activation delay. Однако это не объясняет само по себе наблюдаемые мгновенную смерть/остановку атаки/сбой анимации: нужен trace конкретного FBS03 row и runtime ordering. Другой producer path или другой объект не исключены.
+
+**Подтверждено:** table index/type/parameters; apply/restore handlers; один concrete reader/action-selection path; expiry-before-activation ordering на стандартном Critical A queue path.
+
+**Не установлено:** является ли `0x300` единственным входом в этот action branch; точный action selected by vtable selector `0x1E`; есть ли другой producer, который обходит 250-unit delay; соответствует ли FBS03 Spell Effect variable `0x26` этому Critical A index.
+
+**Эксперимент:** runtime tracing не проводился.
