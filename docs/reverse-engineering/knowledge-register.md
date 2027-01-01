@@ -52,7 +52,7 @@
 - **Результат:** helper VA `0x004946F7` читает Spell Behavior (FBS column 13), проверяет индекс <55 и получает запись Support Behavior. Helper VA `0x004946C4` использует тот же индекс, проверяет <43 и получает запись Critical Hit Behavior. Это разделяет **Behavior index** (индекс записи из FBS) и **Behavior Type ID** (тип самой записи).
 - **Результат:** функция VA `0x0043A82B` сравнивает поле Type записи с запрошенным Type ID и возвращает float-параметр записи либо значение по умолчанию.
 - **Дополнительный источник:** восстановленный `spell_behavior_index_map.xlsx` связывает пользовательские описания с нумерацией `fb0x03`: Critical A 0–42 и Support P 0–54. Карта содержит расхождения A:0x09 (40 против 30 HP), P:0x0F–0x13 (снижение получаемого критического урона против повторённого в документации усиления критического урона) и P:0x1E–0x22 (разные ряды скорости). Эти описания/заметки не подтверждены как фактическая семантика EXE и не задают Type IDs или адреса обработчиков; разбор — [effects-reference.md, §7](game-mechanics/effects-reference.md).
-- **Основной документ:** [spell-damage-formula.md](exe-analysis/spell-damage-formula.md).
+- **Основной документ:** [effects/README.md](effects/README.md) — архитектура и навигация; [spell-behaviour-tables.md](exe-analysis/spell-behaviour-tables.md) — полный инвентарь; [spell-damage-formula.md](exe-analysis/spell-damage-formula.md) — только формула урона.
 
 ### EXE-F-004 — anti-piracy scaling: ветвление и множители
 
@@ -339,8 +339,8 @@
 
 Сведения об Active / Passive Effects структурированы в [effects/README.md](effects/README.md). Общая архитектура, таблицы, hit-result path и status queue имеют одну точку входа; индивидуальные документы описывают только группы, для которых уже есть конкретные статические или экспериментальные результаты.
 
-- Active Effects: Critical A 0x01–0x05, Attack Type ID 9 (movement gate) и Attack Type ID 13 (secondary damage).
-- Passive Effects: spell damage modifiers (Type IDs 1/5), critical-hit modifiers (6/7/8/10), hit response (11/12), state transitions/immunity (13, 17–21).
+- Active Effects: Critical A Type ID 1; прочие dispatcher handlers Type IDs 2–8, 10–12, 14–16; Attack Type ID 9 (movement gate); Attack Type ID 13 (secondary damage); state transitions Type IDs 17–21.
+- Passive Effects: spell damage modifiers (Support Type IDs 1/5), critical-hit modifiers (6/7/8/10), hit response (11/12), state-transition gates (14–19), movement/jump Support Type ID 13.
 - Полный список записей и constructor arguments остаётся в [spell-behaviour-tables.md](exe-analysis/spell-behaviour-tables.md).
 - Незакрытые вопросы собраны в [effects/OpenQuestions.md](effects/OpenQuestions.md); хронология и промежуточные доказательства остаются в [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
 - [spell-damage-formula.md](exe-analysis/spell-damage-formula.md) сохраняет описание арифметики урона; подробная архитектура effects из него вынесена.
