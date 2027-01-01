@@ -450,3 +450,20 @@ In the current original sample and all four supplied modified samples, the 91-by
 Тот же helper `0x00535370` используется и для дополнительного HP amount в Type ID 11 life-steal path (`0x00449A4F–0x00449A56`), поэтому там также применяется truncation toward zero.
 
 **Не проверено runtime:** реальные числовые значения на экране/в HP для набора граничных комбинаций BaseDmg, level, charge и множителей. Статический вывод о режиме FISTP подтверждён; фактические граничные тесты в игре не выполнялись.
+## 19. Требования к возможному переносу механизма в DLL (без реализации)
+
+Статически восстановленная цепочка для per-hit active-spell bonus:
+
+`Spell processing caller (0x0043A107 / 0x0043ACBD)` → `0x0043A4B6` → `0x004497C5` → current spell context index/manager → `0x0043A82B` Type ID 5 lookup → record `[+0x1C]` → multiplication with separate Type ID 1 factor → remaining SpellF factors → `0x00535370` truncate-to-zero conversion → integer damage result.
+
+Для будущего DLL-переноса необходимо сохранить:
+
+1. **Источник индекса:** брать Behavior index текущего spell-processing slot, а не из контекста другого объекта (`[arg3+0x280]`), откуда приходит Type ID 1.
+2. **Разделение уровней индексации:** Spell column 13 даёт Support Behavior table index; `[record+0x04]` — внутренний Type ID; `[record+0x1C]` — float factor. Не подменять одно другим.
+3. **Точные значения:** indices 5–9 → 1.2/1.4/1.6/1.8/2.0. Не применять повторно +20–100% после того, как factor уже вошёл в основной SpellF.
+4. **Позицию в формуле:** множитель должен участвовать до `0x00535370`; перенос умножения на уже округлённый integer damage может давать другие результаты на дробных границах.
+5. **Независимые факторы:** сохранить отдельный Type ID 1 lookup, ClassF, ChargeF, CritF и level scaling; не объединять их в один неразличимый «bonus».
+6. **Соседние механики:** Type ID 7 / indices 10–14 — critical-hit-only; Type ID 11 / index46 — conditional HP restoration; Type ID 12 / index47 — reflect path. Их нельзя подменять или повторно применять как per-hit bonus.
+7. **Жизненный цикл таблицы:** runtime Support Behavior table имеет 55 записей по 0x2C; её constructor/destructor и getter описаны выше. При переносе нужно решить, использовать ли native getter/table или собственную неизменяемую карту, но не создавать вторую несовместимую копию значений без необходимости.
+
+Это описание требований к совместимости, не предложение менять EXE или Launcher/DLL. Реализация не начиналась.
