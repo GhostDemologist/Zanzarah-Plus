@@ -709,3 +709,17 @@ Restore switch 0x0042E701 для Type ID 13 очищает receiver+0x301.
 Следовательно, Type ID 13 включает дополнительное применение того же damage delta к owner/source object. Это может выглядеть как отражение/возврат урона, но точное игровое название не выводится только из кода.
 
 Не доказано, что Spell Effect variable 0x27 Soul Thief создаёт Attack Behaviour Type ID 13: одинаковое числовое значение разных identifier namespaces не является доказательством соответствия. Для Soul Thief ещё требуется проследить запись от Spell Effect 0x27 до Behavior record и receiver, на котором выставляется +0x301.
+
+
+### 22.9. Разделение queue due time и active effect expiry
+
+В прямом hit-result producer 0x0042E384 использует два независимых времени:
+
+- queue entry due time: base time + 0xFA (250 единиц);
+- active effect expiry: combatant+0x2F4 = base time + record+0x20, если record+0x18 не равен 2 или 3.
+
+Consumer 0x0042EE65 проверяет due time entry+0x10. После применения entry общий update path 0x0042DC18 вызывает 0x0042E62E, который проверяет active record и expiry timestamp +0x2F4, выполняет per-Type-ID update actions или вызывает restore 0x0042E701.
+
+Для record+0x18 == 2 или 3 обычная установка +0x2F4 пропускается, а expiry handler вызывает restore по отдельной ветви. Type ID 10 дополнительно устанавливает state timer combatant+0x310 = queue due time + record+0x20; это отдельное поле, не тождественное +0x2F4.
+
+Следовательно, queue activation delay и duration active effect — разные стадии и разные time fields. Их единицы и точная шкала должны интерпретироваться относительно clock source конкретного caller-а.
