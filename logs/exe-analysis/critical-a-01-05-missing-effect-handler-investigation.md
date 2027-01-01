@@ -3653,3 +3653,31 @@ The main hit-result path checks `receiver+0x303) before the HP update. Construct
 **Следующий статический этап:** map the state-machine conditions around `0x004AF057) / `0x004AF2F3) and the group enable/disable helpers to battle phases, then trace which due records can replace the Critical A entry before the next hit.
 
 **Эксперимент:** не проводился.
+
+
+## 14.64. Counter object lifecycle: initialization, refill and scaling paths
+
+Продолжена трассировка `counter+0x1C` за пределами Support lookup helper.
+
+### Object creation and initial value
+
+`0x0044ADBA` constructs a counter object from a resource/property object, creates its associated property container at `+0x14`, stores an associated object pointer at `+0x08`, and initializes `counter+0x1C` to `0x0044B3CF(propertyID7)` — the capacity derived in §14.59. Objects are passed through collection helper `0x0044B5C0`; cleanup includes destructor path `0x0044AE5D`. Constructor callsites include `0x00423467`, `0x00423596`, `0x00437F74`, `0x0045001A` and `0x00466B17`. The exact semantic owner/collection for every caller is not yet identified.
+
+### Mutation and refill
+
+- `0x0044AE68(counter, delta)` is the low-level mutator: applies signed delta to `+0x1C`, increments `+0x18` change/version field, and clamps to `0..capacity`. Property ID 7 value 5 bypasses modification.
+- `0x00439F8B(counter, requested)` computes `requested - current(+0x1C)` and delegates to `0x0044AE68`; it is a set-count wrapper.
+- `0x00439CC?` is not used here; the confirmed bulk refill helper is `0x004395CC`: for four counter slots at component `+0x28`, it sets each current count to full capacity via `0x0044B3CF` and `0x00439F8B`.
+- `0x004395F7` processes the same four-slot layout and sets each count to the integer midpoint between its current value and capacity (rounded by the observed signed integer arithmetic).
+- `0x0043A8DF` scales two associated counters by an input multiplier; Active Type ID 5 calls it when applying the corresponding Critical A record.
+- `0x0043A82B` consumes one count via `0x0044AE68(-1)` when a matching nonzero Support record and counter are available, subject to the property-ID-7 bypass.
+
+### Call contexts
+
+`0x004395CC` is called from `0x0041F5C3`, `0x0046C552`, `0x00473559`, `0x00476EFC` and from a component-state update path at `0x004395B3`. Several callers iterate five outer entries and reset the four nested counters of each resolved component. `0x004395F7` is called from `0x00439798` after adjacent component update methods. These are confirmed refill callsites; their exact gameplay triggers (battle start, fairy refresh, level-up, save/load or another state transition) are not yet assigned.
+
+**Подтверждено:** counter objects start at capacity; current count is mutable/clamped; there are explicit full-refill, midpoint-refill, multiplier-scaling and one-charge-consumption paths; four nested counters are grouped under a component; some bulk refill callers iterate five outer entries.
+
+**Не установлено:** exact semantic owner of each counter object; what the four counter slots represent; what gameplay events invoke each refill path; source resource record/field supplying property ID 7; whether these counters correspond one-to-one to mana, status charges or another resource.
+
+**Вывод:** counter lifecycle is broader than Support Behavior lookup. `0x0043A82B` is one consumer of a generic resource/counter subsystem; do not interpret every counter as a status-immunity charge without identifying its owning slot.
