@@ -3217,3 +3217,31 @@ Attack Type ID 13 работает на другом уровне: после в
 **Эксперимент:** runtime boundary tests не проводились.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.53. Support Type ID 11: HP update is applied to the source combatant
+
+Разобран участок `0x00449A2B–0x00449A65` после записи signed damage delta в result structure.
+
+### Lookup and heal amount
+
+- `0x00449A31` вызывает `0x0043A82B` с Type ID 11 и fallback `0.0` на source-owned action component (arg2; `EDI` после `0x0044986C`).
+- При ненулевом lookup берётся `result+0x00`, значение инвертируется (`NEG`) и умножается на Support Type ID 11 float; результат конвертируется через `0x00535370` (truncate toward zero).
+- Для Support index `0x2E` (46) / Type ID 11 таблица задаёт multiplier `1.0`, то есть при обычном отрицательном damage delta вычисляется положительная healing amount, равная абсолютному damage delta.
+
+### Receiver identity and HP helper
+
+Перед вызовом `0x0042F6CA` функция загружает `ECX = [sourceContext+0x08]`. Helper `0x0042F6CA` получает combatant object, берёт `[source+0x284]`, проверяет, что component не null, и проверяет `[source+0x303] != 0`. Только после этого он вызывает `0x00439643` с вычисленной healing amount.
+
+`0x00439643` непосредственно изменяет `[sourceComponent+0x5C]` на переданное значение, ограничивает HP диапазоном `0..[component+0x60]`, обновляет связанные counters/percentage fields и устанавливает update flag. Следовательно, HP update получает именно source/owner combatant, а не target.
+
+### Scope and limits
+
+Type ID 11 lookup находится вне ветви `BL` successful critical check; в этой функции он не требует critical hit. Это отдельный source-side lifesteal path, не тождественный Attack Type ID 13 source-side secondary damage path.
+
+**Подтверждено:** Support Type ID 11 на source action component; вычисление `-resultDelta * multiplier`; HP update source component; gate `[source+0x303]`; clamp к source HP max; для Support index46 multiplier=1.0.
+
+**Не установлено:** runtime activation/counter availability; вызывается ли этот путь для result delta, который позднее не будет применён к target из-за receiver-side gate; соответствует ли FBS03 Spell Effect variable `0x27` именно Support index46 / Type ID11. Последнее требует row-level FBS03 mapping и не выводится из названия Soul Thief.
+
+**Эксперимент:** runtime-тест не проводился.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
