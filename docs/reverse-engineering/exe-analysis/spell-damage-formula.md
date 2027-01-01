@@ -745,4 +745,4 @@ State 5 clears combatant flags +0x2FC/+0x2FD and its cleanup does not restore th
 
 Это отдельный secondary damage path от Attack Behaviour Type ID 13: Support Type ID 12 применяет масштабированный delta при gate result+0x10, а Attack Type ID 13 через receiver+0x301 повторно применяет исходный delta после основного hit result.
 
-При одновременной активации оба механизма могут вызвать дополнительные применения к owner/source object; фактическое runtime-сочетание пока не проверено. Игровое назначение result+0x10 и точное имя Support Type ID 12 остаются открытыми.
+В стандартном hit path result+0x10 инициализируется в 1 функцией 0x0042F8AB и не изменяется в просмотренных 0x004497C5/0x0042E263; поэтому для этого пути фактическим условием Support secondary damage является ненулевой Support Type ID 12 parameter. При одновременной активации оба механизма могут вызвать дополнительные применения к owner/source object; фактическое runtime-сочетание пока не проверено. Точное имя Support Type ID 12 остаётся открытым.
