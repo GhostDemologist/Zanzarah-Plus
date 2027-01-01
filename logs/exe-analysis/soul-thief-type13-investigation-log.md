@@ -328,7 +328,7 @@ mov esi,[ecx+eax*4] ; selected entry
 - dispatcher: `0x0042EE65`;
 - jump table: `0x0042F2DC`;
 - диапазон Type ID: 1–21;
-- common list producer/consumer описаны в `spell-damage-formula.md §22`.
+- common list producer/consumer описаны в [общей архитектуре Effects](../../docs/reverse-engineering/effects/README.md), §3; арифметика damage formula и навигация по Effects — в [spell-damage-formula.md](../../docs/reverse-engineering/exe-analysis/spell-damage-formula.md), §20.
 
 Извлечены все 21 адреса из jump table, просмотрены соответствующие ветви и посчитаны прямые `call rel32` внутри них. Отдельно подсчитаны прямые call xrefs на выбранные helper functions по всему EXE. Виртуальные вызовы и вызовы через указатели не входят в эти частоты; частота вызова не является доказательством семантической роли.
 
