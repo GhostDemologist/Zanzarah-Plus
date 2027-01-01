@@ -631,6 +631,15 @@
 - **Ограничения:** статический threshold expression и его операнды восстановлены, но фактическая runtime probability distribution зависит от charge, source-side P, Support Type ID 6 counter и общего random pool. Игровые значения этих полей и runtime reachability конкретных Critical A indices требуют проверки.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.41. **Основной документ:** [critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md).
 
+### EXE-F-030 — Attack Type ID 13: conditional source-side reapplication is not a proven Soul Thief cause
+
+- **Статус:** статическая цепочка source-side call подтверждена; её связь с Soul Thief и объяснение наблюдаемого persistent caster damage не установлены.
+- **Attack record:** Attack/Critical Hit Behaviour index `0x27` (39) имеет Type ID 13, `record+0x18=1`, `record+0x20=1`. Dispatcher ставит `target+0x301`; если flag уже установлен во время hit processing, caller `0x0043A4B6` повторно вызывает `0x0042E384` на parent/source combatant с тем же result structure.
+- **Timing correction:** обычный queue entry становится eligible через 250 ms, но expiry Type ID 13 задаётся как `hitTime+1` (ms). Update path обрабатывает queue через `0x0042EE65`, затем expiry через `0x0042E62E`; поэтому при стандартном queue path flag выставляется после expiry и очищается в том же update routine. Сам этот record не является установленным объяснением persistent caster damage.
+- **Competing Support paths:** Support index `0x2F` / Type ID 12 / multiplier 0.5 — отдельный Reflect path, способный передать часть signed damage другому combatant; Support index `0x2E` / Type ID 11 — source-side HP restoration, то есть не дополнительный урон заклинателю.
+- **Открыто:** связать Spell Effect variable `0x27` с конкретной FBS03 Spell row, column-13 value и выбором Attack/Support table; подтвердить runtime scheduling и воспроизвести symptom. Числовое совпадение `0x27` не доказывает mapping.
+- **Основной документ:** [effects/active/secondary-damage-application.md](effects/active/secondary-damage-application.md). **Support distinctions:** [effects/passive/hit-response.md](effects/passive/hit-response.md). **Журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.48, 14.51, 14.55.
+
 ## 12. Дополнительные открытые вопросы и пользовательские наблюдения из архива бесед
 
 Этот раздел добавляет в актуальный реестр небольшие, но содержательно значимые линии из архивных сегментов, для которых раньше не было явной профильной записи. Это не новые результаты анализа EXE. Пользовательские наблюдения, внешние сведения и гипотезы явно разделены.
