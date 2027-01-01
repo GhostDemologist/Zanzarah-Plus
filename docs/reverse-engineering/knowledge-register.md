@@ -643,3 +643,12 @@
 - **`+0x314`:** `0x0042D3E1` устанавливает state 5; одна ветвь меняет его на 6. В `0x0042DC18`, если HP-like component field `[object+0x284]+0x5C == 0`, state переводится в 4. Значение 5 является необходимым условием status-list dispatch.
 - **Следствие:** `+0x303`, `+0x304`, `+0x314` — независимые gates с разными lifecycle sources. Для исследованных setup paths `+0x303` включается при создании объекта, а `+0x304` включается отдельным setup method; поэтому их случайное отсутствие в штатном активном боевом объекте менее вероятно, но runtime порядок вызовов и конкретные scenario states ещё не проверены.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.40.
+
+### EXE-F-029 — BL в hit-result builder является successful critical-check flag
+
+- **Статус:** подтверждено статическим анализом оригинального EXE для ветвления и записи result fields; полная формула critical probability не восстановлена.
+- **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Результат:** в `0x004497C5` BL сбрасывается в 0 (`0x004498B0`) и устанавливается в 1 только в успешной ветви random/threshold check (`0x00449952–0x0044995E`). При `BL != 0` читается property ID `0x0D`; `0x004946C4` разрешает его как Attack/Critical Hit Behaviour index и возвращает record pointer в `result+0x08`, а raw property value сохраняется в `result+0x0C`. При BL == 0 этот lookup пропускается. `result+0x11` устанавливается в 1 после обеих ветвей.
+- **Значение:** прямой hit-result path связывает Critical A lookup с успешным critical check; property ID `0x0D` не читается на обычном non-critical result.
+- **Ограничения:** полная формула critical probability и точная семантика всех участвующих property IDs ещё не установлены; runtime reachability конкретных Critical A indices требует отдельной проверки.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.41. **Основной документ:** [critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md).
