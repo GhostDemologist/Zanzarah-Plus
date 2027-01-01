@@ -41,7 +41,7 @@ Attack Type ID 13 использует `receiver+0x301` и повторно пр
 
 ## 5. Источники
 
-- [Общая формула и hit path](../../exe-analysis/spell-damage-formula.md), §§13, 22.
+- [Общая архитектура и hit path](../README.md); ранняя гипотеза Type ID 11 в [spell-damage-formula.md](../../exe-analysis/spell-damage-formula.md), §13, superseded уточнением §17.4; актуальная запись — этот документ.
 - [Support table](../../exe-analysis/spell-behaviour-tables.md), §5.
 - [Общая архитектура effects](../README.md).
 - [Подробный журнал](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.27–14.34.
