@@ -436,3 +436,26 @@
 - В exe-analysis/README.md добавлено правило пользователя: patch identity описывать исходной byte sequence, контекстом и точной заменой/вставкой; абсолютные адреса приводить дополнительно, так как они могут сдвигаться при добавлении кода.
 
 **Статус:** содержательные выводы и наблюдения беседы «Zanzarah 1» теперь либо находятся в профильных документах/реестре, либо явно оставлены открытыми. Новые технические факты из старых сообщений не выводились без первичного подтверждения.
+
+
+
+### Сверка «Zanzarah 2», ответвлений и исследовательских цепочек XP / ItemFX
+
+**Уже отражено — повторный перенос не нужен:**
+- ItemFX ID 1/3/8/16, Resurrection priority, HP guards, semantics result 1, расходование предметов и конфликт двух EXE candidates — itemfx-section-analysis.md, resurrection-candidate-analysis.md, modify-wizform-effects.md, Child docs и itemfx-resurrection-research-chain.md.
+- Enemy XP: исходный накопитель, проектная формула через max HP/60 × level, необходимость сохранять штатный distributor, поля fairy +0x3C/+0x4C/+0x5C/+0x60, текущая неопределённость состава участников — level-xp-and-fairy-roster.md, itemfx-enemyxp-prototype-analysis.md, original-xp-eligibility-and-participant-pass.md.
+- Команды создания/настройки NPC deck: wizform, defaultWizForm, defaultDeck, spell, скриптовые аргументы и ограничения zzdocs/zzio — references/script-language.md и references/script-command-catalog.md.
+- OWN/OTHER_WIZFORM и WizForm.cfg: 60 CVar variables, тестовая раскладка, root-screen bootstrap и post-battle crash observation — fairy-book.md; это не обычный player inventory.
+- AI DBF/Part1/Part2, AI_IGNORE/GAI, pursuit/fleeing, network mode deferred, Burned/Frozen correction, map marker file and sceneId questions — knowledge-register.md.
+- Rename, FNT000M/FNT000T and Cyrillic display context — name-magic-cyrillic.md и knowledge-register.md.
+- 50+50 overlevel, 75/25 power split, max 30% level-difference penalty and broader balance redesign — level-xp-and-fairy-roster.md §12.
+- Методологическая оговорка о том, что соседние string names не доказывают одинаковую командную семантику — script-command-catalog.md.
+
+**Недостающие сведения добавлены адресно:**
+- В level-xp-and-fairy-roster.md сохранена зацепка о тестовом запуске дуэли через -duelstart, файле wizform.cfg (2 235 B), известных феях/заклинаниях обеих сторон и выходе игры после боя. Отдельно сохранено, что это не проверено runtime и что соотношение -duelstart с позднее описанной активацией через специальную консольную команду пока не установлено.
+- В fairy-book.md добавлено это расхождение activation provenance: одинаковый по имени/размеру wizform.cfg описывался как используемый через -duelstart, а поздняя CVar-трассировка — как тестовая конфигурация, запускаемая специальной командой. Оба описания сохранены, не сведены к одному механизму.
+- В level-xp-and-fairy-roster.md добавлен рассмотренный, но не выбранный fallback: явный список противников в коде/тестовой конфигурации, если штатный side-selection path не удастся подтвердить. Основным направлением остаётся повторное использование штатного XP candidate list.
+- В script-command-catalog.md сохранено противоречие: одно пользовательское сообщение называло `) (spell)`, тогда как текущая таблица и внешние источники указывают `(` = spell и `)` = changeWaypoint. Установленное соответствие не изменено без первичного контрпримера.
+- В level-xp-and-fairy-roster.md сохранены ранее добавленные overlevel предложения и отделение их от оригинальной механики cap 60.
+
+**Итог:** содержательные ветви «Zanzarah 2» и её ответвления теперь имеют профильные указатели. Уже существующие результаты не дублировались. Неопределённости по test harness, opcode расхождению, стороне участников и AI оставлены открытыми; ни одна из них не заполнена предположениями.
