@@ -520,3 +520,10 @@
 - **Значение:** Type ID 5 — сильный кандидат на множитель активного spell slot; это ещё не доказывает, что Support P indices `0x05–0x09` имеют Type ID 5.
 - **Ограничение:** raw FBS03 отсутствует среди доступных файлов; mapping Behavior index → Type ID/value не установлен.
 - **Основной документ:** [spell-damage-formula.md, §15](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
+### EXE-F-016 — Type ID 5 использует тот же index, что и spell-processing call
+
+- **Статус:** подтверждено — оригинальный EXE для совпадения index/context в двух последовательных call paths; полная семантика manager entries остаётся открытой.
+- **Результат:** callers `0x0043A107` и `0x0043ACBD` передают один и тот же `[EBP+0x08]` сначала в `0x00449671`, затем в `0x0043A4B6`. `0x00449671` адресует `manager + index*0x18 + 0x10`; Type ID 5 lookup внутри `0x004497C5` использует тот же context+index и offset `+0x40`.
+- **Значение:** Type ID 5 относится к тому же spell-processing slot, который только что обработан через `0x00449671`. Это сильное свидетельство связи Type ID 5 с текущим заклинанием, но не прямое mapping конкретных Support P indices.
+- **Ограничение:** raw FBS03 отсутствует; Behavior index → Type ID/value не установлен.
+- **Основной документ:** [spell-damage-formula.md, §16](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
