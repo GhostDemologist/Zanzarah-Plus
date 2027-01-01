@@ -3334,3 +3334,53 @@ Apply dispatcher `0x0042F1F9` sets `combatant+0x300 = 1`; restore dispatcher `0x
 **Не установлено:** точная категория spell-slot objects с `[object+0x1C] != 0`; блокирует ли этот gate defensive spells exclusively; существует ли другой producer path без 250-unit delay; runtime effect on already-charged or already-cast spells.
 
 **Эксперимент:** runtime spell-cast tests не проводились.
+
+## 14.58. All 21 callsites of Support lookup helper `0x0043A82B`
+
+Составлена полная карта статических callers `0x0043A82B` по оригинальному EXE. Для каждого callsite зафиксированы Type ID, fallback, context и использование возвращённого float.
+
+| Callsite | Type ID | Fallback | Context | Use of return / effect |
+|---:|---:|---:|---|---|
+| `0x0042E0AD` | 13 | 0.0 | receiver-associated `[receiver+0x280]` | Nonzero selects alternate movement/jump branch (`0x004396BE` vs `0x0042B11C`); aligns with Support index 48 `Use support spell instead of jumppower`. |
+| `0x0042E3A8` | 12 | 0.0 | current receiver `[receiver+0x280]` | Nonzero multiplier is used by Reflect branch; see §14.51. |
+| `0x0042E3F6` | 10 | 1.0 | current receiver `[receiver+0x280]` | Zero result blocks Critical A status registration; see §14.51. |
+| `0x0042F003` | 14 | 0.0 | status receiver `[receiver+0x280]` | Return is popped/discarded; helper side effects remain. |
+| `0x0042F018` | 19 | 0.0 | status receiver `[receiver+0x280]` | Nonzero result blocks condition application; common `No conditions` gate. |
+| `0x0042F066` | 15 | 0.0 | status receiver `[receiver+0x280]` | Return is popped/discarded; helper side effects remain. |
+| `0x0042F07B` | 19 | 0.0 | status receiver `[receiver+0x280]` | Nonzero result blocks condition application. |
+| `0x0042F0BB` | 18 | 0.0 | status receiver `[receiver+0x280]` | Return is popped/discarded; helper side effects remain. |
+| `0x0042F0D0` | 19 | 0.0 | status receiver `[receiver+0x280]` | Nonzero result blocks condition application. |
+| `0x0042F125` | 16 | 0.0 | status receiver `[receiver+0x280]` | Return is popped/discarded; helper side effects remain. |
+| `0x0042F13A` | 19 | 0.0 | status receiver `[receiver+0x280]` | Nonzero result blocks condition application. |
+| `0x0042F179` | 17 | 0.0 | status receiver `[receiver+0x280]` | Return is popped/discarded; helper side effects remain. |
+| `0x0042F18E` | 19 | 0.0 | status receiver `[receiver+0x280]` | Nonzero result blocks condition application. |
+| `0x00449877` | 5 | 1.0 | source-owned action component (arg2) | Multiplies general damage scalar. |
+| `0x0044988C` | 1 | 1.0 | target-associated component saved from `[target+0x280]` | Multiplies general received-damage scalar. |
+| `0x004498B9` | 6 | 1.0 | source-owned action component (arg2) | Multiplies critical threshold. |
+| `0x0044995E` | 7 | 1.0 | source-owned action component (arg2) | Multiplies critical damage dealt. |
+| `0x00449971` | 8 | 1.0 | target-associated component saved from `[target+0x280]` | Multiplies critical damage received. |
+| `0x00449A35` | 11 | 0.0 | source-owned action component (arg2) | Multiplies source-side lifesteal amount. |
+| `0x0049CE9B` | 10 | 1.0 | `[selectedCombatant+0x280]` | Non-default result changes selector metadata bytes/fields `+0x10` / `+0x14`; exact gameplay meaning not yet named. |
+| `0x0049F7D2` | 13 | 0.0 | `[combatant+0x280]` | Nonzero result increments computed movement/jump-related value; consistent with Support index 48. |
+
+### Helper `0x0043A82B` side effects
+
+- Resolves the requested Support Type ID through the action component's resource/context and returns `record+0x1C`; if no matching record exists, returns the caller-supplied fallback.
+- If the record value is nonzero, it resolves the associated counter object and calls `0x0044AE68` with delta `-1` unless the relevant property ID 7 lookup returns `5`.
+- `0x0044AE68` updates counter object `+0x1C` by the delta, increments its use/update field `+0x18`, and clamps the value to `0..max` using `0x0044B3CF`.
+- After successful decrement, `0x0043A82B` also subtracts `1.0` from action component `+0xA8` and clears `+0xB4`.
+- Thus a caller can consume a counter even when it discards the returned multiplier. A lookup is not necessarily a pure read.
+
+### Consequence for status-specific immunities
+
+Critical condition handlers Type IDs 17–21 call the corresponding specific Support Type IDs 14–18 with fallback `0.0`, but immediately `FSTP ST(0)` the result. They then separately call Support Type ID 19 (`No conditions`) and compare that result with `0.0`; only this common Type ID 19 result controls whether `439563`/the condition setter is reached.
+
+Therefore, in the inspected status-application paths, Support Type IDs 14–18 do **not** gate Poison/Burn/Curse/Freeze/Silence application. If their records are active and have nonzero `+0x1C`, their lookup can consume a counter and update action-component fields, but the status handler still proceeds unless Type ID 19 (`No conditions`) is active. This is a static code/data mismatch with the individual embedded labels `Can't be poison/burn/curse/frozen/silent`; it may be an original-EXE bug or the labels may describe a different intended path, but no alternative callsite for Type IDs 14–18 exists among the 21 helper callers.
+
+### Status of the full callsite audit
+
+**Подтверждено:** all 21 callsites, requested Type IDs and fallbacks, direct return use/discard, helper counter side effects, and the distinction between Type ID 19 global condition gate and Type IDs 14–18 discarded lookups.
+
+**Не установлено:** semantic source of property ID 7 values `0–5`; why specific immunity lookups are discarded; exact meaning of selector metadata changed at `0x0049CE9B`; runtime counter values/replenishment and whether another non-helper code path reads the specific immunity records.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
