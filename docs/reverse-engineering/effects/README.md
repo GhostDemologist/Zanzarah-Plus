@@ -109,7 +109,10 @@ Entry имеет размер `0x18`; record pointer хранится в `entry+
 ### [Active Effects](active/README.md)
 
 - [Critical A 0x01–0x05 — временное увеличение получаемого урона](active/critical-a-damage-amplification.md).
-- [Attack Type ID 9 — gate в movement/jump update path](active/movement-gate.md).\n- [Attack Type ID 13 — дополнительное применение damage к owner/source](active/secondary-damage-application.md).
+- [Прочие dispatcher handlers, Type IDs 2–8, 10–12 и 14–16](active/other-dispatcher-handlers.md).
+- [Attack Type ID 9 — gate в movement/jump update path](active/movement-gate.md).
+- [Attack Type ID 13 — дополнительное применение damage к owner/source](active/secondary-damage-application.md).
+- [State transitions, Active Type IDs 17–21](active/state-transitions.md).
 
 ### [Passive Effects](passive/README.md)
 
@@ -120,7 +123,11 @@ Entry имеет размер `0x18`; record pointer хранится в `entry+
 
 Каталог намеренно не перечисляет все 43/55 записей по отдельности. Документы создаются только для групп, по которым уже есть конкретные сведения о структуре, lookup или обработке.
 
-## 6. Открытые вопросы\n\n- [OpenQuestions.md](OpenQuestions.md) — незакрытые вопросы по общей инфраструктуре, Active Effects, Passive Effects и пользовательскому crosswalk. Статусы задач при этом остаются в центральном knowledge register.\n\n## 7. Источники и границы доказательств
+## 6. Открытые вопросы
+
+- [OpenQuestions.md](OpenQuestions.md) — незакрытые вопросы по общей инфраструктуре, Active Effects, Passive Effects и пользовательскому crosswalk. Статусы задач при этом остаются в центральном knowledge register.
+
+## 7. Источники и границы доказательств
 
 - [Attack/Critical Hit и Support tables: layout, constructors, значения и строки](../exe-analysis/spell-behaviour-tables.md).
 - [Формула расчёта урона заклинания](../exe-analysis/spell-damage-formula.md) — арифметика SpellF и её входные параметры.
