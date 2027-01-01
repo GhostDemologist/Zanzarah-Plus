@@ -615,3 +615,12 @@
 - **Ограничения:** значения `0x21` и `0x12` не имеют подтверждённых игровых названий; не установлены upstream caller virtual method, producer event payload и runtime достижимость discriminator 2.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.37.
 - **Следующий шаг:** восстановить формирование аргументов constructor call `0x004B245A` и virtual dispatch к `0x004BDF40`; затем найти producer payload для discriminator 2.
+
+### EXE-F-026 — внешний Critical A producer передаёт activation threshold в status entry
+
+- **Статус:** подтверждено статическим анализом оригинального EXE для stack arguments и consumer comparison; происхождение/единицы времени остаются открытыми.
+- **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Результат:** `0x0042EE23` получает три stack arguments и записывает их в status entry `+0x08`, `+0x10`, `+0x14`. Во внешнем Critical A path `0x004BE7D0` helper `0x00494896` возвращает Critical A record pointer; после `add esp,4` и `push eax` producer передаёт `arg1=record pointer`, `arg2=[event+0x00]`, `arg3=0`. Значит, entry получает record pointer в `+0x08`, activation threshold из `[event+0x00]` в `+0x10`, ноль в `+0x14`.
+- **Consumer:** `0x0042EE65` сравнивает current time `[time_ptr]` с entry `+0x10` и не dispatch-ит запись, пока current time меньше порога. В основном hit-result producer-е `0x0042E449` порог вычисляется иначе (`EBX+0xFA`), поэтому эти два producer-а не следует объединять по предположению о формировании времени.
+- **Ограничения:** источник `[event+0x00]`, его точная семантика (current time или due-time), clock units и возможное использование entry `+0x14` в других consumers не установлены.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.38.
