@@ -1615,6 +1615,8 @@ Hit result и непосредственное изменение HP обраб�
 | `0x0042F3BB` | 1 | 0 | 2 | ID 21 |
 | `0x0042F404` | 1 | 0 | 2 | ID 19 |
 | `0x0042F52C` | 1 | 0 | 2 | ID 16; второй caller — 0x0042DAED |
+| `0x0042284C` | 1 | 0 | 9 | ID 15; bounded entity-selection helper, также используется в других world/state paths |
+| `0x0040717C` | 1 | 0 | 148 | ID 15; generic object accessor (возвращает [this+0x04]), низкая семантическая специфичность |
 | `0x00535370` | 1 | 0 | 675 | Числовой/float helper общего назначения; глобальная частота сама по себе не помогает определить механику |
 
 ### 14.4. Первичная типизация повторяющихся helper functions
@@ -2394,3 +2396,31 @@ Branch 0x0042F248:
 - Часть ветвей имеет ноль прямых call instructions и выполняет inline writes; нулевое число вызовов не означает отсутствия действия.
 
 Эта таблица является текущей полной картой code-level branch behavior. Игровые названия, связь со Spell Effect IDs и runtime frequency остаются отдельными вопросами.
+
+
+## 14.26. Внешние callers entity-search helper 0x0042284C
+
+Проверены все 9 прямых call sites 0x0042284C по оригинальному EXE:
+
+- 0x0042180F;
+- 0x00422D63;
+- 0x00422DAC;
+- 0x0042F268 (Type ID 15);
+- 0x0047725D;
+- 0x004C81B1;
+- 0x004C8630;
+- 0x004C8771;
+- 0x004CA076.
+
+Во всех случаях функция используется как bounded entity-selection/search helper. Несколько callers затем вызывают 0x0042298D, который по найденному index выбирает объект из owner+0x34C и вызывает на нём interface methods; у 0x0042298D найдено 6 прямых callers. Type ID 15 использует найденный index самостоятельно и вызывает собственную последовательность virtual methods.
+
+В Type ID 15:
+- input float argument для 0x0042284C — 5.0;
+- внутри 0x0042284C начальный distance bound — 100.0;
+- candidates фильтруются по type/state fields, exclusion list и validity byte;
+- расстояние вычисляется через virtual method +0x48;
+- результат — индекс лучшего кандидата или -1.
+
+0x0040717C, также вызываемый в Type ID 15, — generic accessor, который возвращает [this+0x04]. Его 148 прямых call sites по всему EXE показывают широкое использование, но не указывают на специфическую механику атакующих эффектов.
+
+**Вывод:** Type ID 15 использует уже существующую общую world/entity search infrastructure. Сам helper 0x0042284C не является уникальным для status dispatcher и не выполняет прямой HP update. Это ещё один пример того, почему branch следует анализировать вместе с вызываемыми helper-ами и их внешними callers.
