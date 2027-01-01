@@ -3681,3 +3681,40 @@ The main hit-result path checks `receiver+0x303) before the HP update. Construct
 **Не установлено:** exact semantic owner of each counter object; what the four counter slots represent; what gameplay events invoke each refill path; source resource record/field supplying property ID 7; whether these counters correspond one-to-one to mana, status charges or another resource.
 
 **Вывод:** counter lifecycle is broader than Support Behavior lookup. `0x0043A82B` is one consumer of a generic resource/counter subsystem; do not interpret every counter as a status-immunity charge without identifying its owning slot.
+
+## 14.65. Receiver gates `+0x303`, `+0x304` and state `+0x314`: writer/lifecycle map
+
+Сверены все прямые references к receiver fields `+0x303`, `+0x304`, `+0x314` в original EXE и update/registration paths.
+
+### `+0x303` — HP/damage update enable
+
+- Combatant constructors at `0x0042D079`, `0x0042D1D0` and `0x0042D350` initialize byte `+0x303=1`.
+- Collection/manager method `0x004CD000` iterates its stored objects and clears `+0x303=0` while removing/deactivating them.
+- Damage receiver `0x0042E384` checks `+0x303` immediately before applying the `+0x31C` received-damage multiplier and calling the HP update helper `0x00439643`; when zero, it skips this final HP update. Fixed-damage Type ID 6 also checks the same flag.
+
+Thus `+0x303` is an object-level damage/HP update enable, not a critical-effect selector.
+
+### `+0x304` — active status-update enable
+
+- Constructors initialize `+0x304` from their input byte (observed initial value zero in the normal construction path).
+- Setup method `0x0042E192` sets `+0x304=1` after initializing the associated update/resource component.
+- Teardown method `0x0042E1DA` restores active effects and clears `+0x304=0`.
+- Combatant update `0x0042DC18` processes queue activation and expiry only when state `+0x314==5` and byte `+0x304!=0`.
+
+`+0x304` is therefore an independent lifecycle/update enable. It is not interchangeable with `+0x303`.
+
+### `+0x314` — combatant update state
+
+- Constructors initialize `+0x314` from a caller-supplied state value; numerous transitions write states 1, 2, 4, 5, 6 and 7.
+- State 5 is required both by Critical A registration in `0x0042E384` and by queue/expiry processing in `0x0042DC18`.
+- State 4 has a separate update/transition branch in `0x0042DC18`; states 1/2/3 route through other action/update branches; state 6 is written by deactivation/death-like transitions; state 7 is written by a separate action path. Their exact game-facing names are not established.
+
+### Combined static gate
+
+On the standard path, a Critical A registration can be skipped unless receiver state is 5, a valid record/context is present, and the relevant Support Type ID 10 gate permits it. Even if a record is queued, queue activation/expiry requires `+0x314==5` and `+0x304!=0`. The later HP update additionally requires `+0x303!=0`. These are distinct stages: effect registration, effect queue processing, and final HP update.
+
+**Подтверждено:** `+0x303` constructors/deactivation writer and HP-update role; `+0x304` setup/teardown and queue-update role; `+0x314==5` registration and queue gate; independent ordering of the three gates.
+
+**Не установлено:** game-facing names and complete transition conditions for states 1–7; runtime combinations when objects enter/leave state 5 while a queue is pending; whether any producer path bypasses setup or changes these gates between hit registration and queue processing.
+
+**Эксперимент:** no runtime trace of gate combinations.
