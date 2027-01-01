@@ -21,6 +21,7 @@
 - [Инвентаризация EXE, §5.5](current-executable-inventory.md#55-исторический-fixed-resolution-patch-в-itemfx-candidate) — краткая сводка исторического fixed-resolution candidate; прежний отдельный отчёт архивирован.
 - [SMALL_ENEMY_ICONS: механизм адресации иконок](small-enemy-icons-analysis.md) — техническое описание оригинального draw path, 12-колоночной UV-адресации, связи D4+0x06 с FBS01 CardId.EntityId и оставшихся вопросов по пятислотовому пути.
 - [Журнал исследования SMALL_ENEMY_ICONS](../../../logs/exe-analysis/small-enemy-icons-investigation-log.md) — хронология трассировки оригинального EXE, включая структуру пяти объектов, исправления прежних интерпретаций и открытый upstream data flow. Это журнал, а не спецификация патча.
+- [Журнал исследования Soul Thief / Attack Behaviour Type ID 13](../../../logs/exe-analysis/soul-thief-type13-investigation-log.md) — хронология анализа критического эффекта, hit path и разграничения Attack/Support Behaviour; промежуточные результаты и открытые вопросы. Это журнал, а не спецификация патча.
 
 ## Образцы без отдельного профильного отчёта
 
