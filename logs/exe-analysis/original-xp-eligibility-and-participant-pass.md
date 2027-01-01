@@ -87,3 +87,14 @@ No live game execution, memory snapshot, or `-duelstart` trace was performed in 
 ## 6. Provenance and interpretation boundaries
 
 Addresses and instruction sequences above are facts from static disassembly of the identified original binary. Field names such as “participant”, “candidate” and “controller” are descriptive labels used in this report, not recovered source-level type names. No `zzio` behavior is used as proof of the original implementation.
+
+## 7. Follow-up: state transition that sets the eligibility byte
+
+A further caller check narrows the lifecycle of `+0x2D8`:
+
+- `0x42DBC7` writes `[object+0x314] = 6`, writes byte `[object+0x2D8] = 1`, and calls `0x42F72F`.
+- `0x42DBC7` is called from `0x422AA1`, `0x422C0F`, and several UI/game-flow locations (including `0x4C81C2`, where the caller has just tested the same object's `+0x314` state against 6).
+- The call at `0x422AA1` selects an object through an indexed collection rooted at `[esi+0xE0]`, using an index from `[esi+0xF4]`; the called method receives that object as ECX.
+- `0x42E11F` clears `+0x2D8` and is part of a separate routine that also updates child collections and participant state.
+
+This establishes a direct correlation in code between setting state value 6 and setting the XP-filter byte. It still does not reveal the semantic name of state 6, or prove that all and only player-side fairies enter it. The caller's collection type and lifecycle must be traced before assigning ownership semantics.
