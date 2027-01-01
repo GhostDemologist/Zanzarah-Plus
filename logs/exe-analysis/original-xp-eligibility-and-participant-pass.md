@@ -98,3 +98,16 @@ A further caller check narrows the lifecycle of `+0x2D8`:
 - `0x42E11F` clears `+0x2D8` and is part of a separate routine that also updates child collections and participant state.
 
 This establishes a direct correlation in code between setting state value 6 and setting the XP-filter byte. It still does not reveal the semantic name of state 6, or prove that all and only player-side fairies enter it. The caller's collection type and lifecycle must be traced before assigning ownership semantics.
+
+## 8. Follow-up: relation between the raw participant sequence and XP candidate array
+
+The routine at `0x43BAB2` contains the full chain that had previously been treated as separate fragments:
+
+1. The constructor-like routine at `0x43B1A6` initializes the queue/container at `controller+0x1A8` with capacity 5 (arguments 5 and 0 to `0x55E604`).
+2. In battle modes 0 and 3, `0x43BB95–0x43BBC6` iterates the raw sequence reached through `[controller+0x0C]+0xD0` and passes each non-null participant pointer to `0x43C03A`, with ECX = `controller+0x1A8`.
+3. `0x43C03A` inserts the passed pointer into the queue's backing storage at `controller+0x1B8` (the `+0x10` member of the container). The container also has a companion storage pointer at `+0x14`, a capacity at `+0x0`, a cursor at `+0x4`, and counters at `+0x8/+0xC`.
+4. Later in the same routine, `0x43B616–0x43B6A1` iterates that backing pointer array and applies the HP, `+0x2D8`, and EXP checks before incrementing the number of actual XP candidates.
+
+This establishes a direct construction relationship: in modes 0 and 3, the candidate-processing array is populated from the raw `+0xD0` sequence through a bounded capacity-5 container. It does **not** establish that the raw sequence or this 5-entry staging container contains every fairy spawned by additional NPC decks or arena triggers. The fixed capacity makes that completeness question especially important; overflow/rotation behavior and the number of simultaneously represented participants must be checked before treating it as a universal roster.
+
+The divisor pass at `0x43BBCA–0x43BC04` still traverses the raw `+0xD0` sequence directly and counts non-null entries with `+0x2D8 != 0`. It is therefore not the same traversal as the later bounded queue's XP-award candidate pass. No equivalence between the divisor count and the candidate count is assumed.
