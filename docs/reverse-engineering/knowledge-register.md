@@ -527,3 +527,18 @@
 - **Значение:** Type ID 5 относится к тому же spell-processing slot, который только что обработан через `0x00449671`. Это сильное свидетельство связи Type ID 5 с текущим заклинанием, но не прямое mapping конкретных Support P indices.
 - **Ограничение:** raw FBS03 отсутствует; Behavior index → Type ID/value не установлен.
 - **Основной документ:** [spell-damage-formula.md, §16](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
+### EXE-F-017 — подтверждённые Support P 5–9 active-spell damage multipliers
+
+- **Статус:** подтверждено статически по оригинальному EXE.
+- **Таблица:** base `0x005FF1B8`, 55 entries, stride `0x2C`; getter `0x004946F7` reads Spell column 13 and indexes this table. Constructor `0x0049ACE2` stores Type ID at +0x04 and float at +0x1C.
+- **Mapping:** P index 5/6/7/8/9 → Type ID 5 → float 1.2/1.4/1.6/1.8/2.0, i.e. +20/+40/+60/+80/+100%.
+- **Application:** `0x004497C5` queries Type ID 5 from the current spell-processing context and multiplies it with the separate Type ID 1 factor at `0x00449891`; the product is part of the main SpellF calculation.
+- **Separation:** P indices 10–14 use Type ID 7 with the same 1.2–2.0 sequence (critical-hit-only group). P index 46 uses Type ID 11 and float 1.0, which triggers conditional HP restoration; P index 47 uses Type ID 12 and float 0.5 (reflect path).
+- **Evidence boundary:** static code confirmed; runtime damage/rounding not yet tested. Raw FBS03 is not needed to establish the table mapping but is needed to identify specific Spell rows that reference these indices.
+- **Main document:** [spell-damage-formula.md, §17](exe-analysis/spell-damage-formula.md). **Journal:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
+### EXE-F-018 — conflict at VA 0x0049ACE2
+
+- **Статус:** подтверждено для пяти предоставленных EXE образцов; прежняя регенерационная атрибуция требует перепроверки.
+- **Результат:** 91-byte function body at VA `0x0049ACE2` is identical in original `zanthp.exe` and all four supplied modified samples. The function constructs a 0x2C-byte Support Behavior record, storing Type ID at +0x04 and float at +0x1C. It is called repeatedly by Support Behavior table initialization.
+- **Конфликт:** an earlier project note identified this VA as the original regeneration handler. That attribution conflicts with the current disassembly. Do not silently preserve the old label; revalidate the earlier trace and correct the appropriate document when its exact location is found.
+- **Main document:** [spell-damage-formula.md, §17.5](exe-analysis/spell-damage-formula.md).
