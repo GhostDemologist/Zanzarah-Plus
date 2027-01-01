@@ -3835,3 +3835,26 @@ Thus the state machine can remove Critical A from every combatant in the group w
 **Не установлено:** the gameplay meaning and duration of states 9/10; the full caller chain that supplies the controller pointer to `0x004A5BA9); whether the relevant Critical A test scenario crosses the disable branch in its active window.
 
 **Эксперимент:** не проводился.
+
+
+## 14.68. Support Type ID 13: jump-charge field and state helper
+
+Уточнены два ранее неизвестных helper-а в movement/jump branch.
+
+### Jump component `+0x78`
+
+`0x0042F8C1` reads jump component `[combatant+0x284]` and computes `current(+0x78) * 100 / max(+0x70)`. `0x0042F8D6` sets `+0x78 = max(+0x70) * multiplier * 100 * 0.001` and increments `+0x74`.
+
+Generic mutator `0x004396BE(component, delta)` confirms the field roles: it adds signed integer delta to `+0x78`, sets byte `+0xB0=1`, increments `+0x74`, and clamps current value to `0..+0x70`. Therefore `[combatant+0x284]+0x78` is the current jump-power/charge value, `+0x70` its maximum, and `+0x74` a change/version counter. This is not the Support component `+0x280`.
+
+### State helper `0x0042B11C`
+
+`0x0042B11C(component, bool)` writes the argument to byte `component+0x38`; when the argument is zero, it also clears byte `component+0x08`. It does not itself modify jump charge.
+
+### Support Type ID 13 branch
+
+Movement/jump update reads jump charge `[combatant+0x284]+0x78`. Below 500 (or when Active Type ID 9 gate `+0x2FE` is zero), it queries Support Type ID 13 on `[combatant+0x280]`. A nonzero lookup adds 500 to jump charge through `0x004396BE` and calls `0x0042B11C(1)` on `[combatant+0x288]`; a zero lookup calls `0x0042B11C(0)`, setting its `+0x38` false and clearing `+0x08`. At/above 500 with `+0x2FE != 0`, the lookup can be bypassed.
+
+**Подтверждено:** `+0x78` is current jump charge; `+0x70` is max; `+0x74` increments on changes; `0x004396BE` adds/clamps; `0x0042B11C` toggles `+0x38` and clears `+0x08` when false; Support Type ID 13 controls a +500 jump-charge step and a separate component-state flag.
+
+**Не установлено:** gameplay meaning of `[combatant+0x288]+0x38/+0x08`; whether the +500 step represents charging a support spell, substituting a jump action, or another state transition; runtime counter consumption and branch reachability.
