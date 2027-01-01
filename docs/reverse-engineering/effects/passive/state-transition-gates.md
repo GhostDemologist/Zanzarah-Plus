@@ -1,14 +1,14 @@
-# Support Behaviour Type IDs 14–19 — gates для component-state transitions
+# Support Behaviour Type IDs 14–19 — condition lookups and counter behavior
 
 **Система:** Support Behaviour lookup, используемый Active dispatcher branches Type IDs 17–21.  
 **Образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.  
-**Статус:** callsites, запрашиваемые Type IDs и fallback values подтверждены статически; полная игровая семантика и runtime-активация не установлены.
+**Статус:** callsites, exact fallback values, result handling and counter side effects confirmed statically; runtime activation and complete gameplay semantics remain open.
 
 ## 1. Важное разграничение
 
-Support Type IDs 14–19 — не те же самые Type IDs 17–21, которые dispatch-ятся из Attack/Critical Hit Behaviour status queue. Support records используются как условия допуска для Active state-transition branches.
+Support Type IDs 14–19 — не те же самые Type IDs 17–21, которые dispatch-ятся из Attack/Critical Hit Behaviour status queue. Они запрашиваются из Active condition handlers, но не все результаты реально используются как gates.
 
-Общая функция lookup `0x0043A82B` имеет counter/property gates. Поэтому нельзя считать, что Support record presence автоматически включает или блокирует состояние.
+Общая функция lookup `0x0043A82B` возвращает parameter записи или caller fallback и может расходовать associated counter. Сам факт lookup не означает, что возвращённое значение участвует в условии ветвления.
 
 ## 2. Mapping Support records
 
@@ -27,33 +27,31 @@ Support Type IDs 14–19 — не те же самые Type IDs 17–21, кот�
 
 Active dispatcher branches запрашивают пары Support Type IDs:
 
-| Active dispatcher Type ID | Support lookups |
-|---:|---|
-| 17 | 14 и 19 |
-| 18 | 15 и 19 |
-| 19 | 18 и 19 |
-| 20 | 16 и 19 |
-| 21 | 17 и 19 |
+| Active Type ID | Support lookup | Fallback | Что делает caller с return |
+|---:|---|---:|---|
+| 17 (Poison) | 14, затем 19 | 0.0 / 0.0 | Type 14 return discarded; Type 19 сравнивается с 0.0 и блокирует condition setter при nonzero. |
+| 18 (Burn) | 15, затем 19 | 0.0 / 0.0 | Type 15 return discarded; Type 19 — common gate. |
+| 19 (Curse) | 18, затем 19 | 0.0 / 0.0 | Type 18 return discarded; Type 19 — common gate. |
+| 20 (Freeze) | 16, затем 19 | 0.0 / 0.0 | Type 16 return discarded; Type 19 — common gate. |
+| 21 (Silence) | 17, затем 19 | 0.0 / 0.0 | Type 17 return discarded; Type 19 — common gate. |
 
-Все lookup-и используют `0x0043A82B`. При property ID 7 == 5 helper возвращает найденный parameter без decrement. Иначе он возвращает parameter только при ненулевом associated counter, уменьшая его на 1; при нулевом counter возвращает caller fallback.
+Все lookup-и используют `0x0043A82B`. Если matching record и associated counter доступны, helper возвращает `record+0x1C`; иначе возвращает fallback. При property ID 7 == 5 decrement обходится; иначе ненулевой record parameter может привести к расходованию counter и изменению context fields даже тогда, когда caller затем отбрасывает float return. Подробная карта всех 21 callsites и helper side effects — журнал §14.58; property ID 7 capacity policy — §14.59.
 
-В этих конкретных ветвях fallback равен 1.0, а соответствующие records также имеют parameter 1.0. Поэтому одно лишь сравнение возвращённого значения с 1.0 не позволяет отличить отсутствие активной записи от успешного lookup. Значение helper-а здесь важно также из-за побочных эффектов counter/context.
+**Ключевой результат:** Support Type ID 19 (`No conditions`) с fallback `0.0` — единственный из этих lookup results, который реально используется как gate для condition application. Ненулевой return блокирует установку статуса. Support Type IDs 14–18 также запрашиваются с fallback `0.0`, но их return сразу `FSTP ST(0)`; они не блокируют соответствующие статусы в этих handlers, хотя helper side effects/counter consumption сохраняются. Это code-level mismatch с embedded strings `Can't be ...`.
 
 ## 4. Границы вывода
 
 Подтверждено:
 - Support indices 49–54 содержат Type IDs 14–19 в указанном mapping;
-- Active dispatcher Type IDs 17–21 запрашивают соответствующие пары Support Type IDs;
-- lookup использует общий counter-gated helper;
-- Support Type ID 19 участвует во всех пяти state-transition ветвях.
+- все пять Active condition handlers запрашивают одну status-specific Type ID 14–18 и общий Type ID 19;
+- fallback всех этих lookups равен `0.0`;
+- только Type ID 19 return реально блокирует condition setter; Type IDs 14–18 return discarded;
+- discarded lookup всё ещё может расходовать associated counter через `0x0043A82B`.
 
 Не установлено:
-- что эти records являются универсальным иммунитетом во всех боевых путях;
-- точное назначение counter-а и property ID 7;
-- гарантированная блокировка каждого состояния при наличии соответствующей записи;
-- runtime reachability всех комбинаций.
-
-Embedded strings подсказывают возможное назначение gate-ов, но не доказывают, что проверка работает как простая presence-based immunity.
+- почему original handlers отбрасывают return Type IDs 14–18, несмотря на embedded labels `Can't be ...`;
+- являются ли эти records нерабочими в original EXE или существуют другие non-helper paths;
+- runtime reachability и counter state всех комбинаций.
 
 ## 5. Источники
 
