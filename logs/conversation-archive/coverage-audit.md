@@ -367,3 +367,27 @@
 - Сообщения смешанной беседы «Литературный анализ (4)» о персонажах/сюжете остаются в архивном сегменте как нетехническое содержимое и не включаются в техническую документацию Zanzarah Recompile.
 
 **Статус:** выявленные в этом проходе технически значимые сообщения либо связаны с профильными документами, либо сохранены как явные открытые вопросы. Архивный сегмент дополнен message ID; повторяющиеся инструкции и творческое содержимое не размножались в технических спецификациях.
+
+
+### Содержательная сверка серии «Оценка полноты каталога модификаций» (1–10), shards 05–06
+
+Проверены не только архивные секции, но и конкретные пользовательские уточнения из исходных сообщений. Основной вывод: большая часть сведений уже находилась в профильной документации. Повторного переноса не потребовалось.
+
+**Уже было в актуальных документах — без повторного копирования:**
+- правила организации репозитория, разделения исследования оригинального EXE, модификаций и внешних references — docs/documentation-audit.md, docs/modifications/registry.md, references/zzdocs-internal.md, references/zzio.md;
+- поля FBS01–FBS06, неоднозначности ColumnIndex, десять Level0–Level9, Class0/Class1/Class2, Sphere/Glow и пользовательский набор значений свечения — references/fbs-schema.md, references/fbs-original-resource-audit.md;
+- SetupGambling ↔ spell IDs FBS03 и запрет выводить применимость предмета на фее из одного script opcode; разрешённые ordinal и исключение Amulet of Experience — references/script-command-catalog.md, references/fbs-schema.md, docs/reverse-engineering/knowledge-register.md;
+- 14×14 effectiveness matrix по FO 0x1A654C, значения 1/3/≈1/3 и пользовательское подтверждение теста — spell-damage-formula.md, current-executable-inventory.md, registry.md;
+- inventory capacity FO 0x37E38, фактическое значение рабочих образцов 1,048,576; model/scene limit FO 0x150136, значение 69,905 и наблюдение о зависании при большом количестве монет — current-executable-inventory.md, candidate-cross-comparison.md, registry.md;
+- соответствие elemental class IDs 1–12 названиям Nature, Air, Water, Light, Energy, Psi, Rock, Ice, Fire, Night, Chaos, Metal; классы 0 и 13 выделены отдельно — current-executable-inventory.md;
+- оригинальная Fairy Book, ZBook, поддержка номеров выше 90, INI, графические ресурсы и кодовые hooks — fairy-book.md, book-fix-zbook.md, registry.md;
+- Help Tables: пять дополнительных изображений, IDs hlp005t–hlp009t, resource loader, .bmp path, десять slots и центрирование относительно 640×480 — current-executable-inventory.md, knowledge-register.md;
+- Healing 50 по FO 0x1A6064 и известные координатные точки боевых UI-строк — current-executable-inventory.md и профильные материалы эффектов.
+
+**Недостающие детали, добавленные адресно:**
+- В current-executable-inventory.md уточнено, что 65,536 из внешнего совета по 0x37E38 — не фактическое значение исследованных образцов (там 1,048,576); записано, что 0x150136 в исходной подсказке относился к трём спискам Models / Behaviours / ActorParts, но это соответствие ещё не восстановлено по runtime-коду. Добавлены provenance и границы пользовательской зацепки по координатам UI-строк. Для Help Tables сохранено пользовательское наблюдение о приоритете loose-файлов над .pack, с явной оговоркой, что эта политика не доказана трассировкой resource loader.
+- В small-enemy-icons-analysis.md добавлены только отсутствовавшие внешние предложения: 12×12 atlas с reserve cell, 512×512 / 12×24, и непроверенная замена float 0.08203125 → 0.041015625. Отдельно подчеркнуто, что оригинальный EXE подтверждает 12 столбцов, а реальные рабочие образцы содержат по адресу 0x1A7440 значение 0.0234375; три состояния не смешиваются.
+- В knowledge-register.md добавлена RESEARCH-F-012: Help Tables переводит мир в паузу, но, по наблюдению пользователя, заряд вражеских заклинаний продолжает накапливаться и может привести к самоповреждению. Это открытый вопрос AI/timing, не часть реализации Help Tables Fix.
+- В level-xp-and-fairy-roster.md и knowledge-register.md добавлена RESEARCH-F-013: неатрибутированная внешняя заметка о росте характеристик по уровням (movement speed 50% base, jump height 20%, critical damage 0% base и различие фактического роста с отображением level-up UI). Источник не найден; сведения не повышены до фактов оригинального EXE.
+
+**Результат сверки:** по содержательным сообщениям этой серии не найдено оснований повторно переносить уже описанные FBS, effectiveness, item-use, Fairy Book, inventory/model limits или Help Tables code path. Добавлены только перечисленные отсутствовавшие нюансы и две самостоятельные открытые исследовательские записи. Временный архив остаётся нужен лишь до завершения сверки остальных серий; сам по себе этот сегмент больше не требует повторного анализа.
