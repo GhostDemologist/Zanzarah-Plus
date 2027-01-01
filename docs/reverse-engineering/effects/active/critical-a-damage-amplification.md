@@ -1,67 +1,67 @@
 # Critical A 0x01–0x05 — временное увеличение получаемого урона
 
 **Система:** Attack / Critical Hit Behaviour.  
-**Образец:** оригинальный \`zanthp.exe\`, SHA-256 \`1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc\`.  
+**Образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.  
 **Метод:** статический анализ initializer, constructor, getter, hit-result path, status queue, dispatcher и restore path.  
 **Статус:** статическая цепочка обработчика подтверждена; **исследование не закрыто**. Пользователь сообщил о баге Critical A, точный этап возникновения которого пока не установлен.
 
 ## 1. Записи и параметры
 
-Getter: \`0x004946C4\`. Таблица: base \`0x005FEA50\`, stride \`0x2C\`, 43 записи.
+Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 записи.
 
-Записи Critical A \`0x01–0x05\` создаются через initializer \`0x00499C13\` и constructor \`0x00499B7E\`. У всех:
-- Type ID \`[record+0x04] = 1\`;
-- duration-like field \`[record+0x20] = 5000\`;
-- multiplier \`[record+0x1C]\` соответственно 1.2, 1.4, 1.6, 1.8, 2.0.
+Записи Critical A `0x01–0x05` создаются через initializer `0x00499C13` и constructor `0x00499B7E`. У всех:
+- Type ID `[record+0x04] = 1`;
+- duration-like field `[record+0x20] = 5000`;
+- multiplier `[record+0x1C]` соответственно 1.2, 1.4, 1.6, 1.8, 2.0.
 
 | Index | Multiplier | Текст записи |
 |---:|---:|---|
-| \`0x01\` | 1.2 | 20% more damage at the enemy |
-| \`0x02\` | 1.4 | 40% more damage at the enemy |
-| \`0x03\` | 1.6 | 60% more damage at the enemy |
-| \`0x04\` | 1.8 | 80% more damage at the enemy |
-| \`0x05\` | 2.0 | 100% more damage at the enemy |
+| `0x01` | 1.2 | 20% more damage at the enemy |
+| `0x02` | 1.4 | 40% more damage at the enemy |
+| `0x03` | 1.6 | 60% more damage at the enemy |
+| `0x04` | 1.8 | 80% more damage at the enemy |
+| `0x05` | 2.0 | 100% more damage at the enemy |
 
-Пользовательский целевой диапазон — \`0x01–0x04\`. Индекс \`0x05\` исследован как соседняя запись, но не включается в целевую группу автоматически.
+Пользовательский целевой диапазон — `0x01–0x04`. Индекс `0x05` исследован как соседняя запись, но не включается в целевую группу автоматически.
 
 ## 2. Получение записи и регистрация
 
 В исследованном прямом hit path:
 
-1. \`0x0043A4B6\` выбирает receiver и передаёт его в \`0x004497C5\`, затем в \`0x0042E384\`.
-2. При локальном условии \`BL != 0\` функция \`0x004497C5\` читает property ID \`0x0D\` у выбранного receiver через \`0x004946A5\` / \`0x004946C4\`.
-3. Значение свойства используется как индекс Attack/Critical Hit Behaviour table; pointer на запись сохраняется в \`result+0x08\`.
+1. `0x0043A4B6` выбирает receiver и передаёт его в `0x004497C5`, затем в `0x0042E384`.
+2. При локальном условии `BL != 0` функция `0x004497C5` читает property ID `0x0D` у выбранного receiver через `0x004946A5` / `0x004946C4`.
+3. Значение свойства используется как индекс Attack/Critical Hit Behaviour table; pointer на запись сохраняется в `result+0x08`.
 
-Функция \`0x004946C4\` трактует property ID \`0x0D\` как индекс Attack/Critical Hit Behaviour table и проверяет диапазон \`0..42\` перед вычислением record pointer. Это не Support Behaviour index. Локальный \`BL\` — флаг успешного critical check: он сбрасывается в 0 в начале расчёта и устанавливается в 1 при успешной ветви random/threshold check; property ID \`0x0D\` читается только при \`BL != 0\`.
+Функция `0x004946C4` трактует property ID `0x0D` как индекс Attack/Critical Hit Behaviour table и проверяет диапазон `0..42` перед вычислением record pointer. Это не Support Behaviour index. Локальный `BL` — флаг успешного critical check: он сбрасывается в 0 в начале расчёта и устанавливается в 1 при успешной ветви random/threshold check; property ID `0x0D` читается только при `BL != 0`.
 
-Регистрация в status list через \`0x0042EE23\` дополнительно зависит от условий в \`0x0042E384\), в частности:
-- \`receiver+0x314 == 5\`;
-- reflect-related local gate, связанный с Support Type ID 12 и \`result+0x10\);
+Регистрация в status list через `0x0042EE23` дополнительно зависит от условий в `0x0042E384\), в частности:
+- `receiver+0x314 == 5`;
+- reflect-related local gate, связанный с Support Type ID 12 и `result+0x10\);
 - результата lookup Support Type ID 10, если Support component существует.
 
 Это условия регистрации эффекта, а не универсальные gates HP update. Type ID 12 может подавить регистрацию при reflection; Type ID 10 может блокировать её при успешном counter-gated lookup. Подробности Support gates приведены в [critical-hit-modifiers.md](../passive/critical-hit-modifiers.md) и [общей модели Support](../passive/README.md).
 
 ## 3. Дополнительный producer и lifecycle gates
 
-Помимо hit-result path существует второй статический producer: dispatcher \`0x004BDF40\` направляет discriminator \`2\` в \`0x004BE7D0\); та получает Critical A record pointer по индексу \`[event+0x24]\` через \`0x00494896\` и добавляет его в status list через \`0x0042EE23\`. Однако этот dispatcher относится к объектному семейству с embedded strings \`Client game created/destroyed\` и \`Player(...) assigned to this client\`. Поэтому данный путь следует считать client-game/player-assignment path, пока не доказано, что он участвует в обычном одиночном бою.
+Помимо hit-result path существует второй статический producer: dispatcher `0x004BDF40` направляет discriminator `2` в `0x004BE7D0\); та получает Critical A record pointer по индексу `[event+0x24]` через `0x00494896` и добавляет его в status list через `0x0042EE23`. Однако этот dispatcher относится к объектному семейству с embedded strings `Client game created/destroyed` и `Player(...) assigned to this client`. Поэтому данный путь следует считать client-game/player-assignment path, пока не доказано, что он участвует в обычном одиночном бою.
 
 Для основного status-list path gates имеют разные lifecycle sources:
-- \`receiver+0x303\`: enable gate части прямых HP updates; устанавливается в 1 в трёх исследованных setup paths и очищается bulk routine \`0x004CD000\).
-- \`receiver+0x304\`: enable gate status-list/update phase; устанавливается \`0x0042E110\`, очищается \`0x0042E1DA\).
-- \`receiver+0x314\`: status-list dispatch требует значение 5; \`0x0042DC18\` при нулевом HP-like field \`[receiver+0x284]+0x5C\` переводит state в 4.
+- `receiver+0x303`: enable gate части прямых HP updates; устанавливается в 1 в трёх исследованных setup paths и очищается bulk routine `0x004CD000\).
+- `receiver+0x304`: enable gate status-list/update phase; устанавливается `0x0042E110`, очищается `0x0042E1DA\).
+- `receiver+0x314`: status-list dispatch требует значение 5; `0x0042DC18` при нулевом HP-like field `[receiver+0x284]+0x5C` переводит state в 4.
 
 Эти условия независимы: успешная регистрация, прямое применение HP delta и последующая обработка status list — разные стадии. Повторное наложение сначала снимает предыдущий Type ID 1 multiplier через `0x0042E701`, затем ставит новую запись с задержкой 250 ms; поэтому возникает временной gap без бонуса. Если `+0x304` блокирует dispatch до наступления expiry, запись может активироваться уже после своего expiry и сразу быть восстановлена. Это статически установленные сценарии, но ни один из них пока не установлен как причина конкретного наблюдаемого бага.
 
 ## 4. Применение и время жизни
 
 После регистрации:
-1. \`0x0042EE23\` добавляет entry в очередь \`receiver+0x29C\`.
-2. \`0x0042EE65\` обрабатывает entry после наступления due-time и выбирает handler по Type ID.
-3. Type ID 1 handler \`0x0042EEE0–0x0042EF01\` сохраняет прежнее значение \`receiver+0x31C\` в \`receiver+0x2F8\`, затем умножает \`+0x31C\` на \`record+0x1C\`.
-4. В прямом hit HP path signed delta умножается на \`receiver+0x31C\` перед вызовом \`0x00439643\`.
-5. \`0x0042E62E\` проверяет expiry; \`0x0042E701\` восстанавливает прежний множитель.
+1. `0x0042EE23` добавляет entry в очередь `receiver+0x29C`.
+2. `0x0042EE65` обрабатывает entry после наступления due-time и выбирает handler по Type ID.
+3. Type ID 1 handler `0x0042EEE0–0x0042EF01` сохраняет прежнее значение `receiver+0x31C` в `receiver+0x2F8`, затем умножает `+0x31C` на `record+0x1C`.
+4. В прямом hit HP path signed delta умножается на `receiver+0x31C` перед вызовом `0x00439643`.
+5. `0x0042E62E` проверяет expiry; `0x0042E701` восстанавливает прежний множитель.
 
-Queue entry due-time, duration-like field записи и последующее restore — разные стадии. Время \`5000\` нельзя интерпретировать как wall-clock milliseconds только по значению поля.
+Queue entry создаётся с due-time `hit-time + 250 ms`; expiry задаётся от hit-time как `hit-time + 5000 ms`. При своевременном dispatch nominal active window составляет около 4750 ms. Это подтверждено трассировкой time structure в журнале §§34+; queue delay и duration — разные стадии.
 
 ## 5. Открытая проблема: runtime bug
 
@@ -69,12 +69,12 @@ Queue entry due-time, duration-like field записи и последующее
 
 Следующее исследование должно различить стадии, на которых может теряться ожидаемое поведение:
 
-1. **Critical decision:** устанавливается ли \`BL = 1\` для тестового попадания.
-2. **Property lookup:** какое значение property ID \`0x0D\` прочитано у receiver и какой Attack index возвращает \`0x004946C4\`.
-3. **Record registration:** записан ли ожидаемый pointer в \`result+0x08\`, проходит ли ветвь \`0x0042E384\` и какой gate её пропускает.
-4. **Queue:** появляется ли entry в \`receiver+0x29C\`, какое значение due-time передано и доходит ли consumer \`0x0042EE65\` до записи.
-5. **Effect activation:** вызывается ли Type ID 1 handler и меняются ли \`receiver+0x31C\` / \`receiver+0x2F8\`.
-6. **Damage application:** использует ли конкретный последующий HP path \`receiver+0x31C\` или вызывает \`0x00439643\` напрямую.
+1. **Critical decision:** устанавливается ли `BL = 1` для тестового попадания.
+2. **Property lookup:** какое значение property ID `0x0D` прочитано у receiver и какой Attack index возвращает `0x004946C4`.
+3. **Record registration:** записан ли ожидаемый pointer в `result+0x08`, проходит ли ветвь `0x0042E384` и какой gate её пропускает.
+4. **Queue:** появляется ли entry в `receiver+0x29C`, какое значение due-time передано и доходит ли consumer `0x0042EE65` до записи.
+5. **Effect activation:** вызывается ли Type ID 1 handler и меняются ли `receiver+0x31C` / `receiver+0x2F8`.
+6. **Damage application:** использует ли конкретный последующий HP path `receiver+0x31C` или вызывает `0x00439643` напрямую.
 7. **Expiry/restore:** не происходит ли преждевременное истечение или некорректное восстановление множителя.
 
 Это план локализации, а не утверждение, что баг уже сводится к одной из перечисленных стадий. Требуется контролируемый runtime trace с известным Critical A index, одинаковыми участниками/условиями и записью состояния до и после попадания.
@@ -82,9 +82,9 @@ Queue entry due-time, duration-like field записи и последующее
 ## 6. Ограничения
 
 - Статическая цепочка handler-а подтверждена; runtime-достижимость всех индексов и корректное поведение в игре не доказаны.
-- \`receiver+0x303 != 0\` отдельно разрешает прямой HP update; при нуле пропускается этот update.
-- \`receiver+0x304 != 0\` отдельно разрешает status-list/update phase.
-- Не все HP paths используют \`+0x31C\): некоторые periodic/status/generic callers передают значения в \`0x00439643\` напрямую.
+- `receiver+0x303 != 0` отдельно разрешает прямой HP update; при нуле пропускается этот update.
+- `receiver+0x304 != 0` отдельно разрешает status-list/update phase.
+- Не все HP paths используют `+0x31C\): некоторые periodic/status/generic callers передают значения в `0x00439643` напрямую.
 - Не установлены stacking/replacement semantics и причина наблюдаемого бага.
 
 ## 7. Источники
