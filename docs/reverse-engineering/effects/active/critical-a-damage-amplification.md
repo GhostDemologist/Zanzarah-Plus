@@ -11,7 +11,7 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 
 Записи Critical A `0x01–0x05` создаются через initializer `0x00499C13` и constructor `0x00499B7E`. У всех:
 - Type ID `[record+0x04] = 1`;
-- duration-like field `[record+0x20] = 5000);
+- duration-like field `[record+0x20] = 5000;
 - multiplier `[record+0x1C]` соответственно 1.2, 1.4, 1.6, 1.8, 2.0.
 
 | Index | Multiplier | Текст записи |
@@ -64,4 +64,4 @@ Queue entry due-time формируется как base time + 250; duration-lik
 - [Общая архитектура effects](../README.md).
 - [Таблицы Behaviour](../../exe-analysis/spell-behaviour-tables.md), §4.
 - [Подробный журнал Critical A](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), особенно §§12, 14, 21–22, 24–30 и 34.
-- Предыдущая сводка: [spell-damage-formula.md, §21](../../exe-analysis/spell-damage-formula.md) — будет заменена ссылкой на этот документ при завершении консолидации.
+- [Общая архитектура Effects](../README.md) и [журнал](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md) содержат текущую сводку; ранние промежуточные выводы сохранены в журнале.
