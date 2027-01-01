@@ -549,3 +549,9 @@
 - **Значение:** Type ID 5 active-spell multiplier применяется до этой конверсии; дробная часть итогового damage отбрасывается при записи integer result. Type ID 11 HP restoration amount использует тот же conversion helper.
 - **Ограничение:** runtime boundary tests не выполнялись; влияние float precision на конкретные граничные комбинации ещё не проверено.
 - **Основной документ:** [spell-damage-formula.md, §18](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
+### EXE-F-020 — требования к совместимому DLL-переносу
+
+- **Статус:** статическая цепочка установлена; реализация не выполнялась.
+- **Требования:** читать Behavior index текущего spell-processing context; различать Spell column13 index, record Type ID `[+0x04]` и float `[+0x1C]`; применять P5–9 factor до `0x00535370` truncation; сохранить отдельный Type ID1 factor и остальные компоненты формулы.
+- **Не смешивать:** Type ID7/P10–14 critical-only, Type ID11/P46 HP restoration, Type ID12/P47 reflect.
+- **Основной документ:** [spell-damage-formula.md, §19](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
