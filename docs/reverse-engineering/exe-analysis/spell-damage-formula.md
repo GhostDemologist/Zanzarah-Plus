@@ -404,7 +404,7 @@ In the current original sample and all four supplied modified samples, the 91-by
 ### 17.6. Evidence boundary
 
 - **Confirmed statically:** table base/count/stride; getter's Spell column 13 index path; Type IDs and float values for Support P 5–9, 10–14, 46 and 47; Type ID 5 integration into the main formula; Type ID 11 conditional HP update path.
-- **Not yet confirmed dynamically:** in-game damage values for each index, rounding at every level/base-damage combination, and exact runtime object identity at `[context+0x284]`.
+- **Not yet confirmed dynamically:** in-game damage values for each index, rounding at every level/base-damage combination, runtime counter availability/replenishment, and whether source-side Type ID 11 HP restoration is reached in a given spell scenario. Static object identity for Type ID 11 is resolved: it is the source/owner combatant component.
 - **Not required for the table mapping:** raw FBS03, because the EXE itself statically initializes the complete runtime Support Behavior table. Raw FBS03 would still be needed to map individual spell rows to their Behavior indices for a specific game resource build.
 ## 18. Итоговая конверсия damage result и округление
 
