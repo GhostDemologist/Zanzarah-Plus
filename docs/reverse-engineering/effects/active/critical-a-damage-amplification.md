@@ -36,7 +36,7 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 
 Регистрация в status list через `0x0042EE23` дополнительно зависит от условий в `0x0042E384 в частности:
 - `receiver+0x314 == 5`;
-- reflect-related local gate, связанный с Support Type ID 12 и `result+0x10);
+- reflect-related local gate, связанный с Support Type ID 12 и `result+0x10`.
 - результата lookup Support Type ID 10, если Support component существует.
 
 Это условия регистрации эффекта, а не универсальные gates HP update. Type ID 12 может подавить регистрацию при reflection; Type ID 10 может блокировать её при успешном counter-gated lookup. Подробности Support gates приведены в [critical-hit-modifiers.md](../passive/critical-hit-modifiers.md) и [общей модели Support](../passive/README.md).
@@ -99,25 +99,25 @@ Queue entry создаётся с due-time `hit-time + 250 ms`; expiry зада�
 
 Combatant vtable `0x005A5FAC` exposes the update method `0x0042DC18) and two status-update lifecycle methods:
 - `0x0042E110` (vtable slot `+0x18)) sets `combatant+0x304 = 1`;
-- `0x0042E1DA` (vtable slot `+0x1C)) calls `0x0042E701` to restore the current active effect, then clears `combatant+0x304).
+- `0x0042E1DA` (vtable slot `+0x1C`) calls `0x0042E701` to restore the current active effect, then clears `combatant+0x304).
 
 `0x0042DC18` processes the queue and timed effects only when `+0x314 == 5` and `+0x304 != 0). Thus a disable transition can remove an already active Critical A multiplier, not merely pause queue processing.
 
 The dispatcher `0x0042EE65` also calls `0x0042E701` before dispatching each newly due record. It therefore restores the current record before making the next record current. Critical A can be replaced by another due Behaviour on the same combatant before its nominal 5000-unit expiry.
 
-Group helpers `0x0058F4A9` and `0x0058F4D0` iterate objects and invoke their virtual slots `+0x18` and `+0x1C`. They are reached from state-machine functions including `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). The surrounding state-machine paths are now the priority for further static analysis; whether they disable the affected combatant between effect activation and the next hit is not yet established.
+Group helpers `0x0058F4A9` and `0x0058F4D0` iterate objects and invoke their virtual slots `+0x18` and `+0x1C`. They are reached from state-machine functions including `0x004A7CEA`, `0x004A7BB2`, `0x004AF2AD` and `0x004AF06C`. The surrounding state-machine paths are now the priority for further static analysis; whether they disable the affected combatant between effect activation and the next hit is not yet established.
 
 ## 4.2. Corrected `+0x31C) writer inventory
 
 The explicit combatant-field writes found in the original EXE are:
-- constructor/setup initialization to 1.0 at `0x0042D0A5), `0x0042D243), `0x0042D3B9) and shared initializer `0x0042D402);
-- Type ID 1 multiplication through the pointer created at `0x0042EEEC) and stored at `0x0042EEFF);
-- restore from saved `+0x2F8) at `0x0042E72F).
+- constructor/setup initialization to 1.0 at `0x0042D0A5`, `0x0042D243`, `0x0042D3B9` and shared initializer `0x0042D402`;
+- Type ID 1 multiplication through the pointer created at `0x0042EEEC` and stored at `0x0042EEFF`;
+- restore from saved `+0x2F8` at `0x0042E72F`.
 
 The earlier candidates `0x0047F94E), `0x0047FF87) and `0x00480864) are unrelated-class fields: their object vtables are `0x005A7368) / `0x005A73D4), not combatant vtable `0x005A5FAC). They are not evidence of an in-combat overwrite of the Critical A multiplier.
 
 ## 4.3. Main-hit coverage versus direct HP-update callers
 
-The generic HP updater `0x00439643` does not read `+0x31C). The main spell hit path applies the multiplier in its caller at `0x0042E4B1) before invoking the updater. Other direct callers, including periodic/timed condition damage and Attack Type ID 6 fixed damage paths, do not read `+0x31C` at their callsites and therefore bypass Critical A unless another caller-side adjustment is present.
+The generic HP updater `0x00439643` does not read `+0x31C`. The main spell hit path applies the multiplier in its caller at `0x0042E4B1` before invoking the updater. Other direct callers, including periodic/timed condition damage and Attack Type ID 6 fixed damage paths, do not read `+0x31C` at their callsites and therefore bypass Critical A unless another caller-side adjustment is present.
 
 This distinction must be preserved when testing or documenting the expected scope of “more damage at the enemy”: main spell hit damage and all other HP changes are not the same code path.
