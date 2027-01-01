@@ -3002,3 +3002,27 @@ Update routine `0x0043A254` накапливает в `object+0x1C` прогре
 **Эксперимент:** runtime tracing и игровые измерения не проводились.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.46. Support Type ID 6: multiplier records and counter consumption order
+
+Сверены consumer `0x004497C5` и текущий инвентарь Support Behaviour из `docs/reverse-engineering/exe-analysis/spell-behaviour-tables.md` (SHA на момент проверки `9dee50e6dcc5d5d76fdebeacb5d8b3d58c635dfb`).
+
+### Табличные параметры
+
+Support indices `0x19–0x1D` (25–29) имеют Type ID 6 и float `record+0x1C` соответственно `1.2`, `1.4`, `1.6`, `1.8`, `2.0`. Embedded strings называют их увеличением critical hit probability на 20/40/60/80/100%. Это согласуется с тем, что `0x004497C5` умножает P на возвращённое значение Type ID 6.
+
+При отсутствии активной записи или неуспешном counter gate helper `0x0043A82B` возвращает переданный fallback `1.0`. Следовательно, в статически восстановленной формуле Type ID 6 даёт multiplier 1.2–2.0 только при успешном lookup; иначе множитель равен 1.0.
+
+### Порядок lookup и важное следствие
+
+В `0x004497C5` Support Type ID 6 lookup выполняется по адресу около `0x004498B9`, до сравнения `q` с порогами 0.5 и 1.0. Внутри `0x0043A82B` при найденной записи и property ID 7 != 5 проверяется associated counter; если counter ненулевой, он уменьшается на 1 и только затем возвращается `record+0x1C`.
+
+Таким образом, если Support Type ID 6 record найден и counter gate активен, lookup потребляет один counter unit даже при `q < 0.5`, когда последующая ветвь полностью пропускает random check и критический флаг не может быть установлен этим расчётом. При `q >= 0.5` тот же lookup value участвует в random threshold.
+
+Это следует из статического порядка вызовов; фактическая частота таких вызовов и то, проявляется ли расход в конкретном игровом сценарии, требуют runtime tracing.
+
+**Подтверждено:** Type ID 6 record multipliers 1.2–2.0; fallback 1.0; counter gate и decrement в helper; lookup предшествует charge threshold branch; следовательно, counter может расходоваться без последующего critical roll при `q < 0.5`.
+
+**Не установлено:** runtime количество counter units, правила их replenishment, связь конкретных Support indices 25–29 с активными Spell rows, и является ли расход до порога 0.5 задуманным поведением или побочным эффектом порядка вызовов.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
