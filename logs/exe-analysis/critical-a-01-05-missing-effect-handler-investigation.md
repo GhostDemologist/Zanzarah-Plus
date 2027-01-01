@@ -3754,7 +3754,7 @@ The main hit-result path checks `receiver+0x303) before the HP update. Construct
 
 ## 14.77. Qualification of generic scene-group callsites
 
-The previous §14.70 identified generic group helpers `0x0058F4A9` and `0x0058F4D0`, which invoke child virtual slots `+0x18) and `+0x1C), and listed state-machine callers `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). This section narrows the claim: those calls are candidates, not proven invocations of combatant status methods.
+The previous §14.77 identified generic group helpers `0x0058F4A9` and `0x0058F4D0`, which invoke child virtual slots `+0x18) and `+0x1C), and listed state-machine callers `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). This section narrows the claim: those calls are candidates, not proven invocations of combatant status methods.
 
 Combatant vtable `0x005A5FAC) does contain:
 - slot `+0x18) → `0x0042E110), enable status updates;
@@ -3772,16 +3772,15 @@ The group helpers may still iterate combatants, but the actual child pointers an
 
 ## 14.78. Withdrawn hypothesis: scene group helpers are not combatant status toggles
 
-An earlier interpretation treated `0x0058F4A9` / `0x0058F4D0` as group-wide calls to combatant vtable slots `+0x18) / `+0x1C). That interpretation is withdrawn.
+An earlier interpretation treated `0x0058F4A9` / `0x0058F4D0` as group-wide calls to combatant vtable slots `+0x18` / `+0x1C`. That interpretation is withdrawn.
 
-Inspection of `0x0058F3A3` shows that this collection creates/stores scene or render objects (including a child allocation of `0x1CC) and calls visual-object methods. The group helpers iterate those scene objects; their child vtables have not been shown to be combatant vtables. Equal virtual-slot offsets are insufficient to identify the target method.
+Inspection of `0x0058F3A3` shows that this collection creates/stores scene or render objects (including a child allocation of `0x1CC`) and calls visual-object methods. The group helpers iterate those scene objects; their child vtables have not been shown to be combatant vtables. Equal virtual-slot offsets are insufficient to identify the target method.
 
-The state-machine paths `0x004AF2F3) / `0x004AF057) do call the helper on their scene collection, but this does not establish that they toggle combatant `+0x304). A separate, genuine combatant-group path is documented in §14.73.
+The state-machine paths `0x004AF2F3` / `0x004AF057` call these helpers on their scene collection, but this does not establish that they toggle combatant `+0x304`. A separate genuine combatant-group path is documented in §14.79.
 
-**Подтверждено:** `0x0058F4A9) / `0x0058F4D0) operate on the collection created by `0x0058F3A3), not the combatant manager established below.
+**Подтверждено:** `0x0058F4A9` / `0x0058F4D0` operate on the collection created by `0x0058F3A3`, not the combatant manager established in §14.79.
 
 **Withdrawn:** the claim that these helpers enable/disable combatant status updates.
-
 ## 14.79. Confirmed combatant-group enable/disable path for status updates
 
 Проверен group manager в оригинальном `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`).
