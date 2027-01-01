@@ -484,3 +484,21 @@
 - Остальная основная беседа и альтернативные ветви относятся к творческой работе и остаются в архиве; в техническую документацию Zanzarah их переносить не требуется.
 
 **Итог:** эти сегменты сопоставлены с профильными материалами; добавлены только отсутствовавшие формула/коэффициенты, provenance старого regen-фрагмента и невосстановленный внешний chat reference. BSP и startup-probe повторно не документировались.
+
+
+
+### Сверка ранней серии «Модульная архитектура модов» (1–6)
+
+**Уже отражено в активных документах:**
+- предпочтение собственного Launcher + DLL + INI, запуск оригинального zanthp.exe с -zanzarah, отделение графики/игровых модулей, Fixes vs Mod Features и отсутствие готового текущего загрузчика — launcher-and-module-design.md;
+- исторический DLL-прототип: CreateProcess/injection, suspend/resume, InitializeHook, IAT DirectDrawCreateEx, тестовые режимы без DLL / DLL без hooks / DLL с hooks и ограничение SetDisplayMode — launcher-and-module-design.md;
+- исходный пример Zanzarah.ini и safe defaults — configuration.md;
+- базовые статусы FIX_SPELL_DAMAGE3, FIX_FAIRY_LEVEL_60, FIX_MINIMIZE_CRASH и MOD_SPECIAL_ELEMENT_SPELL — registry.md, current-executable-inventory.md и профильные EXE reports;
+- разделение пользовательского runtime-теста, статического наличия патча в candidate и готовности к DLL — launcher-and-module-design.md / registry.md.
+
+**Недостающие детали добавлены адресно:**
+- В current-executable-inventory.md добавлены полная 19-байтовая сигнатура FIX_SPELL_DAMAGE3, подтверждённый operand 0x46→0x50 на FO 0x4B527, различие между реально проверенным одним значением и проектным предложением вынести все пять значений в INI; добавлен паттерн FIX_MINIMIZE_CRASH и правило использовать второе совпадение (FO 0x3489), а также ограничение по 20-байтовому MOD_SPECIAL_ELEMENT_SPELL block. Отдельно отмечено противоречие в одном архивном перечне operand offsets, который не совпадает с позициями в непрерывном паттерне.
+- В configuration.md добавлены исторический game.cfg (576 B), вопрос о расширении разрешений, неустановленная семантика -quickload/-windowed и ReShade-назначение ZaznarahPreset.ini. Эти данные не объявлены спецификацией текущей конфигурации.
+- В launcher-and-module-design.md добавлена историческая зацепка: штатный Zanzarah.exe импортирует CreateProcessA, но полный callsite/command line не восстановлен. Не объявлять его поведение доказанным только по импорту.
+
+**Итог:** архитектурные решения и статусы патчей уже были документированы; добавлены только недостающие исходные паттерны, конфигурационные зацепки и provenance штатного launcher. Новая архитектурная спецификация или дублирующий каталог не создавались.
