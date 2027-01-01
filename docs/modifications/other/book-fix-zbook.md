@@ -84,7 +84,7 @@ ZBook создаёт/обновляет wrappers этих ресурсов и у
 - значение по умолчанию — 5;
 - допустимый диапазон после clamp — 1–999.
 
-Путь к INI привязан к каталогу EXE, а не к current working directory. Код разрешает Windows profile API через `GetModuleFileNameA`, `GetModuleHandleA` и `GetProcAddress` для `GetPrivateProfileIntA`. Собственный INI parser в `.zbook` не обнаружен.
+Путь к INI привязан к каталогу EXE, а не к current working directory. Код разрешает Windows profile API через `GetModuleFileNameA`, `GetModuleHandleA` и `GetProcAddress` для `GetPrivateProfileIntA`. Собственный INI parser в `.zbook` не обнаружен.\n\nВ ранней беседе пользователь не знал назначения `ZanzarahBook.ini` и предполагал, что файл мог остаться от предыдущей попытки автоматической модификации; он не считал его обязательным для запуска Книги (message `6114acdc-a377-4041-ad1a-ef54636634f5`). Текущий статический анализ доказывает, что именно исследованный ZBook candidate читает этот INI для настройки Pages, но не доказывает, что файл обязателен: код задаёт default=5. Поведение при полном отсутствии файла отдельно в игре не проверялось.
 
 Изображение страницы именуется по шаблону `col` + трёхзначный номер `(currentPage + 1)` + `t.bmp`; первая страница использует `col001t.bmp`. ZBook лениво обновляет изображение при изменении текущей страницы и хранит cache key последней загруженной страницы.
 
