@@ -2334,3 +2334,26 @@ Branch 0x0042F248:
 Это подтверждает, что Type IDs 17–21 — не пять независимых HP damage handlers, а семейство state transitions, управляемое Support Behaviour conditions и общим component state field. Маски 1–5 и связанные поля имеют разные операции; их игровые названия не установлены.
 
 **Открыто:** соответствие масок 1–5 конкретным игровым режимам/анимациям; назначение Support Type IDs 14–19 в этих gates; точная роль полей component+0x2C/+0xC8/+0xCC/+0xD0 и констант из .data.
+
+
+## 14.24. Числовые коэффициенты component-state family 17–21
+
+Проверены float/double constants в state transition helpers и сопоставлены с inverse cleanup paths.
+
+| State mask | Apply helper | Изменения при установке | Cleanup helper | Обратная операция |
+|---:|---|---|---|---|
+| 1 | Type ID 17 | Устанавливает mask 1 | 0x0042F4C0 | Снимает mask 1 |
+| 2 | Type ID 18 | Устанавливает mask 2 | 0x0042F4C0 | Снимает mask 2 |
+| 3 | Type ID 19 → 0x0042F404 | Устанавливает mask 3; умножает Support +0xD0/+0xCC/+0xC8 на 0.7 | 0x0042F464 | Снимает mask 3; умножает те же поля на 1.4285714 |
+| 4 | Type ID 20 → 0x0042F330 | Устанавливает mask 4; умножает [combatant+0x58]+0x2C и Support +0xD0 на 0.5 | 0x0042F378 | Снимает mask 4; умножает те же поля на 2.0 |
+| 5 | Type ID 21 → 0x0042F3BB | Устанавливает mask 5; очищает combatant flags +0x2FC/+0x2FD | 0x0042F3E2 | Снимает mask 5; повторно очищает +0x2FC/+0x2FD, не восстанавливая их в 1 |
+
+Константы подтверждены чтением оригинального .data:
+- VA 0x005A5FD0 как double = 0.5;
+- VA 0x005A550C как float = 2.0;
+- VA 0x005A5DF8 как float = 0.7;
+- VA 0x005A5FD8 как float ≈ 1.4285714.
+
+Это подтверждает обратимость числовых преобразований state 3 и state 4 с учётом округления float. Для state 5 cleanup не возвращает +0x2FC/+0x2FD к constructor default 1; это отдельная особенность, которую нельзя трактовать как обычную симметричную отмену.
+
+**Вывод:** state masks 3 и 4 связаны с временными multiplicative modifiers двух групп component fields; cleanup содержит математически обратные коэффициенты. State 1/2 — чистые mask transitions. State 5 также переключает flags +0x2FC/+0x2FD, но его cleanup оставляет их очищенными.
