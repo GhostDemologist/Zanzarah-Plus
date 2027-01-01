@@ -2638,3 +2638,25 @@ Property ID 7 == 5 имеет дополнительное специально�
 | Attack Type ID 13 | Дополнительно применяет исходный delta к owner/source | Flag receiver+0x301; 1.0 × damage delta |
 
 Эти четыре поведения принадлежат двум разным Behaviour tables и нескольким разным consumers. Совпадение того, что три последних способны менять HP owner/source, не делает их одним эффектом.
+
+
+## 14.33. Support Type ID 13 и Attack Type ID 9 в movement/jump update path
+
+Уточнён reader Support Type ID 13 в update routine, где также читается combatant+0x2FE.
+
+Последовательность:
+- читается Support component field +0x78;
+- если значение меньше 500, выполняется Support Type ID 13 lookup;
+- если значение не меньше 500, ненулевой combatant+0x2FE пропускает эту ветвь;
+- при разрешённой ветви и наличии Support component вызывается 0x0043A82B(Type ID 13, fallback 0);
+- ненулевой результат вызывает 0x004396BE с delta 500 для Support component+0x78;
+- нулевой результат вызывает 0x0042B11C с аргументом 0;
+- после этого обновляется byte combatant+0x0C из [combatant+0x58]+0x0C.
+
+Support table index 48 / Type ID 13 содержит embedded string "Use support spell instead off jumppower", parameter +0x1C = 1.0. Это согласуется с тем, что данный path выбирает между увеличением Support component+0x78 и отдельным helper 0x0042B11C, связанным с jump/update path.
+
+Attack Type ID 9 очищает combatant+0x2FE; restore Type ID 9 устанавливает его обратно в 1. При +0x78 >= 500 этот flag определяет, будет ли ветвь Support Type ID 13 проверяться дальше.
+
+**Подтверждено:** Support Type ID 13 используется в movement/jump update path; его параметр определяет выбор между +500 к Support component+0x78 и вызовом 0x0042B11C; Attack Type ID 9 переключает gate +0x2FE.
+
+**Открыто:** точное назначение component+0x78 и helper 0x0042B11C; является ли +500 resource value фактической заменой jump power или промежуточным параметром support-spell charge. Embedded string согласуется с control flow, но не заменяет полную трассировку.
