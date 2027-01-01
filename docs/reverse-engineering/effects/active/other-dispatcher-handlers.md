@@ -37,7 +37,7 @@ Type ID 9 и 13 намеренно вынесены в отдельные док
 
 ## 2.1. Pending Critical A queue and group lifecycle
 
-Critical A registration does not place the record directly into the active slot. `0x0042EE23` allocates a `0x18`-byte node and inserts it into the doubly linked list rooted at combatant `+0x29C/+0x2A0` via `0x0042F7D5`. The node stores the Behavior record pointer at `+0x08`, due/activation time at `+0x10` (hit time + 250), and original hit time at `+0x14`.
+Critical A registration does not place the record directly into the active slot. `0x0042EE23` allocates a `0x18`-byte node and inserts it into the doubly linked list rooted at combatant `+0x29C/+0x2A0` via `0x0042F7D5`. The node stores the Behavior record pointer at `+0x08`, due/activation time at `+0x10`, and a producer-supplied auxiliary value at `+0x14`. On the ordinary hit-result producer (`0x0042E384`), these time arguments are `hitTime+250` and `hitTime`. The separate client-game/player-assignment producer (`0x004BE7D0`) passes `[event+0x00]` directly as due-time and `0` as `+0x14`; its due-time must not be assumed to be `hitTime+250`.
 
 `0x0042EE65` consumes this list when combatant state is 5 and update flag `+0x304` is nonzero. It compares current time with node `+0x10`; nodes not yet due remain queued. Due nodes are promoted to the active record slot (`+0x2EC`) and dispatched.
 
