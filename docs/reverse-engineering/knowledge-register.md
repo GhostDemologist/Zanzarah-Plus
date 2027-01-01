@@ -562,3 +562,12 @@
 - **Attack Behaviour path:** Critical A indices `0x01–0x05` создаются через `0x00499C13`/`0x00499B7E`; все имеют Type ID 1, multiplier 1.2/1.4/1.6/1.8/2.0 и `record+0x20=5000`. Их record pointer проходит через `0x0042E384` → `0x0042EE23`; consumer `0x0042EE65` применяет Type ID 1 через `0x0042EEE0–0x0042EF01`; timer/restore path включает `0x0042E62E` и `0x0042E701`.
 - **Ограничение:** это статическая реконструкция, не подтверждение runtime-работы каждого индекса. Поле `record+0x24`, state/flags и единицы времени требуют проверки.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md). **Контекст формулы:** [spell-damage-formula.md, §20](exe-analysis/spell-damage-formula.md).
+### EXE-F-022 — Attack Behaviour multiplier application and update timing
+
+- **Статус:** подтверждено статически по оригинальному `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Damage application:** `0x0042E384` applies `[ESI+0x31C]` to the remaining damage float, converts via `0x00535370`, and passes the integer HP delta to `0x00439643` for `[ESI+0x284]`.
+- **Queue timing:** entry created by `0x0042EE23` stores record pointer at +0x08, `EBX+250` at +0x10, and EBX at +0x14. `0x0042EE65` waits until the supplied time reaches +0x10 before applying the Behavior.
+- **Update method:** `0x0042DC18` is the first virtual method in vtable `0x005A5FAC`; it forwards the time pointer to the status consumer and expiry check when state +0x314 is 5 and flag +0x304 is set.
+- **Duration:** record+0x20=5000 is used as the expiry offset; another timer uses +1000. Millisecond interpretation is plausible but not yet proven because the time producer/frequency has not been traced.
+- **Open:** runtime reachability, exact seconds, stacking/replacement behavior and player/enemy object identity.
+- **Primary log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
