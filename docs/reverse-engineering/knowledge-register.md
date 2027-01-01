@@ -327,7 +327,7 @@
 
 Сведения об Active / Passive Effects структурированы в [effects/README.md](effects/README.md). Общая архитектура, таблицы, hit-result path и status queue имеют одну точку входа; индивидуальные документы описывают только группы, для которых уже есть конкретные статические или экспериментальные результаты.
 
-- Passive Effects: spell damage modifiers (Support Type IDs 1/5), critical-hit modifiers (6/7/8/10), hit response (11/12), movement/jump Support Type ID 13, state-transition gates (14–19).
+- Passive Effects: spell damage modifiers (Support Type IDs 1/5), critical-hit modifiers (6/7/8/10), hit response (11/12), movement/jump Support Type ID 13, state-transition lookups (14–19; Type ID 19 is the effective condition gate in the inspected path).
 - Полный список записей и constructor arguments остаётся в [spell-behaviour-tables.md](exe-analysis/spell-behaviour-tables.md).
 - Незакрытые вопросы собраны в [effects/OpenQuestions.md](effects/OpenQuestions.md); хронология и промежуточные доказательства остаются в [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
 - [spell-damage-formula.md](exe-analysis/spell-damage-formula.md) сохраняет описание арифметики урона; подробная архитектура effects из него вынесена.
