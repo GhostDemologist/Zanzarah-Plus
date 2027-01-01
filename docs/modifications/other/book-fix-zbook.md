@@ -106,6 +106,64 @@ Wrapper изображения страницы имеет размер `0xC8`. 
 
 Таким образом, реализация использует смешанное per-Book/global состояние. Это не доказывает поддержку нескольких одновременно активных объектов Book. Владелец глобальных arrow wrappers при завершении процесса и все shutdown paths пока не установлены.
 
+## 7.1. Глобальное состояние страниц и порядок отрисовки
+
+Статический анализ активного control flow уточняет границы владения состоянием:
+
+- Текущий индекс страницы хранится в process-global DWORD `0x6823FC`, а не в Book object. Активный обработчик стрелок `0x682800` меняет его; инициализация `0x682A90` сбрасывает индекс только если он выходит за новый диапазон Pages. Безусловного сброса в ноль при каждом создании Book не обнаружено.
+- При инициализации сбрасывается cache key изображения `0x682640`, но не обязательно сам индекс страницы. Поэтому новый Book может сохранить текущую страницу, если она входит в настроенный диапазон. Это свойство статического кода; наблюдаемое поведение при повторном открытии зависит также от внешнего screen lifecycle.
+- Page-image wrapper остаётся per-Book (`Book+0x180`), а arrow wrappers — process-global (`0x682F04` / `0x682F08`).
+- Порядок draw path: base component draw → обновление/замена изображения страницы (`0x682400`) → оригинальный grid draw loop → обновление и отправка стрелок (`0x682910`). Это порядок вызовов, не отдельное измерение GPU render order.
+
+## 7.2. Контракт sprite wrapper и engine resource manager
+
+ZBook не реализует собственный bitmap loader или renderer. Его page/arrow resources проходят через штатные engine resource wrappers и общий manager.
+
+### Wrapper object
+
+Wrapper имеет размер `0xC8`. Подтверждённый prefix:
+
+| Offset | Наблюдаемая роль |
+|---:|---|
+| `+0x00` | engine resource handle/pointer |
+| `+0x04` / `+0x08` | X/Y position (float) |
+| `+0x0C` / `+0x10` | cached values copied from resource record; ZBook uses them for centering as dimensions, but universal semantic names are not proven |
+| `+0x14` | one-byte resource format/type discriminator |
+
+Основные операции:
+
+- `0x5637DA` — инициализация wrapper из descriptor, выбор resource-construction branch, сохранение handle и cached fields.
+- `0x563984` — refresh cached values из resource handle.
+- `0x56399F` — преобразование float coordinates и передача handle/координат в manager callback `+0x8C`.
+- `0x56397B` — detach resource через `0x4EA380`.
+- `0x4D02E4` — освобождение wrapper allocation.
+
+Page descriptor `0x682600` указывает на изменяемое имя `col001t.bmp`; arrow descriptors `0x682D00` и `0x682D18` указывают на `dnd001t.bmp` и `dnd002t.bmp`. Во всех трёх descriptor-ах secondary/mode pointer равен нулю. При замене page image старый resource сначала detach-ится, затем освобождается wrapper.
+
+### Resource manager boundary
+
+Наблюдаемые manager callback fields:
+
+| Manager field | Подтверждённая роль вызова |
+|---:|---|
+| `+0x58` | resource-object factory/registration callback |
+| `+0x5C` | resource detach/release callback |
+| `+0x64` | post-construction registration/activation callback |
+| `+0x8C` | resource update/coordinate submission callback |
+| `+0x140` | allocation/provider callback |
+| `+0x144` | deallocation/provider callback |
+
+При обычной исследованной startup-конфигурации provider argument равен null, и allocator callbacks устанавливаются на engine implementations. В частности, detach sequence `0x4EA380` выполняет observer notification, затем manager detach через `+0x5C`, затем engine heap free через `+0x144`. Эти callback addresses не следует жёстко переносить в DLL без проверки фактической конфигурации manager/provider.
+
+Engine resource manager инициализируется/освобождается внешним engine context, а не самим BookFix. Видимый context teardown сбрасывает manager initialization state и очищает отдельный linked list, но не доказывает освобождение global arrow wrappers. Их lifetime остаётся открытым: не подтверждены ни утечка, ни гарантированное освобождение при shutdown.
+
+### Evidence boundary
+
+- Подтверждены wrapper layout prefix, ZBook descriptors, wrapper lifecycle calls и наблюдаемые callback contracts.
+- Зарегистрирован resource type `0x0407` с парой setup/teardown handlers, однако **не доказано**, что именно к этому типу относятся BMP page/arrow assets ZBook.
+- Для отсутствующего/повреждённого ресурса не доказан безопасный fallback; статический анализ не устанавливает ни graceful recovery, ни обязательный crash.
+- Детальная таблица callback initialization, handler pair и patch-site register/stack contracts остаётся в [журнале ZBook](../../../logs/exe-analysis/bookfix-section-analysis.md); этот раздел фиксирует только устойчивый интеграционный контракт, нужный для понимания модификации и будущего переноса.
+
 ## 8. Пользовательские сведения и ограничения атрибуции
 
 В архиве бесед сохранены patch notes неидентифицированного EXE, в которых заявлены:
