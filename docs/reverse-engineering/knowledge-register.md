@@ -624,3 +624,12 @@
 - **Consumer:** `0x0042EE65` сравнивает current time `[time_ptr]` с entry `+0x10` и не dispatch-ит запись, пока current time меньше порога. В основном hit-result producer-е `0x0042E449` порог вычисляется иначе (`EBX+0xFA`), поэтому эти два producer-а не следует объединять по предположению о формировании времени.
 - **Ограничения:** источник `[event+0x00]`, его точная семантика (current time или due-time), clock units и возможное использование entry `+0x14` в других consumers не установлены.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.38.
+
+### EXE-F-027 — secondary Critical A producer расположен в client-game/player assignment subsystem
+
+- **Статус:** подтверждено статическим анализом оригинального EXE для embedded logging strings и их call contexts; точная runtime/network role не установлена.
+- **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Результат:** методы объектного семейства с vtable `0x005A7A1C` используют строки `0x005CEC08` (`G: Client game created !`), `0x005CEC24` (`G: Client game destroyed!`) и `0x005CEC40` (`G: Player(%d) '%s' assigned to this client !`). Тот же vtable содержит dispatcher `0x004BDF40`, который маршрутизирует discriminator 2 в `0x004BE7D0`, где регистрируется Critical A record.
+- **Значение:** второй producer `0x004BE84F` относится к client-game/player assignment path и не должен без доказательств трактоваться как обычный hit-result path одиночного боя. Основной боевой producer остаётся отдельной цепочкой через `0x0042E384`.
+- **Ограничения:** embedded strings не доказывают, что subsystem обязательно сетевой в runtime или не используется в single-player; invocation discriminator 2 и runtime use требуют трассировки.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.39.
