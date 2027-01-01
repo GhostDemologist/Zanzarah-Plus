@@ -52,7 +52,7 @@
 - [ ] Проследить producer входной записи для dispatcher `0x004BDF40`: discriminator `2` направляется в `0x004BE7D0`, где `[event+0x24]` адресует Critical A table через `0x00494896` и record передаётся в `0x0042EE23`. Установить, кто формирует эту запись, какие индексы реально передаются и является ли путь боевым или отдельным event/script mechanism.
 - [ ] Установить, почему отдельные игровые сценарии могут не регистрировать временный multiplier: receiver state, Support Type ID 10/12 gates, `+0x303` и `+0x304`.
 - [ ] Проверить stacking/replacement поведения Type ID 1 и влияние повторного наложения.
-- [ ] Установить фактическую длительность эффекта и роль `record+0x24` для этих записей.
+- [x] **Code-level роль `record+0x24` установлена.** В direct Type ID 1 timed effect path поле не читается (множитель берётся из `+0x1C`, expiry — из `+0x20`). Отдельный consumer `0x0049C83E` прибавляет `record+0x24` к float candidate score, который `0x0049C4E8` возвращает в selector `0x0049C3FE` для выбора candidate с максимальной оценкой. Игровое название score и роль выбранного объекта в двух caller contexts пока не установлены. См. журнал §14.47.
 
 ### Attack Type ID 13 / Soul Thief
 
