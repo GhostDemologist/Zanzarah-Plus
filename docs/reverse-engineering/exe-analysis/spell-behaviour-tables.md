@@ -67,11 +67,11 @@ Destructor setup непосредственно задаёт:
 | Index | VA | Type ID (`+04`) | `+18` | Float `+1C` | `+20` | `+24` | Строка EXE (`+08`) |
 |---:|---:|---:|---:|---:|---:|---:|---|
 | 0x00 (0) | `0x005FEA50` | 0 | 0 | 0 | 0 | 0 | no criticla hit behaviour |
-| 0x01 (1) | `0x005FEA7C` | 1 | 1 | 1.2 | 0 | 0.2 | 20% more damage at the enemy |
-| 0x02 (2) | `0x005FEAA8` | 1 | 1 | 1.4 | 0 | 0.4 | 40% more damage at the enemy |
-| 0x03 (3) | `0x005FEAD4` | 1 | 1 | 1.6 | 0 | 0.6 | 60% more damage at the enemy |
-| 0x04 (4) | `0x005FEB00` | 1 | 1 | 1.8 | 0 | 0.8 | 80% more damage at the enemy |
-| 0x05 (5) | `0x005FEB2C` | 1 | 1 | 2 | 0 | 0.9 | 100% more damage at the enemy |
+| 0x01 (1) | `0x005FEA7C` | 1 | 1 | 1.2 | 1 | 0.2 | 20% more damage at the enemy |
+| 0x02 (2) | `0x005FEAA8` | 1 | 1 | 1.4 | 1 | 0.4 | 40% more damage at the enemy |
+| 0x03 (3) | `0x005FEAD4` | 1 | 1 | 1.6 | 1 | 0.6 | 60% more damage at the enemy |
+| 0x04 (4) | `0x005FEB00` | 1 | 1 | 1.8 | 1 | 0.8 | 80% more damage at the enemy |
+| 0x05 (5) | `0x005FEB2C` | 1 | 1 | 2 | 1 | 0.9 | 100% more damage at the enemy |
 | 0x06 (6) | `0x005FEB58` | 6 | 2 | 5 | 0 | 0.1 | produce 5 hitpoint damage |
 | 0x07 (7) | `0x005FEB84` | 6 | 2 | 10 | 0 | 0.1 | produce 10 hitpoint damage |
 | 0x08 (8) | `0x005FEBB0` | 6 | 2 | 25 | 0 | 0.1 | produce 25 hitpoint damage |
