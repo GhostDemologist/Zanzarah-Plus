@@ -649,6 +649,15 @@
 - **Открыто:** mapping Spell Effect variable `0x26` → FBS03 row/column-13 value → Attack index; альтернативные producer paths; точный selected action, объект fatal result и runtime scheduling.
 - **Основной документ:** [effects/active/other-dispatcher-handlers.md](effects/active/other-dispatcher-handlers.md). **Журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.56.
 
+### EXE-F-032 — Critical A index 0x1D / Active Type ID 8: support-spell eligibility gate
+
+- **Статус:** apply/restore handlers и конкретные readers подтверждены статически; точная категория блокируемых spells и runtime effect остаются открытыми.
+- **Record:** Attack/Critical Hit Behaviour index `0x1D` (29), Type ID 8, `record+0x18=1`, `record+0x20=1`, `record+0x24=0.5`, embedded string `no support spells`.
+- **Flag:** apply `0x0042F1BA` очищает `combatant+0x2FD`; restore `0x0042E751` устанавливает его в 1. Readers `0x0042EA19`, `0x0049CBD7`, `0x0049CE21` пропускают spell-loadup/update calls при нуле; `0x00449B23` использует его как eligibility gate для одного spell-slot path.
+- **Timing:** standard Critical A queue delay 250 ms, expiry `hitTime+1 ms`; после queue activation expiry pass в том же update routine возвращает `+0x2FD=1`. Поэтому стандартная запись не сохраняет запрет до следующего обычного spell/update pass.
+- **Открыто:** блокирует ли gate только defensive/support spells или более широкий класс; влияет ли на уже заряженные/исполняемые spells; есть ли альтернативный producer без queue delay; runtime tests.
+- **Основной документ:** [effects/active/other-dispatcher-handlers.md](effects/active/other-dispatcher-handlers.md). **Журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.57.
+
 ## 12. Дополнительные открытые вопросы и пользовательские наблюдения из архива бесед
 
 Этот раздел добавляет в актуальный реестр небольшие, но содержательно значимые линии из архивных сегментов, для которых раньше не было явной профильной записи. Это не новые результаты анализа EXE. Пользовательские наблюдения, внешние сведения и гипотезы явно разделены.
