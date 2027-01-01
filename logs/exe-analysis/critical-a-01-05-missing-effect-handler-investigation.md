@@ -2006,3 +2006,54 @@ Hit result и непосредственное изменение HP обраб�
 **Подтверждено:** common post-dispatch path удаляет обработанную entry из status queue через generic unlink helper; после удаления consumer возвращается к циклу и может обработать следующую запись.
 
 **Открыто:** полная политика сортировки/порядка queue entries, поведение при нескольких entries с одинаковым временем и точная роль двух ссылок list wrapper. Эти вопросы требуют отдельного анализа list producer и container implementation, но сам факт удаления обработанной записи подтверждён.
+
+
+## 14.16. Структура status-queue entry и общий producer
+
+Разобрано тело 0x0042EE23 и append helper 0x0042F7D5.
+
+### Entry allocation и поля
+
+0x0042EE23 выделяет блок размером 0x18 bytes через 0x00533FDC. При успешном выделении инициализирует:
+
+| Offset | Запись producer-а | Текущий вывод |
+|---:|---|---|
+| +0x00 | 0 | link field |
+| +0x04 | 0 | link field |
+| +0x08 | first argument | Behavior record pointer в исследованных callers |
+| +0x0C | 0 | назначение пока не установлено |
+| +0x10 | second argument | scheduled/due time: consumer сравнивает это поле с current time |
+| +0x14 | third argument | дополнительное поле; точное назначение не установлено |
+
+После заполнения entry передаётся в 0x0042F7D5 вместе с адресом list object combatant+0x29C.
+
+В прямом hit-result caller 0x0042E384:
+- first argument — pointer из result+0x08;
+- second argument формируется как base value + 0xFA;
+- third argument передаётся из локального значения caller-а.
+
+Это подтверждает задержку 250 единиц для исследованного прямого hit path; интерпретация единицы как миллисекунд опирается на сопоставление с другими time fields, но должна оставаться привязанной к конкретному clock source.
+
+### Append helper 0x0042F7D5
+
+Функция добавляет новый entry в конец двусвязного списка:
+- при пустом списке устанавливает оба endpoint pointers list object;
+- при непустом списке связывает прежний tail с новым node;
+- обновляет tail pointer;
+- инициализирует ссылки нового node.
+
+Таким образом, 0x0042EE23 — общий allocator/entry initializer, а 0x0042F7D5 — generic list append helper.
+
+### Второй producer path
+
+Второй прямой caller 0x0042EE23 — 0x004BE84F внутри 0x004BE7D0. Он разрешает Behavior record через 0x00494896, после чего добавляет entry в тот же общий механизм. Это подтверждает повторное использование одной структуры status queue вне прямого hit-result caller-а.
+
+### Полный lifecycle, установленный на текущем этапе
+
+Producer path → 0x0042EE23 (allocate 0x18-byte entry and fill fields) → 0x0042F7D5 (append to list at combatant+0x29C) → 0x0042EE65 (inspect entry and due time at +0x10) → read Behavior record pointer from entry+0x08 → dispatch by record Type ID 1–21 → 0x0042F2C5 / 0x0055B34C (unlink processed entry) → return to consumer loop.
+
+**Подтверждено:** размер entry, заполнение offsets +0x08/+0x10/+0x14, append в общий list, чтение record pointer и due time consumer-ом, удаление обработанной записи.
+
+**Открыто:** точная семантика entry+0x0C/+0x14; точный clock source и единицы времени для всех producer paths; политика порядка/приоритета при одинаковых due times; поведение при allocation failure (в текущем коде null передаётся в append helper, требуется отдельно подтвердить безопасную обработку этого случая).
+
+Эта схема уточняет §22 spell-damage-formula.md: status list является общей очередью Behavior entries, но его producer не ограничен одним прямым hit path.
