@@ -661,13 +661,14 @@
 
 ### EXE-F-033 — Support lookup helper audit, status-immunity gates and counter policy
 
-- **Статус:** подтверждено статическим анализом оригинального EXE для всех 21 callsites, helper side effects и counter capacity mapping; runtime counter lifecycle остаётся открытым.
+- **Статус:** подтверждено статическим анализом оригинального EXE для всех 21 callsites, helper side effects, capacity mapping и основных counter initialization/refill paths; exact owner/slot semantics and runtime lifecycle remain open.
 - **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
 - **Результат:** все 21 callsites `0x0043A82B` классифицированы по Type ID, fallback, context и использованию результата в журнале §14.58. Helper может расходовать counter даже если caller отбрасывает возвращённый float.
 - **Status gates:** Support Type ID 19 (`No conditions`, fallback 0) является реальным общим gate condition application. Support Type IDs 14–18 (`Can't be poison/burn/frozen/silent/curse`) вызываются соответствующими handlers, но их return сразу discarded; они могут потребить counter, однако не блокируют применение статуса в исследованном path.
-- **Property ID 7:** values 0–4 задают maximum counts 5/15/30/40/55; value 5 соответствует sentinel 1000, но обходит decrement в `0x0043A82B` и `0x0044AE68` (эффективно unlimited на этом path). Constructor `0x0044ADBA` и mutator `0x0044AE68` инициализируют/ограничивают `counter+0x1C`; `0x00439F8B` — setter-like wrapper.
-- **Ограничения:** semantic labels capacity tiers 0–4, точный resource field property ID 7, все replenishment paths и runtime counter values не установлены.
-- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.58–14.59.
+- **Property ID 7:** values 0–4 задают maximum counts 5/15/30/40/55; value 5 соответствует sentinel 1000, но обходит decrement в `0x0043A82B` и `0x0044AE68` (эффективно unlimited на этом path).
+- **Counter lifecycle:** constructor `0x0044ADBA` initializes `counter+0x1C` to capacity; collection insertion uses `0x0044B5C0`; `0x0044AE68` mutates/clamps; `0x00439F8B` sets requested count; `0x004395CC` refills four nested counters to max; `0x004395F7` refills them to midpoint; `0x0043A8DF` scales two counters; `0x0043A82B` consumes one. Owner identity, four slot meanings and exact gameplay triggers remain unknown.
+- **Ограничения:** semantic labels capacity tiers 0–4, exact resource field supplying property ID 7, owner/collection semantics, gameplay triggers for refill and runtime counter values remain open.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.58–14.59, 14.64.
 
 ### EXE-F-034 — condition state codes 1–5 and Silence cleanup mismatch
 
