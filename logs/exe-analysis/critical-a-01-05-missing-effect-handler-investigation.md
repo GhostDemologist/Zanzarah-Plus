@@ -3095,7 +3095,7 @@ Constructor `0x00439FAE` создаёт component, который может б�
 
 - `0x0043A4B6` передаёт в `0x004497C5` arg2 = source-side component `EBX`, arg3 = выбранный target combatant `ESI`, arg4 = result structure `EBX+0x44`.
 - Target `ESI` берётся из target array `[parent+0x08]+0xCEC`, индексируемого selector `[component+0x04]`.
-- При входе в `0x004497C5` raw `EDI` получает arg3 (selected target); target+0x280 сохраняется в local `[EBP-0x08]`. Позднее `EDI` переиспользуется: в `0x004986C` он загружается из arg2, то есть source-owned action component.
+- При входе в `0x004497C5` raw `EDI` получает arg3 (selected target); target+0x280 сохраняется в local `[EBP-0x08]`. Позднее `EDI` переиспользуется: в `0x0044986C` он загружается из arg2, то есть source-owned action component.
 - Поэтому Type ID 5/6/7 lookups, где `ECX=EDI`, выполняются на source-owned action component. Type ID 1/8 lookups используют сохранённый `[EBP-0x08]`, то есть target-associated component из `[target+0x280]`. Type ID 7/8 находятся после успешного critical check и их результаты перемножаются в итоговом damage calculation.
 
 Для Support Type ID 8 таблица содержит indices `0x0F–0x13` с multiplier values `0.8, 0.6, 0.4, 0.2, 0.0`. Они умножаются на critical damage result на receiver-side path. Поэтому code-level направление однозначно: при успешном lookup эти записи уменьшают получаемый target-ом critical damage на 20/40/60/80/100%, вплоть до нуля. Embedded string, повторяющий формулировку `more damage in case of a critical hit`, противоречит фактическому receiver-side multiplication и numeric values; в данном случае строку нельзя считать точным описанием поведения.
