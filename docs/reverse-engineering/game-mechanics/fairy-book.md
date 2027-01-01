@@ -354,7 +354,7 @@ The earlier statement that both server `0x4C7F00` and client `0x4CCCE0` rebind c
 
 ## 5. Сетка, выбор и панель подробностей
 
-### 5.1. Сетка и страницы
+### 5.1. Геометрия сетки и штатный hit-test
 
 Оригинальная Book использует геометрию сетки 9×9 с шагом ячейки 45 пикселей. В штатном коде hit-test вычисляет позицию в этой сетке и сопоставляет её с Fairy EntityId у зарегистрированных entries. Само разделение глобального пространства EntityId на страницы, вычисление `page = EntityId / 81` и `localCell = EntityId % 81`, а также перелистывание не относятся к оригинальному механизму: это добавления [BookFix / ZBook](../../modifications/other/book-fix-zbook.md).
 
