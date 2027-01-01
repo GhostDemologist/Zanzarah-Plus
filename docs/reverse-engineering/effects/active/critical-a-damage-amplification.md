@@ -31,7 +31,7 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 2. При локальном условии `BL != 0` функция `0x004497C5` читает property ID `0x0D) у выбранного receiver через `0x004946A5` / `0x004946C4`.
 3. Значение свойства используется как **индекс Attack/Critical Hit Behaviour table**; pointer на запись сохраняется в `result+0x08`.
 
-Функция `0x004946C4` трактует property ID `0x0D` как индекс Attack/Critical Hit Behaviour table и проверяет диапазон `0..42` перед вычислением record pointer. Это не Support Behaviour index. Точный смысл локального gate `BL` остаётся неизвестным.
+Функция `0x004946C4` трактует property ID `0x0D` как индекс Attack/Critical Hit Behaviour table и проверяет диапазон `0..42` перед вычислением record pointer. Это не Support Behaviour index. Локальный `BL` — флаг успешного critical check: он сбрасывается в 0 в начале расчёта и устанавливается в 1 при успешной ветви random/threshold check; property ID `0x0D` читается только при `BL != 0`.
 
 Регистрация в status list через `0x0042EE23` дополнительно зависит от условий в `0x0042E384`, в частности:
 - `receiver+0x314 == 5`;
