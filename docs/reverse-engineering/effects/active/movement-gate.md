@@ -21,14 +21,14 @@ Attack Behaviour Type ID 9 управляет этим byte:
 - нулевой результат вызывает `0x0042B11C(0)`;
 - затем обновляется byte `combatant+0x0C` из `[combatant+0x58]+0x0C`.
 
-Support table index 48 / Type ID 13 имеет parameter 1.0 и embedded string `Use support spell instead off jumppower`. Этот cross-table path подробно описан в [Passive Effects — state transitions and immunity](../passive/state-transitions-and-immunity.md).
+Support table index 48 / Type ID 13 имеет parameter 1.0 и embedded string `Use support spell instead off jumppower`. Этот cross-table path подробно описан в [Passive Effects — Support gates for state transitions](../passive/state-transition-gates.md).
 
 ## 3. Границы интерпретации
 
 Подтверждено статически:
 - Attack Type ID 9 переключает gate `combatant+0x2FE`;
 - Support Type ID 13 участвует в отдельном movement/jump update path;
-- результат Support lookup определяет выбор между изменением `+0x78) на 500 и вызовом `0x0042B11C(0)`.
+- результат Support lookup определяет выбор между изменением `+0x78` на 500 и вызовом `0x0042B11C(0)`.
 
 Не установлено:
 - точное назначение `Support component+0x78`;
