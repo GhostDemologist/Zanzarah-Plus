@@ -2,7 +2,7 @@
 
 > **Назначение:** единая точка входа для проверки полноты исследовательской документации. Реестр не заменяет подробные отчёты: он фиксирует статус каждого вывода, происхождение данных, ссылку на основной документ и следующий способ проверки.
 >
-> **Актуальность:** 2026-12-31. Реестр составлен по текущим документам репозитория и доступным заметкам исследований/игровых проверок. Если источник — прежняя переписка или тест пользователя, это прямо указано; такие сведения не следует автоматически считать независимо воспроизведёнными.
+> **Актуальность:** 2027-01-01. Реестр составлен по текущим документам репозитория и доступным заметкам исследований/игровых проверок. Если источник — прежняя переписка или тест пользователя, это прямо указано; такие сведения не следует автоматически считать независимо воспроизведёнными.
 
 ## 1. Правила статусов и происхождения
 
@@ -335,6 +335,20 @@
 
 ---
 
+## 6.1. Effects documentation consolidation (2027-01-01)
+
+Сведения об Active / Passive Effects структурированы в [effects/README.md](effects/README.md). Общая архитектура, таблицы, hit-result path и status queue имеют одну точку входа; индивидуальные документы описывают только группы, для которых уже есть конкретные статические или экспериментальные результаты.
+
+- Active Effects: Critical A 0x01–0x05 и Attack Type ID 13.
+- Passive Effects: spell damage modifiers (Type IDs 1/5), critical-hit modifiers (6/7/8/10), hit response (11/12), state transitions/immunity (13, 17–21).
+- Полный список записей и constructor arguments остаётся в [spell-behaviour-tables.md](exe-analysis/spell-behaviour-tables.md).
+- Хронология и промежуточные доказательства остаются в [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
+- [spell-damage-formula.md](exe-analysis/spell-damage-formula.md) сохраняет описание арифметики урона; подробная архитектура effects из него вынесена.
+
+Эта реорганизация не меняет статусы фактов и гипотез и не означает, что все записи таблиц описаны или runtime-проверены.
+
+---
+
 ## 7. Историческая очередность проверок (2026-12-30)
 
 **Этот список отражает приоритет на дату исходной записи и больше не является текущим планом работ.** Актуальные статусы и приоритеты ведутся в §10, который имеет преимущество при планировании новых этапов. Не запускать перечисленные ниже пункты автоматически: сначала выполнить preflight-проверку по §10.1.
@@ -502,7 +516,7 @@
 - **Результат:** в `0x004497C5), после основного integer damage calculation, запрашивается Support Behavior Type ID 11 через `0x0043A82B). Ненулевой float из `[record+0x1C]` умножается на integer damage и передаётся в `0x0042F6CA), которая при выполнении объектного/флагового условия вызывает HP setter `0x00439643). Это отдельный условный HP side effect; не доказано, что он представляет увеличение основного урона активного заклинания.
 - **Разграничение:** Type ID 11 не равен Spell.Behavior index. Соседняя проверка Type ID 6 в caller `0x0043A5D5` выполняет сложение float с damage result и пока не связана доказательствами с Type ID 11 или активным заклинанием.
 - **Ограничения:** raw FBS03 отсутствует в проверенных материалах; неизвестны реальные значения Type ID 11, назначение эффекта и точный объект-получатель дополнительного HP изменения.
-- **Основной документ:** [spell-damage-formula.md, §13](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
+- **Основной документ:** [effects/passive/hit-response.md](effects/passive/hit-response.md); историческая детализация lookup — [spell-damage-formula.md](exe-analysis/spell-damage-formula.md), §13. **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
 - **Следующий шаг:** получить raw FBS03, связать Spell.Behavior index с Type ID/value, затем проследить context/target цепочку `0x42F6CA` и основной result consumer.
 
 ### EXE-F-014 — два контекста Support Behavior lookup и кандидат Support P 0x05–0x09
@@ -535,7 +549,7 @@
 - **Application:** `0x004497C5` queries Type ID 5 from the current spell-processing context and multiplies it with the separate Type ID 1 factor at `0x00449891`; the product is part of the main SpellF calculation.
 - **Separation:** P indices 10–14 use Type ID 7 with the same 1.2–2.0 sequence (critical-hit-only group). P index 46 uses Type ID 11 and float 1.0, which triggers conditional HP restoration; P index 47 uses Type ID 12 and float 0.5 (reflect path).
 - **Evidence boundary:** static code confirmed; runtime damage/rounding not yet tested. Raw FBS03 is not needed to establish the table mapping but is needed to identify specific Spell rows that reference these indices.
-- **Main document:** [spell-damage-formula.md, §17](exe-analysis/spell-damage-formula.md). **Journal:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
+- **Main document:** [effects/passive/spell-damage-modifiers.md](effects/passive/spell-damage-modifiers.md). **Journal:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
 ### EXE-F-018 — conflict at VA 0x0049ACE2
 
 - **Статус:** подтверждено для пяти предоставленных EXE образцов; прежняя регенерационная атрибуция требует перепроверки.
@@ -561,7 +575,7 @@
 - **Разграничение:** getter `0x004946C4` и таблица Critical Hit/Attack Behaviour (43 записи) не являются Support Behaviour getter `0x004946F7` и таблицей (55 записей).
 - **Attack Behaviour path:** Critical A indices `0x01–0x05` создаются через `0x00499C13`/`0x00499B7E`; все имеют Type ID 1, multiplier 1.2/1.4/1.6/1.8/2.0 и `record+0x20=5000`. Их record pointer проходит через `0x0042E384` → `0x0042EE23`; consumer `0x0042EE65` применяет Type ID 1 через `0x0042EEE0–0x0042EF01`; timer/restore path включает `0x0042E62E` и `0x0042E701`.
 - **Ограничение:** это статическая реконструкция, не подтверждение runtime-работы каждого индекса. Поле `record+0x24`, state/flags и единицы времени требуют проверки.
-- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md). **Контекст формулы:** [spell-damage-formula.md, §20](exe-analysis/spell-damage-formula.md).
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md). **Контекст формулы:** [effects/active/critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md).
 ### EXE-F-022 — Attack Behaviour multiplier application and update timing
 
 - **Статус:** подтверждено статически по оригинальному `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
@@ -582,4 +596,4 @@
 - **HP gate and multiplier:** `receiver+0x303 != 0` разрешает прямой HP update в `0x0042E384`; signed HP delta умножается на `receiver+0x31C`, затем передаётся в `0x00439643`. При нуле `+0x303` пропускается весь этот HP update.
 - **Lifecycle:** `0x0042EE23` добавляет status entry; `0x0042EE65` dispatch-ит Type ID 1; `0x0042EEE0–0x0042EF01` сохраняет прежний `+0x31C` в `+0x2F8` и умножает `+0x31C` на `record+0x1C`; `0x0042E62E` / `0x0042E701` проверяют expiry и восстанавливают прежний multiplier. Queue delay 250 и duration 5000 — clock units; трактовка как миллисекунд/секунд ещё не подтверждена источником clock.
 - **Scope limitation:** отдельные periodic/status HP paths вызывают `0x00439643` без умножения на `+0x31C`; нельзя считать Critical A универсальным множителем всех HP changes. Каждый тип активного заклинания нужно сопоставить с фактическим HP caller path.
-- **Main documentation:** [spell-damage-formula.md, §21](exe-analysis/spell-damage-formula.md). **Detailed log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
+- **Main documentation:** [effects/active/critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md). **Detailed log:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
