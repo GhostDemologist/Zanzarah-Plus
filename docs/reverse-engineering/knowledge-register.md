@@ -554,10 +554,11 @@
 - **Основной документ:** [spell-damage-formula.md, §19](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
 ### EXE-F-021 — Attack/Critical Hit Behaviour 0x01–0x05: отделение от Support Behaviour
 
-- **Статус:** подтверждено статически по оригинальному `zanthp.exe`; runtime-достижимость и clock semantics остаются открытыми.
+- **Статус:** подтверждено статически по оригинальному `zanthp.exe`; runtime-достижимость конкретных индексов и причина пользовательского бага остаются открытыми.
 - **Разграничение:** getter `0x004946C4` и таблица Critical Hit/Attack Behaviour (43 записи) не являются Support Behaviour getter `0x004946F7` и таблицей (55 записей).
 - **Attack Behaviour path:** Critical A indices `0x01–0x05` создаются через `0x00499C13`/`0x00499B7E`; все имеют Type ID 1, multiplier 1.2/1.4/1.6/1.8/2.0 и `record+0x20=5000`. Их record pointer проходит через `0x0042E384` → `0x0042EE23`; consumer `0x0042EE65` применяет Type ID 1 через `0x0042EEE0–0x0042EF01`; timer/restore path включает `0x0042E62E` и `0x0042E701`.
-- **Ограничение:** это статическая реконструкция, не подтверждение runtime-достижимости каждого индекса. Поле `record+0x24` имеет отдельный candidate-scoring consumer; clock domain и runtime behavior в конкретных сценариях следует оценивать отдельно.
+- **Timing:** queue delay составляет 250 ms; expiry задаётся от hit-time как 5000 ms. При своевременном dispatch nominal active window около 4750 ms. Эти единицы подтверждены tracing time structure в журнале §§34+.
+- **Ограничение:** это статическая реконструкция, не подтверждение runtime-достижимости каждого индекса. Поле `record+0x24` имеет отдельный candidate-scoring consumer; поведение в конкретном проблемном сценарии требует runtime trace.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md). **Контекст формулы:** [effects/active/critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md).
 ### EXE-F-022 — Attack Behaviour multiplier application and update timing
 
@@ -627,7 +628,7 @@
 - **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
 - **Результат:** в `0x004497C5` BL сбрасывается в 0 (`0x004498B0`) и устанавливается в 1 только в успешной ветви random/threshold check (`0x00449952–0x0044995E`). При `BL != 0` читается property ID `0x0D`; `0x004946C4` разрешает его как Attack/Critical Hit Behaviour index и возвращает record pointer в `result+0x08`, а raw property value сохраняется в `result+0x0C`. При BL == 0 этот lookup пропускается. `result+0x11` устанавливается в 1 после обеих ветвей.
 - **Значение:** прямой hit-result path связывает Critical A lookup с успешным critical check; property ID `0x0D` не читается на обычном non-critical result.
-- **Ограничения:** полная формула critical probability и точная семантика всех участвующих property IDs ещё не установлены; runtime reachability конкретных Critical A indices требует отдельной проверки.
+- **Ограничения:** статический threshold expression и его операнды восстановлены, но фактическая runtime probability distribution зависит от charge, source-side P, Support Type ID 6 counter и общего random pool. Игровые значения этих полей и runtime reachability конкретных Critical A indices требуют проверки.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.41. **Основной документ:** [critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md).
 
 ## 12. Дополнительные открытые вопросы и пользовательские наблюдения из архива бесед
