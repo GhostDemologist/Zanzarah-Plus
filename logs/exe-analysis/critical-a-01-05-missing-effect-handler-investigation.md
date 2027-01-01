@@ -3446,50 +3446,50 @@ Type ID 20 applies state code `4`, zeroes the current charge-like field `[compon
 
 **Эксперимент:** runtime reproduction and post-cure state inspection not performed.
 
-## 14.59. Critical A multiplier \`+0x31C\`: connection to final HP damage application
+## 14.59. Critical A multiplier `+0x31C`: connection to final HP damage application
 
-Проверен исходный файл \`/mnt/data/zanthp.exe\` дизассемблированием \`objdump -d -Mintel\`. PE image: \`pei-i386\`; original EXE SHA-256 из установленного образца проекта: \`1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc\`. Это статический анализ; runtime experiment/logging не проводился.
+Проверен исходный файл `/mnt/data/zanthp.exe` дизассемблированием `objdump -d -Mintel`. PE image: `pei-i386`; original EXE SHA-256 из установленного образца проекта: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`. Это статический анализ; runtime experiment/logging не проводился.
 
 ### Main spell formula versus downstream multiplier
 
-\`0x004497C5\` computes the base spell damage formula and writes its integer signed result into the result structure. The Critical A receiver multiplier \`combatant+0x31C\` is not read in the \`SpellF / FinalF\` arithmetic block of this function.
+`0x004497C5` computes the base spell damage formula and writes its integer signed result into the result structure. The Critical A receiver multiplier `combatant+0x31C` is not read in the `SpellF / FinalF` arithmetic block of this function.
 
-Instead, the damage-application routine \`0x0042E384\` processes the result delta. After its result/reflection adjustment, the code:
-- checks byte \`[receiver+0x303]\` at \`0x0042E4A7\`;
-- when nonzero, loads float \`[receiver+0x31C]\` at \`0x0042E4B1\`;
-- multiplies it by the computed damage delta at \`0x0042E4B7\`;
-- converts through \`0x00535370\` at \`0x0042E4B9\`;
-- passes the integer amount to \`0x00439643\` at \`0x0042E4C7\`.
+Instead, the damage-application routine `0x0042E384` processes the result delta. After its result/reflection adjustment, the code:
+- checks byte `[receiver+0x303]` at `0x0042E4A7`;
+- when nonzero, loads float `[receiver+0x31C]` at `0x0042E4B1`;
+- multiplies it by the computed damage delta at `0x0042E4B7`;
+- converts through `0x00535370` at `0x0042E4B9`;
+- passes the integer amount to `0x00439643` at `0x0042E4C7`.
 
-\`0x00439643\` adds the supplied integer to component HP at \`component+0x5C\`, clamps to \`0..[component+0x60]\`, and updates derived HP state.
+`0x00439643` adds the supplied integer to component HP at `component+0x5C`, clamps to `0..[component+0x60]`, and updates derived HP state.
 
 Thus the intended Critical A dataflow is statically present:
-1. Critical A records \`0x01–0x05\` carry Type ID 1 and multipliers 1.2, 1.4, 1.6, 1.8, 2.0 in \`record+0x1C\`.
-2. Type ID 1 apply handler \`0x0042EEE0–0x0042EF01\` saves prior \`[combatant+0x31C]\` to \`[combatant+0x2F8]\` and multiplies \`[combatant+0x31C]\` by \`[record+0x1C]\`.
-3. A later damage application on that same combatant can multiply its computed HP delta by \`[receiver+0x31C]\` before HP update.
+1. Critical A records `0x01–0x05` carry Type ID 1 and multipliers 1.2, 1.4, 1.6, 1.8, 2.0 in `record+0x1C`.
+2. Type ID 1 apply handler `0x0042EEE0–0x0042EF01` saves prior `[combatant+0x31C]` to `[combatant+0x2F8]` and multiplies `[combatant+0x31C]` by `[record+0x1C]`.
+3. A later damage application on that same combatant can multiply its computed HP delta by `[receiver+0x31C]` before HP update.
 
 ### Writers / initialization of +0x31C
 
-A full-text disassembly search in the supplied original EXE found these writes to \`[esi+0x31C]\`:
-- \`0x0042D0A5\`, \`0x0042D243\`, \`0x0042D3B9\`: write \`1.0\` during combatant setup/constructor paths;
-- \`0x0042D402\`: another \`1.0\` initialization in setup routine \`0x0042D3E1\`;
-- \`0x0047F94E\`, \`0x0047FF87\`, \`0x00480864\`: copy a float from x87 \`ST(1)\` into \`[esi+0x31C]\` as part of larger state setup/copy routines;
-- \`0x0042EEEC\`: obtains the address of \`[esi+0x31C]\` for the Type ID 1 multiplier update; actual store occurs in the following instruction at \`0x0042EEF2\` (the multiply/store pair);
-- \`0x0042E72F\`: restore path writes the saved prior value back into \`[esi+0x31C]\`.
+A full-text disassembly search in the supplied original EXE found these writes to `[esi+0x31C]`:
+- `0x0042D0A5`, `0x0042D243`, `0x0042D3B9`: write `1.0` during combatant setup/constructor paths;
+- `0x0042D402`: another `1.0` initialization in setup routine `0x0042D3E1`;
+- `0x0047F94E`, `0x0047FF87`, `0x00480864`: copy a float from x87 `ST(1)` into `[esi+0x31C]` as part of larger state setup/copy routines;
+- `0x0042EEEC`: obtains the address of `[esi+0x31C]` for the Type ID 1 multiplier update; actual store occurs in the following instruction at `0x0042EEF2` (the multiply/store pair);
+- `0x0042E72F`: restore path writes the saved prior value back into `[esi+0x31C]`.
 
-The three \`0x0047F...\` writes are not yet semantically attributed. They may represent setup/copy or state restoration; do not label them as an in-combat reset without proving their callers and x87 input value.
+The three `0x0047F...` writes are not yet semantically attributed. They may represent setup/copy or state restoration; do not label them as an in-combat reset without proving their callers and x87 input value.
 
 ### What this narrows down
 
-The issue is no longer simply “does the damage formula contain Critical A?” The answer is: the base formula does not directly contain \`+0x31C\`, but the final HP application stage does.
+The issue is no longer simply “does the damage formula contain Critical A?” The answer is: the base formula does not directly contain `+0x31C`, but the final HP application stage does.
 
 The remaining static questions are:
-1. Does the Type ID 1 handler update the same combatant object later passed as \`receiver\` to \`0x0042E384\`?
-2. Can any of the \`0x0047F94E\` / \`0x0047FF87\` / \`0x00480864\` setup/copy paths overwrite \`+0x31C\` after Critical A application during the relevant battle lifecycle?
-3. Which damage callers bypass \`0x0042E384\` and call \`0x00439643\` directly, and which of those are relevant to the user's observed symptom?
-4. Are there any writes to \`+0x31C\` through alternate registers/pointers or indirect stores not covered by the \`[esi+0x31C]\` text search?
+1. Does the Type ID 1 handler update the same combatant object later passed as `receiver` to `0x0042E384`?
+2. Can any of the `0x0047F94E` / `0x0047FF87` / `0x00480864` setup/copy paths overwrite `+0x31C` after Critical A application during the relevant battle lifecycle?
+3. Which damage callers bypass `0x0042E384` and call `0x00439643` directly, and which of those are relevant to the user's observed symptom?
+4. Are there any writes to `+0x31C` through alternate registers/pointers or indirect stores not covered by the `[esi+0x31C]` text search?
 
-**Подтверждено:** main formula boundary; downstream multiplication at \`0x0042E4B1\`; \`+0x303\` gate; HP updater; constructor initialization and the currently identified explicit \`+0x31C\` writers.
+**Подтверждено:** main formula boundary; downstream multiplication at `0x0042E4B1`; `+0x303` gate; HP updater; constructor initialization and the currently identified explicit `+0x31C` writers.
 
 **Не установлено:** runtime object identity, runtime values, in-battle reachability of the three setup/copy paths, complete indirect writer/caller set, and the precise cause of the observed Critical A failure.
 
@@ -3578,3 +3578,78 @@ Active Type IDs 2 and 3 records use the ordinary 5000-unit expiry with 250-unit 
 **Эксперимент:** runtime stat/counter measurements not performed.
 
 **Correction:** первоначальная сводка выше содержала смещение Type ID в restore jump table. После прямой проверки 16-entry table и сопоставления с apply handlers исправленная раскладка приведена в этом списке и подробно разобрана в §14.63; использовать исправленный список.
+
+## 14.64. Critical A multiplier audit: corrected combatant writers, status gate and HP caller coverage
+
+Проверен тот же оригинальный `zanthp.exe` (SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`) с помощью полного дизассемблирования `objdump -D -Mintel`. Runtime logger/эксперимент не использовался.
+
+### 1. Corrected `+0x31C) writer set
+
+Полный текстовый поиск операндов с displacement `0x31C` дал:
+- `0x0042D0A5`, `0x0042D243`, `0x0042D3B9): float `1.0) записывается в combatant constructor variants;
+- `0x0042D402): shared initializer `0x0042D3E1) также записывает `1.0);
+- `0x0042EEEC): формирует указатель на `[esi+0x31C]); `0x0042EEFF) записывает произведение старого значения и `record+0x1C) (Active Type ID 1);
+- `0x0042E72F): restore path возвращает сохранённое значение из `+0x2F8);
+- `0x0042E4B1): единственное прямое чтение этого поля в основном hit-result damage application path.
+
+Три прежних подозреваемых оказались совпадениями смещения в других классах:
+- `0x0047F94E) находится в setup класса с vtable `0x005A7368);
+- `0x0047FF87) — в positioning method того же класса; caller `0x00434620) обходит объекты из массива parent `+0x45E0);
+- `0x00480864) находится в другом class constructor с vtable `0x005A73D4).
+
+Combatant constructor устанавливает vtable `0x005A5FAC). Эти три инструкции не являются writers combatant multiplier и исключаются из дальнейшего поиска причины.
+
+**Вывод по writer audit:** среди явных обращений к смещению `+0x31C) нет дополнительного combatant overwrite между apply и restore. Возможность непрямого alias-store, не содержащего literal displacement, не исключена, но прямой writer set восстановлен.
+
+### 2. `+0x304) is an enable gate whose disable method restores active effects
+
+Combatant vtable at `0x005A5FAC):
+- slot 0 → `0x0042DC18), update;
+- slot 6 / `+0x18) → `0x0042E110), sets `+0x304 = 1);
+- slot 7 / `+0x1C) → `0x0042E1DA), calls `0x0042E701) then sets `+0x304 = 0).
+
+Update method `0x0042DC18) requires `+0x314 == 5) and `+0x304 != 0) before it runs `0x0042EE65) queue dispatch, `0x0042E62E) active-effect expiry, and the other status/timed update helpers.
+
+Therefore, disabling the status-update subsystem has two effects relevant to Critical A:
+1. pending queue dispatch and expiry/update processing are not run while `+0x304 == 0);
+2. if a restorable effect is already active, `0x0042E1DA) restores it immediately through `0x0042E701) before disabling the gate.
+
+The methods are not isolated dead code. Group iteration helpers `0x0058F4A9) and `0x0058F4D0) invoke child objects' virtual slots `+0x18) and `+0x1C). They are called from state-machine paths including `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). Primary-object paths `0x004AF2F3) and `0x004AF057) also call the enable/disable virtual methods directly.
+
+**Not established:** the exact gameplay phase represented by each surrounding state-machine branch; whether the relevant target is disabled after Critical A activation and before the next incoming hit; and how long the disabled interval lasts.
+
+### 3. Shared active-effect slot and early replacement
+
+Queue dispatcher `0x0042EE65) calls `0x0042E701) before dispatching every newly due record. The restore routine reads current active record pointer `combatant+0x2EC), restores the field associated with that record, and clears the active-record/saved-value bookkeeping before the new record is selected and dispatched.
+
+Thus the current implementation has a shared active-effect slot, not one independent slot per Type ID. A later due Behaviour record on the same combatant can restore Critical A before its 5000-unit expiry. The nominal duration applies only while no later due record or explicit disable transition supersedes it.
+
+This is a confirmed code-level replacement rule. It is not yet proven that a replacement event occurs in the user's failing scenario.
+
+### 4. Main hit path versus generic HP updater
+
+`0x00439643) is generic and multiplier-agnostic: it updates component HP by the supplied integer delta and clamps to the HP range. It never reads `combatant+0x31C).
+
+The normal hit-result path `0x0043A4B6) selects the receiver object and calls `0x0042E384); inside that function, the delta is multiplied by `[receiver+0x31C]) at `0x0042E4B1) before the call to `0x00439643).
+
+Other direct callers of `0x00439643) do not apply `+0x31C) at their callsites. Confirmed examples:
+- `0x0042ECFF): max-HP/current-HP percentage-based periodic delta;
+- `0x0042ED43): timed HP delta from `+0x30C);
+- `0x0042EDF9) and `0x0042EE12): condition-driven fixed HP deltas;
+- `0x0042EFDA): Attack Type ID 6 fixed-damage handler.
+
+These are distinct damage/HP paths. Whether Critical A is intended to amplify these as well as the ordinary spell hit path must be determined from the specific effect mapping and expected semantics. The generic HP updater itself cannot make the modifier global.
+
+### 5. Separate `+0x303) gate
+
+The main hit-result path checks `receiver+0x303) before the HP update. Constructors initialize this flag to 1; bulk routine `0x004CD000) clears it while iterating a combatant set. If it is zero, `0x0042E384) skips the direct HP update altogether. It is not the multiplier field and is not a plausible explanation for “normal HP damage occurs but only the Critical A multiplier is ignored” on this same path.
+
+### Result and next steps
+
+**Подтверждено:** direct combatant writer set; unrelated-class false positives; `+0x304) gate and restore-on-disable behavior; state-machine call paths into enable/disable methods; single active-effect replacement; multiplier-specific main hit callsite; examples of direct HP callers that bypass the multiplier.
+
+**Остаётся открытым:** whether disable transitions or another due record remove Critical A in the actual failing scenario; which damage path the user's test exercises; exact runtime value of `+0x31C); and whether any indirect alias-store exists.
+
+**Следующий статический этап:** map the state-machine conditions around `0x004AF057) / `0x004AF2F3) and the group enable/disable helpers to battle phases, then trace which due records can replace the Critical A entry before the next hit.
+
+**Эксперимент:** не проводился.
