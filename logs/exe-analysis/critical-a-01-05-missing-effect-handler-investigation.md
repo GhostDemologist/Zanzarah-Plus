@@ -2510,3 +2510,41 @@ Branch 0x0042F248:
 **Подтверждено:** data record Support index 47 / Type ID 12 / parameter 0.5 / string Reflect damage; code path применяет 0.5 × damage к owner/source object.
 
 **Открыто:** runtime-сочетание Support Reflect damage и Attack Type ID 13, а также связь любого из этих Behavior records с Spell Effect variable 0x27 Soul Thief.
+
+
+## 14.30. Сопоставление Support Type IDs, используемых общим hit path и dispatcher
+
+Сопоставлены прямые call arguments 0x0043A82B с Support Behaviour table из spell-behaviour-tables.md. Это связывает code-level lookups с конкретными data records, но не подменяет анализ property/state gates внутри helper-а.
+
+| Support Type ID | Индексы таблицы | Embedded description / назначение записи | Основные найденные call contexts |
+|---:|---|---|---|
+| 1 | 1–4 | Снижение получаемого урона | Hit damage calculation, 0x0044988C |
+| 5 | 5–9 | Увеличение наносимого урона | Hit damage calculation, 0x00449879 |
+| 6 | 25–29 | Увеличение critical-hit probability | Hit calculation, 0x004498B9 |
+| 7 | 10–14 | Увеличение урона при critical hit | Hit calculation, 0x0044995E |
+| 8 | 15–19 | Обратная серия critical-hit damage parameters | Hit calculation, 0x00449971 |
+| 9 | 40–44 | Лечение фиксированного количества HP | Другие callers; не входит в основной список 21 branch |
+| 10 | 45 | Critical hits have no effect | Post-hit gate 0x0042E3F6 |
+| 11 | 46 | Transfer damagepoints at enemy to own puppet hitpoints | Hit result calculation, 0x00449A35 |
+| 12 | 47 | Reflect damage, parameter 0.5 | Secondary damage path inside 0x0042E384 |
+| 13 | 48 | Use support spell instead of jumppower | State/resource path around 0x0042E0AF |
+| 14 | 49 | Can't be poison | Lookup in Type ID 17 branch |
+| 15 | 53 | Can't burn | Lookup in Type ID 18 branch |
+| 16 | 50 | Can't be frozen | Lookup in Type ID 20 branch |
+| 17 | 51 | Can't be silent | Lookup in Type ID 21 branch |
+| 18 | 52 | Can't be curse | Lookup in Type ID 19 branch |
+| 19 | 54 | No conditions | Lookup in Type IDs 17–21 branches |
+
+### Важное уточнение fallback для Type IDs 14–19
+
+В branch paths 17–21 вызовы 0x0043A82B передают fallback float 1.0 для Support Type IDs 14–19. У соответствующих table records поле +0x1C также равно 1.0. Поэтому сравнение результата с нулём само по себе не доказывает, что branch действительно блокируется при отсутствии соответствующего Support record: при отсутствии записи helper вернёт fallback 1.0, а при наличии текущей записи — её параметр 1.0.
+
+Следовательно, корректная формулировка: ветви 17–21 выполняют Support Type ID lookups и сравнивают их float result, но эти проверки не являются доказанными presence gates. Дополнительные property/state side effects внутри 0x0043A82B могут быть значимее возвращаемого значения. Нужна отдельная проверка runtime-поведения и property-7 gate.
+
+Для Type ID 12 ситуация другая: fallback передаётся как 0.0, а Support index 47 содержит parameter 0.5. Поэтому отсутствие записи отключает secondary damage path, а наличие Reflect damage включает 50% secondary damage при выполнении остальных условий.
+
+### Семантическое разделение
+
+- Support Type ID 11 (index 46) и Support Type ID 12 (index 47) — разные механизмы: первый связан с переносом damage в own puppet hitpoints, второй — с Reflect damage.
+- Attack Type ID 13 (Attack index 39) — третья отдельная запись/ветвь, устанавливающая +0x301 и вызывающая дополнительное применение исходного delta.
+- Числовое совпадение Attack index 39 и Spell Effect variable 0x27 не доказывает mapping между таблицами.
