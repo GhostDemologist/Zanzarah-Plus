@@ -2316,3 +2316,21 @@ Branch 0x0042F248:
 - active effect expiry: combatant+0x2F4 = base time + record+0x20 для record+0x18 не равного 2/3.
 
 Некоторые Type IDs добавляют собственные state timers (например, Type ID 10 → combatant+0x310). Это объясняет, почему для полного понимания эффекта нужно исследовать не только branch Type ID, но и expiry/update handler, restore switch и связанные object state fields.
+
+
+## 14.23. Type IDs 17–21 как единая component-state transition family
+
+Сопоставлены branch bodies 17–21 с helper-ами 0x0042F330, 0x0042F3BB, 0x0042F404, 0x0042F4C0 и bit-mask mutator 0x00439563.
+
+Подтверждённая последовательность:
+- Type ID 17 проверяет Support Type IDs 14 и 19; при успешной проверке вызывает 0x0042F4C0 и устанавливает mask 1 в component+0x68.
+- Type ID 18 проверяет Support Type IDs 15 и 19; затем вызывает 0x0042F4C0 и устанавливает mask 2.
+- Type ID 19 проверяет Support Type IDs 18 и 19; затем вызывает 0x0042F4C0, устанавливает mask 3 и вызывает 0x0042F404.
+- Type ID 20 проверяет Support Type IDs 16 и 19; затем вызывает 0x0042F330, который вызывает 0x0042F4C0, устанавливает mask 4 и изменяет component fields +0x2C/+0xD0.
+- Type ID 21 проверяет Support Type IDs 17 и 19; затем вызывает 0x0042F3BB, который вызывает 0x0042F4C0, устанавливает mask 5 и очищает combatant flags +0x2FC/+0x2FD.
+
+Все пять ветвей используют component+0x68 и общий cleanup helper. 0x0042F4C0 анализирует предыдущее значение state field и очищает/нормализует прежнее состояние перед установкой нового. Ветка 19 также изменяет Support component fields +0xD0/+0xCC/+0xC8 через 0x0042F404.
+
+Это подтверждает, что Type IDs 17–21 — не пять независимых HP damage handlers, а семейство state transitions, управляемое Support Behaviour conditions и общим component state field. Маски 1–5 и связанные поля имеют разные операции; их игровые названия не установлены.
+
+**Открыто:** соответствие масок 1–5 конкретным игровым режимам/анимациям; назначение Support Type IDs 14–19 в этих gates; точная роль полей component+0x2C/+0xC8/+0xCC/+0xD0 и констант из .data.
