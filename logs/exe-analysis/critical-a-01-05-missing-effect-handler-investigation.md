@@ -3528,3 +3528,24 @@ Type ID 16 has ordinary `record+0x18=1` expiry `hitTime+1`, while standard Criti
 **Не установлено:** runtime reachability of either handler; identity and world-space meaning of Type ID 15 virtual targets/methods; why Type ID 16 table label says `No conditions` despite interface snapshot behavior; other producer paths that may bypass the standard 250-unit delay.
 
 **Эксперимент:** runtime tracing not performed.
+
+## 14.62. Type IDs 4/5/6/15: special one-shot lifecycle, not ordinary timed statuses
+
+Сопоставлены table rows, apply handlers and expiry dispatcher for the four Type IDs previously lacking restore branches in `0x0042E701`.
+
+All relevant Critical A records use `record+0x18=2`. `0x0042E62E` handles this mode through its special branch and calls `0x0042E701` without ordinary time comparison; the restore dispatcher has no dedicated restore body for Type IDs 4, 5, 6 or 15. Their apply handlers are therefore one-shot operations or mutate state whose lifetime is controlled elsewhere, not conventional timed statuses.
+
+| Type ID | Table records / label | Apply behavior | Cleanup conclusion |
+|---:|---|---|---|
+| 4 | Critical A `0x15–0x16`, `0x23–0x27`: jump-power reduction / faster jump-power loadup | Saves `[component+0x58]+0x2C` to `combatant+0x2F8`, then scales the live field by record multiplier. | No Type ID 4 restore branch. The saved value `+0x2F8` is also consumed by other restore handlers (notably Type IDs 2/14); exact ownership/lifetime for Type ID 4 remains unresolved. |
+| 5 | Critical A `0x17–0x1B`: 20–100% less mana | Calls `0x0043A8DF`, which scales two associated counter objects' current `+0x1C` values by the record multiplier using `0x00439F8B`. | Counter values are changed immediately; no inverse scaling/restore branch for Type ID 5. Treat as one-shot counter adjustment unless another writer later replenishes them. |
+| 6 | Critical A `0x06–0x0A`: fixed 5/10/25/30/50 HP damage | Requires receiver component and `+0x303` gate, then routes record value through the direct damage/result path. | One-shot HP delta; no state to restore. |
+| 15 | Critical A `0x29`: Teleport enemy | Searches candidate entity through `0x0042284C`, then invokes virtual action methods on resolved entity/interface objects. | One-shot search/action; Type ID 15 restore dispatcher is no-op. |
+
+These four types should not be grouped with Type IDs 1/7/8/10/12/13/17–21, whose handlers maintain or restore active flags/multipliers/conditions. For Type ID 4, `combatant+0x2F8` remains a specific unresolved saved-value field; for Type ID 5, later replenishment depends on generic counter setters and other active effects.
+
+**Подтверждено:** `record+0x18=2` special lifecycle; no dedicated TypeID4/5/6/15 restore branches; direct one-shot mutations in apply handlers; exact table row groups and labels.
+
+**Не установлено:** whether Type ID 4's saved value is restored by an external callback/other Type ID; whether Type ID 5 counters are later replenished in normal play; runtime reachability of all four records.
+
+**Эксперимент:** runtime tests not performed.
