@@ -14,6 +14,8 @@
   - [Сравнение оригинала и itemfx candidate](exe-analysis/original-vs-itemfx-candidate.md) — структура PE и обнаруженные изменённые диапазоны.
   - [Анализ небольших исправлений в clear candidate](exe-analysis/clear-candidate-analysis.md) — четыре модуля и точные отличия конкретного образца Clear.
   - [SMALL_ENEMY_ICONS: механизм адресации иконок](exe-analysis/small-enemy-icons-analysis.md) — оригинальный боевой draw path, связь с FBS01 CardId.EntityId, UV-адресация и открытые вопросы.
+- [Parent.md](Parent.md) — карта иерархии исследуемых систем и связей между ними.
+- [modifyWizform](modify-wizform/Main.md) — общая архитектура диспетчера эффектов предметов; [OpenQuestions.md](modify-wizform/OpenQuestions.md) содержит цели дальнейшего исследования, а [functions/](modify-wizform/functions/) — описания исследованных обработчиков.
 - `game-mechanics/` — исследование поведения игровых систем.
   - [Уровни, EXP и состав фей](game-mechanics/level-xp-and-fairy-roster.md) — исходные ограничения, пользовательские наблюдения о начислении опыта и составе команды, проектные предложения и открытые вопросы.
   - [Справочные сведения об эффектах и боевых параметрах](game-mechanics/effects-reference.md) — значения из прежних заметок проекта; происхождение каждого параметра требует отдельной проверки, документ не является каталогом EXE-модификаций.
