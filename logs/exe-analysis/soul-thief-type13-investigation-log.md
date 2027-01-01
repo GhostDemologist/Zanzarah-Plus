@@ -315,7 +315,10 @@ mov esi,[ecx+eax*4] ; selected entry
 Следующий приоритет: проследить аргумент `EAX` при вызове `0x00443F90` из `0x004A1C14`, типизировать manager object и найти writer его поля `+0x10`/элементов коллекции. Это даст возможность проверить, почему конкретный выстрел выбирает caster как receiver, если это действительно происходит.
 
 
-## 14. Инвентаризация общего dispatch по Attack/Critical Hit Behaviour Type ID 1–21
+## Инвентаризация общего dispatch — ссылка
+
+Общая карта ветвей Attack/Critical Hit Behaviour Type ID 1–21, частоты прямых вызовов и первичная типизация общих helper functions перенесены в [журнал Critical A 0x01–0x05](critical-a-01-05-missing-effect-handler-investigation.md), где находится исследование общего dispatcher-а. Этот журнал Soul Thief сохраняет только специфические наблюдения и вопросы по эффекту Soul Thief.
+
 
 ### 14.1. Область и метод
 
