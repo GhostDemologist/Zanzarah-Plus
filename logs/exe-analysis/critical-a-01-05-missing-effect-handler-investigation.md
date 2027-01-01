@@ -3095,12 +3095,12 @@ Constructor `0x00439FAE` создаёт component, который может б�
 
 - `0x0043A4B6` передаёт в `0x004497C5` arg2 = source-side component `EBX`, arg3 = выбранный target combatant `ESI`, arg4 = result structure `EBX+0x44`.
 - Target `ESI` берётся из target array `[parent+0x08]+0xCEC`, индексируемого selector `[component+0x04]`.
-- В `0x004497C5` `EDI` получает arg3, то есть target combatant.
-- Support Type ID 7 lookup выполняется на target object (`ECX=EDI`); Type ID 8 lookup — на target-associated component (`ECX=[EDI+0x280]`). Оба lookup находятся после успешного critical check и их результаты перемножаются в итоговом damage calculation.
+- При входе в `0x004497C5` raw `EDI` получает arg3 (selected target); target+0x280 сохраняется в local `[EBP-0x08]`. Позднее `EDI` переиспользуется: в `0x004986C` он загружается из arg2, то есть source-owned action component.
+- Поэтому Type ID 5/6/7 lookups, где `ECX=EDI`, выполняются на source-owned action component. Type ID 1/8 lookups используют сохранённый `[EBP-0x08]`, то есть target-associated component из `[target+0x280]`. Type ID 7/8 находятся после успешного critical check и их результаты перемножаются в итоговом damage calculation.
 
 Для Support Type ID 8 таблица содержит indices `0x0F–0x13` с multiplier values `0.8, 0.6, 0.4, 0.2, 0.0`. Они умножаются на critical damage result на receiver-side path. Поэтому code-level направление однозначно: при успешном lookup эти записи уменьшают получаемый target-ом critical damage на 20/40/60/80/100%, вплоть до нуля. Embedded string, повторяющий формулировку `more damage in case of a critical hit`, противоречит фактическому receiver-side multiplication и numeric values; в данном случае строку нельзя считать точным описанием поведения.
 
-Это также уточняет Support Type ID 7: его lookup идёт на том же target object и значения `1.2–2.0` увеличивают critical damage, получаемый target-ом. Type ID 8 — обратный receiver-side modifier.
+Support Type ID 7 использует source-owned action component и значения `1.2–2.0`, увеличивая critical damage, наносимый source. Type ID 8 использует target-associated component и уменьшает critical damage, получаемый target-ом.
 
 **Подтверждено:** target/source identity на этом call path; Type ID 7/8 lookup contexts; Type ID 8 values и направление применения в final critical damage multiplication. Статическая модель поддерживает интерпретацию пользователя о снижении получаемого критического урона.
 
@@ -3117,19 +3117,19 @@ Constructor `0x00439FAE` создаёт component, который может б�
 - `0x00439FAE` constructor создаёт action component с `component+0x00 = parent combatant`.
 - `0x0043A4B6` использует этот component; `parent` является source/owner combatant.
 - Target выбирается из `[parent+0x08]+0xCEC` по selector `[component+0x04]` и передаётся в `0x004497C5` как arg3.
-- Следовательно, внутри `0x004497C5` `EDI` — выбранный target combatant, `[EDI+0x280]` — target-associated component, а arg2 — source-owned action component.
+- На входе `0x004497C5` raw `EDI` — selected target; его pointer `[target+0x280]` сохраняется в local `[EBP-0x08]`. Регистры далее переиспользуются: перед Support Type ID 5/6/7 lookup `EDI` уже содержит arg2, то есть source-owned action component.
 
 ### Lookup context и место в damage calculation
 
 | Support Type ID | Lookup context in `0x004497C5` | Stage | Static multiplier values |
 |---:|---|---|---|
-| 5 | target (`EDI`) | общий damage path | 1.2–2.0 |
-| 1 | target-associated component (`[EDI+0x280]`) | общий damage path | 0.8–0.0 |
-| 6 | source-owned action component (arg2) | critical threshold | 1.2–2.0; fallback 1.0 |
-| 7 | target (`EDI`) | только после successful critical check | 1.2–2.0 |
-| 8 | target-associated component (`[EDI+0x280]`) | только после successful critical check | 0.8–0.0 |
+| 5 | source-owned action component (arg2; `EDI` at lookup) | общий damage path | 1.2–2.0 |
+| 1 | target-associated component (saved from `[target+0x280]`) | общий damage path | 0.8–0.0 |
+| 6 | source-owned action component (arg2; `EDI` at lookup) | critical threshold | 1.2–2.0; fallback 1.0 |
+| 7 | source-owned action component (arg2; `EDI` at lookup) | только после successful critical check | 1.2–2.0 |
+| 8 | target-associated component (saved from `[target+0x280]`) | только после successful critical check | 0.8–0.0 |
 
-Таким образом, Support Type IDs 5 и 1 образуют пару общих receiver-side damage multipliers; Type IDs 7 и 8 — receiver-side modifiers только для critical damage; Type ID 6 находится на source-side context и влияет на critical threshold. Это code-level context map для данного прямого hit path, не универсальное утверждение для всех 21 callers общего Support lookup helper.
+Таким образом, Type IDs 5 и 7 — source-side offensive multipliers; Type IDs 1 и 8 — target-side defensive multipliers; Type ID 6 — source-side critical-threshold multiplier. Это code-level context map для данного прямого hit path, не универсальное утверждение для всех 21 callers общего Support lookup helper.
 
 ### Сводная статическая модель critical decision
 
@@ -3138,12 +3138,12 @@ Constructor `0x00439FAE` создаёт component, который может б�
 3. При `q < 0.5` random check не выполняется.
 4. При `0.5 <= q < 1` общий random pool сравнивается с `P * TypeID6`.
 5. При `q >= 1` общий random pool сравнивается с `2 * P * TypeID6`.
-6. `P` вычисляется в target-associated component `+0xC8` по property ID `0x15`, level-like scaling `+0x3C/60` и gate `+0x68==3`.
+6. `P` вычисляется в source-side stat component `+0xC8` по property ID `0x15`, level-like scaling `+0x3C/60` и gate `+0x68==3`.
 7. При successful critical check property ID `0x0D` разрешает Critical A record; Type IDs 7 и 8 затем входят в critical damage multiplier.
 
 Это восстанавливает статический порядок и источники основных Support multipliers. Полная численная формула итогового HP delta по-прежнему включает base damage/table terms и другие gates; её нельзя свести только к произведению пяти Support values.
 
-**Подтверждено:** source/target object identity на этом call path; context каждого из Support Type IDs 1/5/6/7/8; разделение общего damage и critical-only multipliers; source-side location Type ID 6.
+**Подтверждено:** source/target object identity на этом call path; context каждого из Support Type IDs 1/5/6/7/8; Type IDs 5/6/7 и P находятся на source side, Type IDs 1/8 — на target side; разделение общего damage и critical-only multipliers.
 
 **Не установлено:** переносимость этой context map на другие callers `0x0043A82B`; runtime активность записей и counter values; точные игровые имена component fields и все base damage terms.
 
