@@ -49,13 +49,14 @@
 Среди видимых ветвей:
 
 - Type ID 1: копирует float из `[ESI+0x2F8]` в `[ESI+0x31C]`;
-- Type ID 2: записывает float в поле `[object+0x18]) объекта по `[ESI+0x280]`;
-- Type ID 3, 4, 5: устанавливает отдельные byte flags по `[ESI+0x2FC]), `+0x2FD), `+0x2FE`;
-- Type ID 6: очищает byte field `[ESI+0x2FF]`;
-- Type ID 8: записывает значение в `[object+0xC8]);
-- Type ID 10 и 11: очищает byte fields `[ESI+0x300]), `[ESI+0x301]);
-- Type ID 12: записывает float в поле `[object+0x2C]);
-- Type ID 14: очищает byte field `[ESI+0x302]) при дополнительном условии и вызывает `0x0042F60A).
+- Type ID 2: восстанавливает float из `[ESI+0x2F8]` в `[ESI+0x58]+0x2C`;
+- Type ID 3: восстанавливает float из `[ESI+0x2F8]` в `[ESI+0x280]+0x18`;
+- Type IDs 7, 8, 9: устанавливают byte flags `[ESI+0x2FC]`, `+0x2FD`, `+0x2FE` в `1`;
+- Type ID 10: очищает byte field `[ESI+0x2FF]`;
+- Type ID 11: восстанавливает float из `[ESI+0x2F8]` в `[ESI+0x284]+0xC8`;
+- Type IDs 12 и 13: очищают byte flags `[ESI+0x300]` и `[ESI+0x301]`;
+- Type ID 14: при дополнительном условии очищает byte field `[ESI+0x302]` и вызывает `0x0042F60A`;
+- Type IDs 4–6 и 15: dedicated restore body отсутствует (default/no-op branch).
 
 После обработки функция очищает временные поля `[ESI+0x2EC]), `+0x2F8), `+0x2F0), `+0x2F4`.
 
@@ -3575,3 +3576,5 @@ Active Type IDs 2 and 3 records use the ordinary 5000-unit expiry with 250-unit 
 **Не установлено:** semantic names of movement field `+0x2C`, spell-loadup field `+0x18`, and the two Type ID 5 counters; Type ID 4 saved-value lifecycle; runtime reachability and actual stat values.
 
 **Эксперимент:** runtime stat/counter measurements not performed.
+
+**Correction:** первоначальная сводка выше содержала смещение Type ID в restore jump table. После прямой проверки 16-entry table и сопоставления с apply handlers исправленная раскладка приведена в этом списке и подробно разобрана в §14.63; использовать исправленный список.
