@@ -43,11 +43,11 @@
 - [ ] Проверить counter depletion/replenishment и runtime-срабатывание Type ID 11/12.
 - [ ] Проверить рекурсивное сочетание Support Reflect Type ID 12 с Attack Type ID 13 и возможность повторных/цепных вызовов без предположений о runtime-поведении.
 
-### State transitions и immunity
+### State transitions и Support gates
 
-- [ ] Установить смысл Support component `+0x78` и helper `0x0042B11C` для Type ID 13; отделить фактическое действие от embedded string.
-- [ ] Установить игровые названия и условия состояний 1–5, задаваемых Type IDs 17–21.
-- [ ] Проверить, какие Support lookups действительно являются immunity gates, учитывая fallback 1.0 и совпадающий parameter 1.0 у записей.
+- [ ] Установить смысл Support component `+0x78` и helper `0x0042B11C` для Support Type ID 13; отделить фактическое действие от embedded string.\n- [ ] Установить runtime reachability Active dispatcher Type IDs 17–21 и соответствие masks 1–5 игровым состояниям.
+- [ ] Установить игровые названия и условия состояний 1–5, задаваемых Active dispatcher Type IDs 17–21.
+- [ ] Проверить, какие Support Type IDs 14–19 действительно работают как immunity gates, учитывая fallback 1.0 и совпадающий parameter 1.0 у записей.
 - [ ] Проследить корректность cleanup/restore при смене состояний и повторной активации.
 
 ## Данные и пользовательский crosswalk
