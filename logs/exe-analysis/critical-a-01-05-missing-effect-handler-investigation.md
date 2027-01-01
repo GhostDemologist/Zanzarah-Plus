@@ -3736,3 +3736,33 @@ The group helpers may still iterate combatants, but the actual child pointers an
 **Гипотеза / open:** group elements may include combatants, and the group helpers may consequently invoke their status enable/disable methods. No proof yet.
 
 **Следующий шаг:** trace the group object supplied as `this) to `0x0058F4A9) / `0x0058F4D0), identify its element producer/constructor and establish the vtable of the stored child pointers.
+
+
+## 14.66. Group activation/deactivation transitions toggle `+0x304` on combatants
+
+Продолжена трассировка переходов, вызывающих `0x004AF057` / `0x004AF2F3` и group helpers `0x0058F4A9` / `0x0058F4D0`.
+
+### Group helpers
+
+- `0x0058F4A9` iterates collection entries beginning at owner `+0x10`; for each child it calls vtable method `+0x18`.
+- `0x0058F4D0` iterates the same collection layout; for each child it calls vtable method `+0x1C`.
+- For the combatant class, vtable `+0x18` is setup method `0x0042E110`, which sets `+0x304=1`; vtable `+0x1C` is teardown method `0x0042E1DA`, which restores active effects and clears `+0x304=0`.
+
+Thus the group helpers are bulk activation/deactivation operations that toggle the status-update enable on every contained combatant.
+
+### State-machine callers
+
+- `0x004AF2F3` calls `0x0058F4A9` and then the owner vtable `+0x18`: group activation path.
+- `0x004AF057` calls `0x0058F4D0` and then clears/deactivates associated owner/collection interfaces: group deactivation path.
+- Manager transitions in `0x004AE160–0x004AE256` and `0x004AE319–0x004AE44E` select these paths based on an event/resource state byte at `[entry+0x05]`; observed state value `1` reaches the activation path, while state value `0` reaches the deactivation path.
+- Additional manager methods around `0x004A7B80–0x004A7D20` invoke the same group helpers, confirming this is not an isolated callsite.
+
+### Effect-queue consequence
+
+When the manager takes the deactivation path, every child combatant has `+0x304` cleared. Even if a Critical A record is already queued, `0x0042DC18` will not process activation/expiry until the group is activated again and `+0x304` returns to 1 (and `+0x314==5`). This supplies a concrete static path for delayed dispatch across inactive intervals.
+
+**Подтверждено:** group helper iteration and vtable slots; combatant setup/teardown methods; manager state-byte branches selecting activation/deactivation; effect queue gated by `+0x304`.
+
+**Не установлено:** exact game-facing meaning of the event/resource state byte; whether these transitions occur between specific hit registration and the 250 ms queue deadline in ordinary combat; whether pending records survive every teardown path or are restored/cleared during teardown.
+
+**Эксперимент:** no runtime trace of a hit queued across group deactivation/reactivation.
