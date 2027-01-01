@@ -116,7 +116,7 @@ The explicit combatant-field writes found in the original EXE are:
 - Type ID 1 multiplication through the pointer created at `0x0042EEEC` and stored at `0x0042EEFF`;
 - restore from saved `+0x2F8` at `0x0042E72F`.
 
-The earlier candidates `0x0047F94E), `0x0047FF87) and `0x00480864) are unrelated-class fields: their object vtables are `0x005A7368) / `0x005A73D4), not combatant vtable `0x005A5FAC). They are not evidence of an in-combat overwrite of the Critical A multiplier.
+The earlier candidates `0x0047F94E`, `0x0047FF87` and `0x00480864` are unrelated-class fields: their object vtables are `0x005A7368` / `0x005A73D4`, not combatant vtable `0x005A5FAC`. They are not evidence of an in-combat overwrite of the Critical A multiplier.
 
 ## 4.3. Main-hit coverage versus direct HP-update callers
 
