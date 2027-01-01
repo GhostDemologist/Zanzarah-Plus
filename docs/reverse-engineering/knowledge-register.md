@@ -633,3 +633,13 @@
 - **Значение:** второй producer `0x004BE84F` относится к client-game/player assignment path и не должен без доказательств трактоваться как обычный hit-result path одиночного боя. Основной боевой producer остаётся отдельной цепочкой через `0x0042E384`.
 - **Ограничения:** embedded strings не доказывают, что subsystem обязательно сетевой в runtime или не используется в single-player; invocation discriminator 2 и runtime use требуют трассировки.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.39.
+
+### EXE-F-028 — lifecycle gates для HP update и status-list dispatch
+
+- **Статус:** подтверждено статически по оригинальному EXE для прямых writes и control flow; semantic names всех states не установлены.
+- **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **`+0x303`:** устанавливается в 1 в setup paths `0x0042CF80`, `0x0042D0EF`, `0x0042D26B`; `0x004CD03C` очищает его в bulk object loop. `0x0042E384` проверяет его перед прямым HP update.
+- **`+0x304`:** устанавливается в 1 методом `0x0042E110`, очищается в `0x0042E1DA`. `0x0042DC18` выполняет status-list consumer `0x0042EE65`, expiry `0x0042E62E` и соседние update paths только при `+0x314 == 5` и `+0x304 != 0`.
+- **`+0x314`:** `0x0042D3E1` устанавливает state 5; одна ветвь меняет его на 6. В `0x0042DC18`, если HP-like component field `[object+0x284]+0x5C == 0`, state переводится в 4. Значение 5 является необходимым условием status-list dispatch.
+- **Следствие:** `+0x303`, `+0x304`, `+0x314` — независимые gates с разными lifecycle sources. Для исследованных setup paths `+0x303` включается при создании объекта, а `+0x304` включается отдельным setup method; поэтому их случайное отсутствие в штатном активном боевом объекте менее вероятно, но runtime порядок вызовов и конкретные scenario states ещё не проверены.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.40.
