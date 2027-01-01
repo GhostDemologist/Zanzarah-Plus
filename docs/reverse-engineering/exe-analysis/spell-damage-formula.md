@@ -510,7 +510,7 @@ When enabled, it calls:
 
 The disable method `0x0042E1DA` calls `0x0042E701` before clearing `+0x304`. Therefore, disabling status updates also restores any currently active restorable effect, including Type ID 1's saved damage multiplier. This is a concrete cancellation path independent of the final damage arithmetic.
 
-Group iteration helpers `0x0058F4A9` and `0x0058F4D0` call child objects' virtual slots `+0x18` and `+0x1C), respectively. They are invoked from state-machine paths including `0x004A7CEA`, `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). The corresponding primary-object transitions at `0x004AF2F3) and `0x004AF057) also call the enable/disable virtual methods directly. These are confirmed call paths into the status enable/disable methods; the exact gameplay meaning of each surrounding state and whether it occurs between the Critical A application and the next hit remain open.
+Group iteration helpers `0x0058F4A9` and `0x0058F4D0` call child objects' virtual slots `+0x18` and `+0x1C`, respectively. They are invoked from state-machine paths including `0x004A7CEA`, `0x004A7BB2`, `0x004AF2AD` and `0x004AF06C`. The corresponding primary-object transitions at `0x004AF2F3` and `0x004AF057` also call the enable/disable virtual methods directly. These are confirmed call paths into the status enable/disable methods; the exact gameplay meaning of each surrounding state and whether it occurs between the Critical A application and the next hit remain open.
 
 ### 22.3. Queue replacement semantics
 
@@ -524,11 +524,11 @@ This is statically established replacement behavior. Whether ordinary gameplay s
 
 `0x00439643` is a generic HP component updater: it adds the supplied integer delta to `component+0x5C` and clamps the result to `0..component+0x60`. It does not read `combatant+0x31C).
 
-The `+0x31C) multiplier is applied by its caller at `0x0042E4B1), in the main hit-result path `0x0042E384). Therefore, any other caller that sends an HP delta directly to `0x00439643` bypasses Critical A unless it applies the multiplier separately.
+The `+0x31C` multiplier is applied by its caller at `0x0042E4B1`, in the main hit-result path `0x0042E384`. Therefore, any other caller that sends an HP delta directly to `0x00439643` bypasses Critical A unless it applies the multiplier separately.
 
 Confirmed examples of separate direct HP-update paths include:
-- `0x0042ECFF): percentage/max-HP based periodic HP delta;
-- `0x0042ED43): timed HP delta stored in `+0x30C);
+- `0x0042ECFF`: percentage/max-HP based periodic HP delta;
+- `0x0042ED43`: timed HP delta stored in `+0x30C`;
 - `0x0042EDF9` and `0x0042EE12`: condition-driven fixed HP deltas;
 - `0x0042EFDA`: direct fixed-damage Behaviour path (Attack Type ID 6).
 
@@ -538,7 +538,7 @@ These paths do not load `+0x31C) at their callsites. They may be outside the int
 
 The main hit-result path checks `receiver+0x303` before applying its HP delta. Combatant constructors initialize this byte to 1; bulk routine `0x004CD000) clears it while iterating a set of combatants. If the byte is zero, `0x0042E384) skips the direct HP update entirely, rather than merely ignoring the Critical A multiplier.
 
-Thus `+0x303) is a separate HP-update enable gate, not the multiplier variable. If ordinary damage is visibly being applied through `0x0042E384), this gate must be open for that hit; it cannot by itself explain a selective absence of the multiplier on the same path.
+Thus `+0x303` is a separate HP-update enable gate, not the multiplier variable. If ordinary damage is visibly being applied through `0x0042E384`, this gate must be open for that hit; it cannot by itself explain a selective absence of the multiplier on the same path.
 
 ### 22.6. Current conclusion and next static questions
 
