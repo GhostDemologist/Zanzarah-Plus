@@ -95,17 +95,19 @@ Queue entry создаётся с due-time `hit-time + 250 ms`; expiry зада�
 - [Support critical modifiers and registration gates](../passive/critical-hit-modifiers.md).
 - [Knowledge register](../../knowledge-register.md).
 
-## 4.1. Shared status-update gate and replacement of the active effect
+## 4.1. Status-update gate and combatant-group lifecycle
 
-Combatant vtable `0x005A5FAC` exposes the update method `0x0042DC18) and two status-update lifecycle methods:
-- `0x0042E110` (vtable slot `+0x18)) sets `combatant+0x304 = 1`;
-- `0x0042E1DA` (vtable slot `+0x1C`) calls `0x0042E701` to restore the current active effect, then clears `combatant+0x304).
+Combatant vtable `0x005A5FAC` maps slot `+0x18` to `0x0042E110` (sets `+0x304 = 1`) and slot `+0x1C` to `0x0042E1DA` (calls `0x0042E701` to restore the current active effect, then clears `+0x304`).
 
-`0x0042DC18` processes the queue and timed effects only when `+0x314 == 5` and `+0x304 != 0). Thus a disable transition can remove an already active Critical A multiplier, not merely pause queue processing.
+Per-combatant update method `0x0042DC18` processes the queue and timed effects only when `+0x314 == 5` and `+0x304 != 0`.
+
+A confirmed group manager path exists: `0x00422A30` iterates combatant children and calls slot `+0x18`; `0x00422812` iterates the same children and calls slot `+0x1C`. Child identity is established by `0x004227C1`, which reads each child's HP-component pointer at `+0x284` and component HP at `+0x5C`. Wrapper methods `0x004217C2` / `0x004217B1` call group enable/disable; their vtable is `0x005A5DC0`.
+
+The higher-level state-machine object with vtable `0x005A7870` stores a controller pointer at `+0x08` (constructor `0x004A5BA9`). Its update method `0x004A7A98` reads the controller state through `0x0042106C` and invokes controller virtual slots `+0x18` / `+0x1C`; those slots match the enable/disable wrappers above. The exact constructor-argument provenance and the gameplay meaning of the state branches remain to be closed, but this is a substantially stronger path than the unrelated scene group helpers.
+
+The helpers `0x0058F4A9` / `0x0058F4D0` are excluded: their constructor `0x0058F3A3` creates and stores scene/render objects, not combatant objects.
 
 The dispatcher `0x0042EE65` also calls `0x0042E701` before dispatching each newly due record. It therefore restores the current record before making the next record current. Critical A can be replaced by another due Behaviour on the same combatant before its nominal 5000-unit expiry.
-
-Generic group helpers `0x0058F4A9` and `0x0058F4D0` iterate objects and invoke their virtual slots `+0x18` and `+0x1C`. They are reached from state-machine functions including `0x004A7CEA`, `0x004A7BB2`, `0x004AF2AD` and `0x004AF06C`. These are candidate paths only: the primary objects in these state machines use `+0x284` as a small state value, not as the combatant HP-component pointer, and the group members' vtable identities have not yet been traced. Do not treat these as confirmed callers of combatant `0x0042E110` / `0x0042E1DA).
 
 ## 4.2. Corrected `+0x31C) writer inventory
 
