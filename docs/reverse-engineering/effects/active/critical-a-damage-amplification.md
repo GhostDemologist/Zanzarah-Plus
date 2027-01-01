@@ -34,7 +34,7 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 
 Функция `0x004946C4` трактует property ID `0x0D` как индекс Attack/Critical Hit Behaviour table и проверяет диапазон `0..42` перед вычислением record pointer. Это не Support Behaviour index. Локальный `BL` — флаг успешного critical check: он сбрасывается в 0 в начале расчёта и устанавливается в 1 при успешной ветви random/threshold check; property ID `0x0D` читается только при `BL != 0`.
 
-Регистрация в status list через `0x0042EE23` дополнительно зависит от условий в `0x0042E384), в частности:
+Регистрация в status list через `0x0042EE23` дополнительно зависит от условий в `0x0042E384 в частности:
 - `receiver+0x314 == 5`;
 - reflect-related local gate, связанный с Support Type ID 12 и `result+0x10);
 - результата lookup Support Type ID 10, если Support component существует.
@@ -43,11 +43,11 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 
 ## 3. Дополнительный producer и lifecycle gates
 
-Помимо hit-result path существует второй статический producer: dispatcher `0x004BDF40` направляет discriminator `2` в `0x004BE7D0); та получает Critical A record pointer по индексу `[event+0x24]` через `0x00494896` и добавляет его в status list через `0x0042EE23`. Однако этот dispatcher относится к объектному семейству с embedded strings `Client game created/destroyed` и `Player(...) assigned to this client`. Поэтому данный путь следует считать client-game/player-assignment path, пока не доказано, что он участвует в обычном одиночном бою.
+Помимо hit-result path существует второй статический producer: dispatcher `0x004BDF40` направляет discriminator `2` в `0x004BE7D0 та получает Critical A record pointer по индексу `[event+0x24]` через `0x00494896` и добавляет его в status list через `0x0042EE23`. Однако этот dispatcher относится к объектному семейству с embedded strings `Client game created/destroyed` и `Player(...) assigned to this client`. Поэтому данный путь следует считать client-game/player-assignment path, пока не доказано, что он участвует в обычном одиночном бою.
 
 Для основного status-list path gates имеют разные lifecycle sources:
-- `receiver+0x303`: enable gate части прямых HP updates; устанавливается в 1 в трёх исследованных setup paths и очищается bulk routine `0x004CD000).
-- `receiver+0x304`: enable gate status-list/update phase; устанавливается `0x0042E110`, очищается `0x0042E1DA).
+- `receiver+0x303`: enable gate части прямых HP updates; устанавливается в 1 в трёх исследованных setup paths и очищается bulk routine `0x004CD000.
+- `receiver+0x304`: enable gate status-list/update phase; устанавливается `0x0042E110`, очищается `0x0042E1DA`.
 - `receiver+0x314`: status-list dispatch требует значение 5; `0x0042DC18` при нулевом HP-like field `[receiver+0x284]+0x5C` переводит state в 4.
 
 Эти условия независимы: успешная регистрация, прямое применение HP delta и последующая обработка status list — разные стадии. Повторное наложение сначала снимает предыдущий Type ID 1 multiplier через `0x0042E701`, затем ставит новую запись с задержкой 250 ms; поэтому возникает временной gap без бонуса. Если `+0x304` блокирует dispatch до наступления expiry, запись может активироваться уже после своего expiry и сразу быть восстановлена. Это статически установленные сценарии, но ни один из них пока не установлен как причина конкретного наблюдаемого бага.
@@ -94,3 +94,30 @@ Queue entry создаётся с due-time `hit-time + 250 ms`; expiry зада�
 - [Подробный журнал Critical A](../../../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§12, 14, 21–22, 24–30, 34–40, 14.43–14.53, 14.59.
 - [Support critical modifiers and registration gates](../passive/critical-hit-modifiers.md).
 - [Knowledge register](../../knowledge-register.md).
+
+## 4.1. Shared status-update gate and replacement of the active effect
+
+Combatant vtable `0x005A5FAC` exposes the update method `0x0042DC18) and two status-update lifecycle methods:
+- `0x0042E110` (vtable slot `+0x18)) sets `combatant+0x304 = 1`;
+- `0x0042E1DA` (vtable slot `+0x1C)) calls `0x0042E701` to restore the current active effect, then clears `combatant+0x304).
+
+`0x0042DC18` processes the queue and timed effects only when `+0x314 == 5` and `+0x304 != 0). Thus a disable transition can remove an already active Critical A multiplier, not merely pause queue processing.
+
+The dispatcher `0x0042EE65` also calls `0x0042E701` before dispatching each newly due record. It therefore restores the current record before making the next record current. Critical A can be replaced by another due Behaviour on the same combatant before its nominal 5000-unit expiry.
+
+Group helpers `0x0058F4A9` and `0x0058F4D0` iterate objects and invoke their virtual slots `+0x18` and `+0x1C`. They are reached from state-machine functions including `0x004A7CEA), `0x004A7BB2), `0x004AF2AD) and `0x004AF06C). The surrounding state-machine paths are now the priority for further static analysis; whether they disable the affected combatant between effect activation and the next hit is not yet established.
+
+## 4.2. Corrected `+0x31C) writer inventory
+
+The explicit combatant-field writes found in the original EXE are:
+- constructor/setup initialization to 1.0 at `0x0042D0A5), `0x0042D243), `0x0042D3B9) and shared initializer `0x0042D402);
+- Type ID 1 multiplication through the pointer created at `0x0042EEEC) and stored at `0x0042EEFF);
+- restore from saved `+0x2F8) at `0x0042E72F).
+
+The earlier candidates `0x0047F94E), `0x0047FF87) and `0x00480864) are unrelated-class fields: their object vtables are `0x005A7368) / `0x005A73D4), not combatant vtable `0x005A5FAC). They are not evidence of an in-combat overwrite of the Critical A multiplier.
+
+## 4.3. Main-hit coverage versus direct HP-update callers
+
+The generic HP updater `0x00439643` does not read `+0x31C). The main spell hit path applies the multiplier in its caller at `0x0042E4B1) before invoking the updater. Other direct callers, including periodic/timed condition damage and Attack Type ID 6 fixed damage paths, do not read `+0x31C` at their callsites and therefore bypass Critical A unless another caller-side adjustment is present.
+
+This distinction must be preserved when testing or documenting the expected scope of “more damage at the enemy”: main spell hit damage and all other HP changes are not the same code path.
