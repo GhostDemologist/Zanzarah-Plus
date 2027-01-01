@@ -3190,3 +3190,30 @@ Attack Type ID 13 работает на другом уровне: после в
 **Эксперимент:** runtime tracing не проводился.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.52. Integer conversion `0x00535370`: truncation toward zero
+
+Дизассемблирована общая x87 conversion routine `0x00535370`, используемая в final damage conversion и reflection path.
+
+1. `FSTCW` сохраняет исходное x87 control word.
+2. `or ah, 0x0C` устанавливает rounding-control bits 10–11 в `11b` (truncate toward zero).
+3. `FLDCW` применяет временный control word.
+4. `FISTP QWORD PTR [EBP-0x0C]` конвертирует ST0 в signed 64-bit integer с округлением к нулю.
+5. Исходный control word восстанавливается через `FLDCW`; функция возвращает low DWORD в EAX и high DWORD в EDX.
+
+Это не round-to-nearest и не floor для всех знаков: положительные значения усекаются вниз, отрицательные — вверх к нулю. В типичном положительном HP damage path это эквивалентно floor.
+
+### Влияние на direct damage и reflection
+
+- В `0x004497C5` итоговый float damage проходит через `0x00535370` перед записью integer delta в result structure.
+- В reflect branch `0x0042E384` reflected fraction также проходит через `0x00535370` до рекурсивного вызова на другом combatant.
+- Следовательно, каждый шаг reflection chain отдельно теряет дробную часть; reflected integer delta не вычисляется как одно непрерывное float-произведение всей цепочки.
+- В `0x0042E384` после conversion не обнаружена проверка `reflectedDelta != 0` перед recursive call. Поэтому нулевой результат сам по себе не доказывает остановку рекурсии; завершение зависит от того, вернёт ли следующий Type ID 12 lookup ноль (например, после counter depletion).
+
+**Подтверждено:** rounding mode, signed conversion, восстановление control word, использование в direct damage и reflected delta.
+
+**Не установлено:** runtime boundary behavior на конкретных значениях/знаках damage, переполнение signed 64-bit conversion и фактическая глубина reflection chain при реальных counter states.
+
+**Эксперимент:** runtime boundary tests не проводились.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
