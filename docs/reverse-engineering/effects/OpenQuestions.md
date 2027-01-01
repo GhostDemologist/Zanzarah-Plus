@@ -57,9 +57,9 @@
 ### Attack Type ID 13 / Soul Thief
 
 - [ ] Проследить конкретную FBS03 Spell row и путь Spell Effect variable `0x27` до runtime Behavior index и Type ID. Числовое совпадение `0x27` не считать mapping.
-- [x] **Source-side secondary damage path установлен статически для Attack Type ID 13.** Type ID 13 устанавливает flag `target+0x301`; после первого hit-result handling `0x0043A4B6` при этом flag повторно вызывает `0x0042E384` на parent/source combatant (`component+0x00`) с тем же result structure. Это объясняет дополнительное применение damage к caster/source без ошибочной регистрации debuff на caster. См. журнал §14.48.
-- [x] **Объекты регистрации и повторного HP update разделены.** Debuff flag находится на target; повторный receiver — parent/source combatant. Фактический размер второго HP delta может зависеть от gates/multiplier-ов source.
-- [ ] Установить, соответствует ли Spell Effect variable `0x27` этому Attack Behaviour Type ID 13: требуется конкретная FBS03 Spell row и подтверждённая row-to-Behavior mapping. Не использовать числовое совпадение как доказательство; также отдельно проверить runtime и ожидаемость source-side damage.
+- [x] **Условный source-side secondary call path для Attack Type ID 13 установлен.** Type ID 13 устанавливает `target+0x301`; если flag уже установлен в момент hit processing, caller `0x0043A4B6` повторно вызывает `0x0042E384` на parent/source combatant с тем же result structure. См. §14.48.
+- [x] **Объекты разделены:** flag находится на selected target, условный повторный receiver — parent/source combatant. Однако стандартный Critical A index `0x27` / Type ID 13 имеет `record+0x20=1`, а queue activation задержана на 250 units; expiry pass сразу после queue dispatch очищает `+0x301`. Поэтому этот record пока не объясняет persistent caster damage. См. §14.55.
+- [ ] Установить, соответствует ли Spell Effect variable `0x27` этому Attack Behaviour index `0x27` / Type ID 13 либо Support index `0x2F` / Type ID 12 (reflect) или Support index `0x2E` / Type ID 11 (lifesteal): требуется конкретная FBS03 Spell row и A/P table selection. Не использовать числовое совпадение как доказательство; проверить runtime symptom.
 
 ## Passive Effects
 
