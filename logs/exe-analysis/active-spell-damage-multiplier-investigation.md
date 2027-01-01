@@ -122,3 +122,24 @@ Type ID 5 lookup привязан к тому же индексируемому 
 - Какой Behavior index записан в реальных FBS03 rows для интересующих заклинаний?
 - Какой Type ID и float value содержит соответствующий runtime Support Behavior record?
 - Какова точная роль arg3+0x280 и почему Type ID 1 читается из этого отдельного контекста?
+## 8. Этап 4 — подтверждение spell-processing index в callers
+
+Проверены прямые callers `0x0043A4B6`.
+
+- В `0x0043A107` `[EBP+0x08]` сначала передаётся в `0x00449671`, затем тем же значением — в `0x0043A4B6`.
+- В `0x0043ACBD` тот же паттерн: `[EBP+0x08]` передаётся в `0x00449671`, затем в `0x0043A4B6`.
+- ECX в обоих вызовах `0x0043A4B6` — один и тот же action object, поля `+0x04`/`+0x0C` которого используются как index/context.
+- `0x00449671` адресует `manager + index*0x18 + 0x10`, получает объект и вызывает virtual method slot `+0x20`.
+- Type ID 5 lookup внутри `0x004497C5` использует тот же context+index, но slot offset `+0x40`.
+
+### Вывод
+
+Type ID 5 lookup привязан к тому же index, который непосредственно перед этим передан в spell-processing function `0x00449671`. Это сильное статическое свидетельство, что Type ID 5 относится к текущему spell-processing slot. Точный смысл manager entries и связь с конкретным FBS03 Behavior index пока не восстановлены.
+
+Type ID 1 остаётся отдельным lookup из `[arg3+0x280]`.
+
+### Открытые вопросы
+- Кто создаёт/заполняет manager entries и что содержат offsets +0x10/+0x40?
+- Что именно представляет virtual object, вызываемый из `0x00449671`?
+- Где конкретно считывается FBS Spell column 13 для текущего index?
+- Какой raw Behavior index и runtime Type/value имеют Support P `0x05–0x09`?
