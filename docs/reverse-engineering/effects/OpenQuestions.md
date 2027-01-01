@@ -47,7 +47,7 @@
 
 - [x] **Сверено поле длительности Critical A.** Таблица `spell-behaviour-tables.md` исправлена: для индексов `0x01–0x05` `record+0x20 = 5000`, а `record+0x24 = 0.2/0.4/0.6/0.8/0.9`. Основание — конструкторная трассировка `0x00499C13` → `0x00499B7E` и последующее чтение `record+0x20` при вычислении expiry в `0x0042E384`, зафиксированные в журнале `critical-a-01-05-missing-effect-handler-investigation.md`, §§12, 14 и 21–22. Единицы времени подтверждены отдельно позднейшей трассировкой update time structure (§§34+); это не просто предположение о миллисекундах.
 
-- [ ] Установить точную категорию property ID `0x0D` и условия установки local `BL` в `0x004497C5`.
+- [x] **Установлена роль property ID `0x0D` в прямом hit-result path.** `BL` — локальный флаг успешного critical check; при `BL != 0` property ID `0x0D` читается и разрешается через `0x004946C4` как индекс Attack/Critical Hit Behaviour table (0–42), а record pointer записывается в `result+0x08`. При `BL == 0` lookup пропускается. Полная формула critical probability и runtime-достижимость отдельных индексов остаются открытыми. См. журнал §§14.41–14.42.
 - [ ] Проверить runtime-достижимость индексов `0x01–0x04` в целевых критических сценариях; отдельно не включать `0x05` в целевой диапазон без решения пользователя/доказательств.
 - [ ] Проследить producer входной записи для dispatcher `0x004BDF40`: discriminator `2` направляется в `0x004BE7D0`, где `[event+0x24]` адресует Critical A table через `0x00494896` и record передаётся в `0x0042EE23`. Установить, кто формирует эту запись, какие индексы реально передаются и является ли путь боевым или отдельным event/script mechanism.
 - [ ] Установить, почему отдельные игровые сценарии могут не регистрировать временный multiplier: receiver state, Support Type ID 10/12 gates, `+0x303` и `+0x304`.
@@ -67,7 +67,7 @@
 
 - [ ] Получить raw `fb0x03.fbs` с SHA-256 для используемых ресурсных наборов и связать реальные Spell rows с Behavior indices.
 - [ ] Провести runtime boundary tests для Type ID 5 и integer conversion `0x00535370`; статическая арифметика уже подтверждена.
-- [ ] Уточнить семантику Support Type ID 6 в критическом chance calculation и проверить, как именно значение влияет на вероятность.
+- [ ] Уточнить точную формулу влияния Support Type ID 6 на critical threshold/probability: lookup выполняется до critical decision в `0x004497C5`, но формула и runtime effect конкретных записей ещё не восстановлены.
 - [ ] Проверить пользовательскую интерпретацию Type ID 8 / Support P `0x0F–0x13` как снижения получаемого критического урона: embedded strings в EXE повторяют offensive wording и crosswalk расходится с документацией.
 - [ ] Проверить фактическую активацию Support Type ID 10 с учётом counter gate и его влияние на Critical A registration.
 
