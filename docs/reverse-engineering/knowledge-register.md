@@ -339,7 +339,7 @@
 
 Сведения об Active / Passive Effects структурированы в [effects/README.md](effects/README.md). Общая архитектура, таблицы, hit-result path и status queue имеют одну точку входа; индивидуальные документы описывают только группы, для которых уже есть конкретные статические или экспериментальные результаты.
 
-- Active Effects: Critical A 0x01–0x05 и Attack Type ID 13.
+- Active Effects: Critical A 0x01–0x05, Attack Type ID 9 (movement gate) и Attack Type ID 13 (secondary damage).
 - Passive Effects: spell damage modifiers (Type IDs 1/5), critical-hit modifiers (6/7/8/10), hit response (11/12), state transitions/immunity (13, 17–21).
 - Полный список записей и constructor arguments остаётся в [spell-behaviour-tables.md](exe-analysis/spell-behaviour-tables.md).
 - Незакрытые вопросы собраны в [effects/OpenQuestions.md](effects/OpenQuestions.md); хронология и промежуточные доказательства остаются в [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md).
