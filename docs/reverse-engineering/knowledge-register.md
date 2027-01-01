@@ -606,3 +606,12 @@
 - **Ограничения:** `0x004BE7D0` проверяет только неотрицательность index, но не верхнюю границу. Не установлены producer входной записи, runtime conditions discriminator 2, значения индексов `[event+0x24]` в игре, точный смысл target selectors `[event+0x04]`, `[event+0x10]`, `[event+0x18]` и runtime reachability каждого Critical A index.
 - **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §10.1 и §14.36. **Связанный документ:** [effects/active/critical-a-damage-amplification.md](effects/active/critical-a-damage-amplification.md).
 - **Следующий шаг:** найти producer-ы входной записи для dispatcher `0x004BDF40`, проследить формирование discriminator 2 и index `+0x24`, затем определить, является ли этот путь боевым механизмом наложения Critical A или отдельным script/event path.
+
+### EXE-F-025 — owner object для Critical A event dispatcher
+
+- **Статус:** подтверждено статически по оригинальному EXE для vtable, constructor и статического call site; runtime invocation dispatcher и смысл event codes не установлены.
+- **Образец:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Результат:** vtable `0x005A7A1C` содержит `0x004BDF40` как первый method entry. Constructor `0x004BDAD0` выделяет объект `0x1F8` bytes и устанавливает эту vtable; единственный прямой constructor call site — `0x004B245A`. Caller вызывает constructor при значении `0x21`, возвращённом `0x0042106C`, и `[EBP+0x08] == 0x12`. Virtual method `0x004BDF40` маршрутизирует discriminator 2 в `0x004BE7D0`, где может регистрироваться Critical A record.
+- **Ограничения:** значения `0x21` и `0x12` не имеют подтверждённых игровых названий; не установлены upstream caller virtual method, producer event payload и runtime достижимость discriminator 2.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §14.37.
+- **Следующий шаг:** восстановить формирование аргументов constructor call `0x004B245A` и virtual dispatch к `0x004BDF40`; затем найти producer payload для discriminator 2.
