@@ -44,6 +44,14 @@ Critical A registration does not place the record directly into the active slot.
 Group deactivation calls combatant teardown `0x0042E1DA`: this restores/clears the *currently active* record via `0x0042E701` (`+0x2EC`, `+0x2F0`, `+0x2F4`) and clears `+0x304`, but does **not** clear pending list `+0x29C/+0x2A0`. Pending nodes therefore survive deactivation and can be processed after reactivation. The explicit list clear/free helper `0x0042F7FD` is called by full destructor path `0x0042D742`, not by group teardown.
 
 Consequently, an inactive interval can delay queue processing without deleting pending records. If a record's absolute expiry time has already passed when its delayed node is processed, the handler may be applied and then immediately restored by expiry processing; the exact overdue-node runtime behavior still needs a controlled trace.
+
+### Queue replacement and expiry ordering
+
+`0x0042EE65` processes due pending nodes one at a time. Before dispatching each due node it calls `0x0042E701` to restore the previous active record, then installs the new record pointer in `+0x2EC`. There is one active Critical A slot: pending records can queue, but active effects replace one another rather than stack.
+
+Queue due time is stored at node `+0x10` as `hitTime+250`; ordinary active expiry is stored separately as `hitTime+record+0x20`. The consumer checks due time but does not reject a node whose expiry has already passed; expiry processing follows queue consumption. A delayed node may therefore apply and immediately expire. Pending nodes survive group teardown as described in §2.1.
+
+`record+0x24` is not read by the inspected registration, queue, expiry, restore or apply handlers. Its role in other code paths remains unknown.
 ## 3. Детали специальных ветвей
 
 ### Type ID 5 — связанные Support component objects
