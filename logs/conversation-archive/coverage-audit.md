@@ -414,3 +414,25 @@
 - Не создан второй общий документ AspectMode или Launcher; обновлены существующие aspect-mode.md и v13-menu-canvas-investigation.md.
 
 **Итог:** серии 11–13, 7–12 и 14–18 теперь сопоставлены с профильной документацией. Изменения ограничены конкретными отсутствовавшими деталями; повторное копирование уже существующих ItemFX, XP, FBS, SMALL_ENEMY_ICONS, AspectMode v10 и System(1).zip результатов не выполнялось. Исторические сегменты пока сохраняются до завершения аудита остальных бесед.
+
+
+
+### Сверка беседы «Zanzarah 1» с актуальной документацией
+
+Содержательные ветви §1–12 архивного сегмента сопоставлены с профильными документами. Большая часть уже была перенесена; новые подробные пересказы эффектов/ItemFX/XP не создавались.
+
+**Уже отражено — повторный перенос не нужен:**
+- различие оригинального zanthp.exe и модифицированного Source.exe — executable-samples.md, current-executable-inventory.md и профильные EXE reports;
+- Healing 50, регенерация, spell damage, статусы Poison/Burn/Freeze/Curse/Silence/Reflection, Accuracy/Jump — effects-reference.md, spell-damage-formula.md, knowledge-register.md;
+- ItemFX, смерть/воскрешение, ID 1/3/8/16, расходование предмета и пользовательские side effects — itemfx-section-analysis.md, resurrection-candidate-analysis.md, modify-wizform-effects.md, Child docs и TEST-F-002/003;
+- стартовая фея и таблица из 12 SpellID — RESEARCH-F-004 и level-xp-and-fairy-roster.md, §10; значения SpellID и caller chain остаются открытыми;
+- cap 60, порог 15000, FIX_FAIRY_LEVEL_60, XP formula и проблемные номера фей — level-xp-and-fairy-roster.md и knowledge-register.md;
+- выход на рабочий стол — RESEARCH-F-005; причина не установлена;
+- расхождение 149/150 против raw FBS01 EntityId 140/141 и предупреждение не смешивать ID/ordinal — fbs-original-resource-audit.md, §6.4.1, и knowledge-register.md.
+
+**Обнаруженные и исправленные недочёты:**
+- В краткой таблице level-xp-and-fairy-roster.md всё ещё стояло «79 записей: 0–76 и 149–150», хотя ниже документ уже описывал raw FBS01 с EntityId 0–76, 140 и 141. Строка исправлена: историческая пользовательская инвентаризация 149/150 отделена от текущего raw resource audit.
+- В modify-wizform/OpenQuestions.md не было отдельного вопроса о том, можно ли расширить таблицу обработчиков modifyWizform сверх ID 0–18, каков предел таблицы и безопасно ли переиспользовать старые handlers. Добавлен отдельный open question; ID 9–13 не объявлены свободными.
+- В exe-analysis/README.md добавлено правило пользователя: patch identity описывать исходной byte sequence, контекстом и точной заменой/вставкой; абсолютные адреса приводить дополнительно, так как они могут сдвигаться при добавлении кода.
+
+**Статус:** содержательные выводы и наблюдения беседы «Zanzarah 1» теперь либо находятся в профильных документах/реестре, либо явно оставлены открытыми. Новые технические факты из старых сообщений не выводились без первичного подтверждения.
