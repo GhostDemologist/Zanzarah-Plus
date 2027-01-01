@@ -2195,3 +2195,45 @@ Type ID 12 устанавливает +0x300, restore Type ID 12 очищает 
 Помимо action/behavior selection readers, Type ID 16 restore вызывает 0x0042F60A после очистки flag. Эта функция и связанные callers должны быть исследованы отдельно, чтобы определить, какая часть поведения связана с resource/interface initialization из ветви Type ID 16.
 
 **Итог:** поля +0x2FC…+0x302 — не единый массив однотипных status flags. Они имеют разные consumers: combatant update gates, ограничение stat increase, action/behavior selection, отдельный state transition и дополнительное применение damage к owner/source object. Поэтому их нельзя описывать общим названием без раздельной трассировки.
+
+
+## 14.20. Type ID 16: snapshot/restore внешнего resource interface
+
+Сопоставлены Type ID 16 branch 0x0042F2AE, snapshot helper 0x0042F52C и restore helper 0x0042F60A.
+
+### Snapshot 0x0042F52C
+
+При вызове с combatant в ECX:
+- очищает byte [owner+0xC9D], где owner = [combatant+0x08];
+- получает interface/resource object owner+0x7D4;
+- читает несколько его параметров через virtual methods;
+- сохраняет полученные значения в combatant:
+  - +0x78…+0x7F — восемь bytes из двух четырёхбайтовых результатов;
+  - +0x84 — pointer/handle, полученный из resource interface;
+  - +0x88 — float value;
+  - +0x8C = 1 — marker, что snapshot присутствует;
+  - +0x80 — дополнительное float значение используется позднее при restore.
+- выполняет дополнительные setter calls на resource interface с сохранёнными/вычисленными значениями.
+
+### Restore 0x0042F60A
+
+Если:
+- active record pointer combatant+0x2EC существует;
+- record Type ID равен 16;
+- [combatant+0x2B8] == 1,
+
+то функция:
+- устанавливает owner+0xC9D = 1;
+- получает тот же interface/resource object owner+0x7D4;
+- восстанавливает параметры из combatant+0x78…+0x88 через соответствующие virtual setter methods;
+- очищает marker combatant+0x8C.
+
+Restore switch 0x0042E701 для Type ID 16 сначала очищает combatant+0x302 и вызывает 0x0042F60A. Поэтому Type ID 16 — не HP modifier: он переключает resource/interface state и использует snapshot/restore pair.
+
+### Дополнительные callers
+
+0x0042F60A также вызывается из combatant update/state paths 0x0042DB6F, 0x0042DBB4, 0x0042DCB3, 0x0042DCFF и 0x0042DF8B. Это подтверждает, что функция является общей частью state management, а не исключительно expiry callback для Type ID 16.
+
+**Подтверждено:** snapshot/restore одной и той же внешней resource/interface структуры; набор сохранённых полей; marker +0x8C; owner flag +0xC9D; связь с Type ID 16 через +0x302 и restore switch.
+
+**Открыто:** конкретный тип интерфейса owner+0x7D4, смысл его параметров и визуальное/игровое назначение. Пока безопасная классификация — temporary resource/interface state override с сохранением и восстановлением исходного состояния.
