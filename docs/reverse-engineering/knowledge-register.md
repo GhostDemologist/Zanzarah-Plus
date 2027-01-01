@@ -623,7 +623,7 @@
 - **Pending queue during teardown:** combatant teardown `0x0042E1DA` clears the active effect state (`+0x2EC`, `+0x2F0`, `+0x2F4`) and disables `+0x304`, but does not clear pending linked-list nodes `+0x29C/+0x2A0`; nodes inserted by `0x0042EE23` / `0x0042F7D5` survive and are processed after reactivation. Only full destructor path `0x0042D742` calls list-clear helper `0x0042F7FD`.
 - **Excluded false positive:** `0x0058F4A9` / `0x0058F4D0` iterate scene/render objects created by `0x0058F3A3`; they are not the combatant-group status manager.
 - **Следствие:** `+0x303`, `+0x304`, `+0x314` are independent gates at separate stages: final HP update, queue/expiry processing, and registration/queue state eligibility. Runtime timing of group transitions relative to the 250 ms queue delay and game-facing state names remain unverified.
-- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.40, 14.65, 14.67, 14.70, 14.73–14.74.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md), §§14.40, 14.65, 14.67, 14.76, 14.79–14.80.
 
 ### EXE-F-029 — BL в hit-result builder является successful critical-check flag
 
