@@ -2487,3 +2487,26 @@ Branch 0x0042F248:
 Следовательно, в стандартном hit path через 0x0043A4B6 result+0x10 остаётся равным 1 после initialization. Поэтому дополнительная проверка result+0x10 внутри 0x0042E384 не отсекает обычные hit results этого пути: фактическим условием secondary damage становится наличие ненулевого Support Type ID 12 parameter. Возможность внешнего изменения result+0x10 в иных caller contexts не исключена, но в исследованном стандартном path такого изменения не найдено.
 
 Это уточняет §14.27: result+0x10 следует считать default-enabled gate для secondary Support Type ID 12 path в стандартном hit flow, а не установленным признаком critical hit.
+
+
+## 14.29. Идентификация Support Type ID 12 как Reflect damage
+
+Сопоставлен code path из §14.27 с уже инвентаризированной Support Behaviour table в docs/reverse-engineering/exe-analysis/spell-behaviour-tables.md (§6.2).
+
+В таблице Support index 0x2F (47):
+- VA record: 0x005FF9CC;
+- Type ID: 12;
+- parameter: 0.5;
+- embedded string: "Reflect damage".
+
+Это единственная найденная запись Support Behaviour с Type ID 12. Следовательно, 0x0043A82B при запросе Support Type ID 12 возвращает parameter 0.5 для этой записи, а 0x0042E384 применяет к owner/source object 50% исходного signed damage delta. Кодовый путь и data record согласуются: Support index 47 / Type ID 12 — реализация 50% Reflect damage в исследованном hit path.
+
+Это не тот же механизм, что Attack/Critical Hit Behaviour Type ID 13:
+- Support index 47 / Type ID 12 — 50% Reflect damage через recursive call внутри 0x0042E384;
+- Attack index 0x27 (39) / Type ID 13 — включает флаг +0x301, после чего 0x0043A4B6 повторно применяет исходный damage delta к owner/source object.
+
+Их нельзя объединять по смыслу или идентификатору. Они реализованы разными Behaviour tables и разными control paths.
+
+**Подтверждено:** data record Support index 47 / Type ID 12 / parameter 0.5 / string Reflect damage; code path применяет 0.5 × damage к owner/source object.
+
+**Открыто:** runtime-сочетание Support Reflect damage и Attack Type ID 13, а также связь любого из этих Behavior records с Spell Effect variable 0x27 Soul Thief.
