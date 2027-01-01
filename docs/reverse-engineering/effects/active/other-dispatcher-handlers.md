@@ -54,9 +54,13 @@ Attack indices 6–10 имеют Type ID 6 и parameters `+0x1C = 5/10/25/30/50`
 
 Ветка использует bounded entity-search helper `0x0042284C`. Для Type ID 15 передаётся distance argument 5.0; внутри helper начальный distance bound равен 100.0. Кандидаты фильтруются по type/state fields, exclusion list и validity byte; расстояние получается через virtual method `+0x48`. Результат — индекс лучшего кандидата или -1. Type ID 15 затем вызывает собственную последовательность virtual methods для найденного объекта.
 
+Runtime table record — Critical A index `0x29`, Type ID 15, `record+0x18=2`, `record+0x20=0.1`, `record+0x24=4`. Значение `record+0x18=2` использует special one-shot lifecycle: expiry handler не сравнивает обычный timestamp; restore dispatcher для Type ID 15 — no-op. Поэтому search/action не является persistent status и не имеет отдельного restore body.
+
 ### Type ID 16 — resource/interface snapshot
 
 При `[combatant+0x2B8] == 1` ветка сохраняет состояние внешнего resource/interface объекта и устанавливает flag `+0x302`. Restore branch очищает flag и восстанавливает snapshot. Полный игровой смысл интерфейса и условия достижения ветви не установлены.
+
+Runtime table record — Critical A index `0x2A`, Type ID 16, `record+0x18=1`, `record+0x20=1`, `record+0x24=0.1`. Apply `0x0042F52C` сохраняет интерфейсные значения в active record `+0x78..+0x88`, изменяет owner/interface state и ставит `+0x302`; restore `0x0042F60A` возвращает сохранённые значения. Standard queue activation is delayed 250 ms, while expiry is `hitTime+1 ms`, so snapshot/restore occurs in the same update pass on the ordinary Critical A path. Flag `+0x302` is not consumed by the `0x0041F780` action-selection branch (that branch checks `+0x300/+0x301`). Embedded table label `No conditions` does not describe the observed interface snapshot operation; its intended game meaning remains unknown.
 
 ## 4. Type ID 12 — Critical A index `0x26` / Instant spell burst
 
