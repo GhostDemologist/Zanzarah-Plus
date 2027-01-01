@@ -74,7 +74,8 @@
 
 ### Hit response: Type IDs 11–12
 
-- [ ] Установить, какой объект фактически получает HP update в Type ID 11 path и при каких условиях owner/source side получает лечение.
+- [x] **Объект HP update в Type ID 11 path установлен:** lookup выполняется на source-owned action component; `-resultDelta * TypeID11Multiplier` передаётся через `0x0042F6CA` в `[source+0x284]`, где `0x00439643` изменяет source HP `[component+0x5C]` с clamp `0..maxHP`. Support index 46 / Type ID 11 multiplier равен 1.0. Путь не зависит от `BL` critical success. См. журнал §14.53.
+- [ ] Проверить runtime activation/counter availability Type ID 11 и случаи, когда source heal вычисляется, но receiver-side HP update может быть заблокирован собственным gate `+0x303`.
 - [ ] Проверить counter depletion/replenishment и runtime-срабатывание Type ID 11/12.
 - [x] **Статическая цепочка Type ID 12 / Type ID 13 восстановлена.** Type ID 12 в `0x0042E384` рекурсивно передаёт отражённую часть damage на другой combatant; при наличии Reflect у обеих сторон возможна цепочка, обычно ограниченная counter decrement. Bypass decrement при property ID 7 == 5 не имеет отдельного recursion-depth guard в этом handler-е. Attack Type ID 13 запускает отдельный однократный source-side вызов из caller `0x0043A4B6`, внутри которого снова может начаться Type ID 12 reflection chain; `0x0042E384` сам не проверяет Type ID 13 flag. См. журнал §14.51.
 - [ ] Проверить runtime counter values/replenishment, достижимость bypass `property ID 7 == 5` одновременно на обеих сторонах и фактическую глубину/завершение reflection chain.
