@@ -392,3 +392,50 @@ Type ID 1 lookup остаётся отдельным: он получает ко
 ### Следующий шаг
 
 Проверить `0x00449671` и manager-slot object lifecycle: кто создаёт и заполняет entries, что представляют vtable objects, и где поле Behavior index берётся из FBS Spell column 13. Если raw FBS03 не появится, статическая реконструкция caller/manager всё равно может быть продолжена, но mapping index→Type/value останется открытым.
+## 17. Runtime Support Behavior table: exact index → Type ID → value
+
+### 17.1. Table layout and constructor
+
+Getter `0x004946F7` reads Spell column 13, validates the returned index against the runtime maximum, then computes `0x005FF1B8 + index*0x2C`. It returns the address of the corresponding Support Behavior record.
+
+Initialization/destruction code confirms the table layout: destructor path `0x0049C2D1` passes base `0x005FF1B8`, count `0x37` (55), and record size `0x2C` to the deallocator. Constructor `0x0049ACE2` writes Type ID from arg1 to `[record+0x04]` and float from arg5 to `[record+0x1C]`.
+
+Therefore the record index returned from Spell column 13 is the Support Behavior table index, while the record's `[+0x04]` is its internal Type ID. They are different levels of numbering.
+
+### 17.2. Confirmed active-spell damage modifiers
+
+The table initializer constructs these records:
+
+| Support P index | Record VA | Type ID `[+0x04]` | Float `[+0x1C]` | Effect in main formula |
+|---:|---:|---:|---:|---|
+| 5 | `0x005FF294` | 5 | 1.2 | ×1.2 (+20%) |
+| 6 | `0x005FF2C0` | 5 | 1.4 | ×1.4 (+40%) |
+| 7 | `0x005FF2EC` | 5 | 1.6 | ×1.6 (+60%) |
+| 8 | `0x005FF318` | 5 | 1.8 | ×1.8 (+80%) |
+| 9 | `0x005FF344` | 5 | 2.0 | ×2.0 (+100%) |
+
+Main damage function `0x004497C5` queries Type ID 5 from the current spell-processing context (`0x00449875–0x00449879`). The returned float is saved at `[EBP+0x0C]`; after Type ID 1 is queried from the separate context `[arg3+0x280]`, `0x00449891` multiplies the two factors. This product is then used in the existing `SpellF` calculation before final level/base-damage scaling.
+
+Combined evidence confirms that Support P indices 5–9 are the +20/+40/+60/+80/+100% per-hit active-spell damage multipliers. This is not a post-damage HP side effect: the factor is integrated into the main damage formula.
+
+### 17.3. Critical-hit-only group is separate
+
+Indices 10–14 are initialized as Type ID 7, with float values 1.2, 1.4, 1.6, 1.8 and 2.0 respectively. The main damage function separately queries Type ID 7 from the current spell context. This is consistent with the user crosswalk's separate critical-hit-only +20–100% group and must not be mixed with per-hit Type ID 5.
+
+### 17.4. Resolution of the earlier Type ID 11 candidate
+
+Support P index 46 is initialized at `0x005FF9A0` with Type ID 11 and float value 1.0. In `0x004497C5`, Type ID 11 is queried after the main integer damage result is available. The code negates that result, multiplies it by the Type ID 11 factor, converts it to integer, then calls `0x0042F6CA`. That function conditionally passes the value to HP update routine `0x00439643` for the object at `[context+0x284]` when `[context+0x303]` is set.
+
+This matches the user crosswalk description for Support P index 46: restoring HP corresponding to damage dealt. Therefore the earlier §13 label «percentage-like additional damage path» is superseded: Type ID 11 is the conditional life-steal/healing path, not the +damage-per-hit modifier.
+
+Support P index 47 is initialized as Type ID 12 with float 0.5, consistent with the separate reflect-damage entry in the user crosswalk. This further confirms that the Type ID number must not be confused with the Support P index number.
+
+### 17.5. Address conflict requiring correction elsewhere
+
+In the current original sample and all four supplied modified samples, the 91-byte function body at VA `0x0049ACE2` is identical. Its disassembly is a constructor for a 0x2C-byte Support Behavior record: it copies the Type ID and float fields and initializes the record object. This conflicts with an earlier project note that identified VA `0x0049ACE2` as the original regeneration handler. Do not use that address as a regeneration handler without revalidating the earlier trace; the current evidence identifies it as the Support Behavior record constructor in all five checked samples.
+
+### 17.6. Evidence boundary
+
+- **Confirmed statically:** table base/count/stride; getter's Spell column 13 index path; Type IDs and float values for Support P 5–9, 10–14, 46 and 47; Type ID 5 integration into the main formula; Type ID 11 conditional HP update path.
+- **Not yet confirmed dynamically:** in-game damage values for each index, rounding at every level/base-damage combination, and exact runtime object identity at `[context+0x284]`.
+- **Not required for the table mapping:** raw FBS03, because the EXE itself statically initializes the complete runtime Support Behavior table. Raw FBS03 would still be needed to map individual spell rows to their Behavior indices for a specific game resource build.
