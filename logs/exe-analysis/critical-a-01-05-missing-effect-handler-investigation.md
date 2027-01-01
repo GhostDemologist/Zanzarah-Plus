@@ -2237,3 +2237,37 @@ Restore switch 0x0042E701 для Type ID 16 сначала очищает combat
 **Подтверждено:** snapshot/restore одной и той же внешней resource/interface структуры; набор сохранённых полей; marker +0x8C; owner flag +0xC9D; связь с Type ID 16 через +0x302 и restore switch.
 
 **Открыто:** конкретный тип интерфейса owner+0x7D4, смысл его параметров и визуальное/игровое назначение. Пока безопасная классификация — temporary resource/interface state override с сохранением и восстановлением исходного состояния.
+
+
+## 14.21. Type ID 15: поиск подходящего entity и вызов его interface methods
+
+Расширено исследование helper 0x0042284C, вызываемого из branch Type ID 15.
+
+### Что делает 0x0042284C
+
+Функция перебирает entity collection, доступную через объект [ECX+0x78], и рассматривает кандидатов, у которых:
+- entity record имеет [record+0x20] == 2;
+- кандидат проходит дополнительные collection/state checks;
+- объект не совпадает с элементами исключающего списка, получаемого через owner manager;
+- byte [candidate+0x04] ненулевой.
+
+Для кандидатов вычисляется расстояние через virtual method offset +0x48. Функция сохраняет индекс лучшего кандидата и минимальное расстояние; начальный distance bound равен 100.0. Если кандидат не найден, возвращается -1; иначе возвращается сохранённый индекс.
+
+Это подтверждает, что 0x0042284C — не damage helper, а bounded entity-selection/search routine. Точные координатные пространства, смысл entity type 2 и критерии исключающего списка пока не установлены.
+
+### Что делает Type ID 15 после поиска
+
+Branch 0x0042F248:
+1. проверяет combatant+0x2E4 и его поле +0x10;
+2. вызывает 0x0042284C с объектом combatant+0x94 и float argument из .data;
+3. при индексе, отличном от -1, выбирает объект из owner+0x34C[index];
+4. через 0x0040717C получает связанный object pointer;
+5. вызывает virtual method этого объекта по offset +0x0C;
+6. передаёт возвращённое значение в virtual method +0x44 объекта [combatant+0x2E4]+0x10;
+7. при наличии combatant+0x298 вызывает virtual method +0x10.
+
+Ветка не вызывает 0x00439643 и не изменяет HP через известные damage paths. Её подтверждённая структура — поиск кандидата в world/entity collection и передача результата во внешние interface objects.
+
+**Подтверждено:** bounded entity search с max-distance bound 100.0; фильтрация кандидатов; возврат индекса или -1; последующий выбор элемента owner+0x34C и virtual dispatch в Type ID 15.
+
+**Открыто:** назначение entity type 2, float argument, координатных полей, exclusion list и virtual methods +0x0C/+0x44/+0x10. Нельзя пока присваивать Type ID 15 игровое название или считать его атакующим damage effect.
