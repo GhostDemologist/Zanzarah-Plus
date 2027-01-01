@@ -513,3 +513,10 @@
 - **Рабочая гипотеза:** постоянный бонус урона на каждом ударе может быть связан с Type ID 5 / SupportAttackF, но соответствие P indices `0x05–0x09` и Type ID 5 не доказано.
 - **Ограничение:** raw `fb0x03.fbs` не найден среди доступных Project/Library/Conversation файлов. Нужен raw resource для чтения реальных Behavior index, Type ID и float value.
 - **Основной документ:** [spell-damage-formula.md, §14](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
+### EXE-F-015 — Type ID 5 lookup привязан к индексируемому spell context
+
+- **Статус:** подтверждено — оригинальный EXE для использования одного context+index; семантика всех полей manager entries остаётся частично открытой.
+- **Результат:** caller `0x0043A4B6` передаёт `[caller+0x04]` как index и `[caller+0x0C]` как context/manager. `0x00449766` использует `manager + index*0x18 + 0x10`; Type ID 5 lookup через `0x0043A82B` и `0x00449AB9` использует тот же context+index и адрес `manager + index*0x18 + 0x40`. Type ID 1 lookup берёт отдельный context `[arg3+0x280]`.
+- **Значение:** Type ID 5 — сильный кандидат на множитель активного spell slot; это ещё не доказывает, что Support P indices `0x05–0x09` имеют Type ID 5.
+- **Ограничение:** raw FBS03 отсутствует среди доступных файлов; mapping Behavior index → Type ID/value не установлен.
+- **Основной документ:** [spell-damage-formula.md, §15](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
