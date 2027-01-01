@@ -44,7 +44,7 @@ Dispatcher вызывает `0x0043A8DF`, которая получает зна
 
 ### Type ID 6 — прямое HP изменение
 
-Attack indices 6–10 имеют Type ID 6 и parameters `+0x1C = 5/10/25/30/50` (embedded strings: `produce 5/10/25/30/50 hitpoint damage`). Ветка ограничена `combatant+0x303 != 0`; parameter из Behavior record преобразуется в signed HP delta и передаётся в `0x00439643`. Это подтверждает отдельный direct HP-damage handler, но не доказывает, что все пять записей runtime-достижимы. Не смешивать этот Attack Type ID 6 с Support Type ID 6, который участвует в critical probability path.
+Attack indices 6–10 имеют Type ID 6 и parameters `+0x1C = 5/10/25/30/50` (embedded strings: `produce 5/10/25/30/50 hitpoint damage`). Ветка ограничена `combatant+0x303 != 0`; parameter из Behavior record преобразуется в signed HP delta и передаётся в `0x00439643`. Это подтверждает отдельный direct HP-damage handler, но не доказывает, что все пять записей runtime-достижимы. Для Attack index `0x09` сохраняется расхождение: constructor parameter и embedded string EXE указывают 30 HP, тогда как пользовательский crosswalk указывает 40 HP; правильное игровое значение пока не установлено. Не смешивать этот Attack Type ID 6 с Support Type ID 6, который участвует в critical probability path.
 
 ### Type ID 10 — отдельный state timer
 
