@@ -3148,3 +3148,45 @@ Support Type ID 7 использует source-owned action component и знач
 **Не установлено:** переносимость этой context map на другие callers `0x0043A82B`; runtime активность записей и counter values; точные игровые имена component fields и все base damage terms.
 
 **Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+## 14.51. Support Type IDs 10/12: Critical A registration gate and reflection recursion
+
+Повторно разобран полный body `0x0042E384` с учётом constructor/getter/counter semantics Support records.
+
+### Type ID 12 — reflect branch
+
+Если у текущего receiver есть component `[receiver+0x280]`, `0x0042E384` вызывает `0x0043A82B` с Type ID 12 и fallback `0.0`. Для Support index `0x2F` (47) таблица задаёт Type ID 12 и multiplier `0.5`.
+
+- Если lookup возвращает `0.0`, reflect branch не активируется.
+- Если lookup ненулевой и `result+0x10 != 0`, функция устанавливает локальный `reflectFlag`.
+- Вычисляется reflected delta `originalDelta * TypeID12Multiplier`, он конвертируется в integer и передаётся в рекурсивный вызов `0x0042E384` на `arg3` (другой combatant).
+- После возврата reflected delta вычитается из исходного delta; остаток применяется текущему receiver через обычный HP update gate `+0x303`.
+- Ненулевой `reflectFlag` приводит к пропуску следующего Critical A registration branch.
+
+В прямом hit-result path `0x004497C5` инициализирует result structure через `0x0042F8AB`; helper ставит `result+0x10 = 1`. Внутренний reflected result также инициализируется тем же helper-ом, поэтому в этой цепочке reflectability flag остаётся включённым.
+
+### Type ID 10 — Critical A registration gate
+
+Только если receiver находится в state `+0x314 == 5`, `result+0x08` содержит Critical A record и `reflectFlag == 0`, `0x0042E384` выполняет Support Type ID 10 lookup на `[receiver+0x280]` с fallback `1.0`.
+
+Support index `0x2D` (45) имеет Type ID 10 и multiplier `0.0`. Если такой record успешно найден и counter gate разрешает его, результат равен нулю; функция пропускает вызов `0x0042E701` и добавление Critical A record в status list. При отсутствии записи fallback `1.0`, поэтому эта блокировка не срабатывает.
+
+**Важное разграничение:** Type ID 10 gate расположен в `0x0042E384`, после того как `0x004497C5` уже вычислил critical damage result. В этом path он блокирует регистрацию дополнительного Critical A timed effect, а не отменяет сам факт критического урона.
+
+### Counter consumption и взаимодействие Type ID 12 / Type ID 13
+
+Type ID 12 lookup происходит до state/record checks. Поэтому при активной записи и успешном counter gate counter может уменьшиться даже если `result+0x10 == 0` и отражение не будет выполнено. Для прямого path result flag инициализируется единицей, но другие callers требуют отдельной проверки.
+
+Reflect branch рекурсивно вызывает тот же `0x0042E384`. При наличии Type ID 12 у обеих сторон цепочка может переходить между receiver/source; в обычном counter mode каждый успешный lookup расходует counter unit, что ограничивает длину цепочки. Helper `0x0043A82B` имеет специальный bypass decrement при property ID 7 == 5. Если этот bypass активен на обеих сторонах и обе стороны имеют ненулевой Type ID 12, в самом `0x0042E384` не обнаружено отдельного recursion-depth guard; потенциально цепочка может не завершиться даже после сведения integer delta к нулю. Runtime достижимость такой комбинации не проверялась.
+
+Attack Type ID 13 работает на другом уровне: после возврата первичного `0x0042E384` caller `0x0043A4B6` проверяет target flag `+0x301` и может выполнить отдельный второй вызов `0x0042E384` на source с исходным result structure. Внутри этого второго вызова Type ID 12 source-side reflect может запустить собственную отражающую цепочку. Сам `0x0042E384` не проверяет `+0x301`, поэтому Type ID 13 не создаёт бесконечную рекурсию сам по себе; дополнительный вызов контролируется caller-ом `0x0043A4B6` и выполняется один раз на этом уровне.
+
+### Статус доказательства
+
+**Подтверждено:** Type ID 10 блокирует Critical A status registration при нулевом lookup result; Type ID 12 отражает заданную долю signed damage на другой combatant и одновременно подавляет Critical A registration на текущем receiver; recursive call и counter decrement/bypass path существуют статически.
+
+**Не установлено:** runtime counter values/replenishment; фактическая достижимость property ID 7 == 5 одновременно на обеих сторонах; максимальная глубина reflection chain в обычных боях; ожидаемость/ошибочность взаимодействия с Type ID 13.
+
+**Эксперимент:** runtime tracing не проводился.
+
+**Проверенный образец:** оригинальный `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
