@@ -13,7 +13,7 @@
 
 - **Effects** — [README.md](effects/README.md) описывает общую архитектуру двух runtime-таблиц, hit-result path и status queue; [OpenQuestions.md](effects/OpenQuestions.md) содержит оставшиеся исследовательские вопросы.
 - **Active Effects** — [active/](effects/active/README.md) содержит исследованные группы Attack / Critical Hit Behaviour, включая dispatcher Type IDs 1–21, для которых уже восстановлена конкретная логика.
-- **Passive Effects** — [passive/](effects/passive/README.md) содержит Support Behaviour группы и cross-table gates; не смешивать Support Type IDs 14–19 с Active dispatcher Type IDs 17–21.
+- **Passive Effects** — [passive/](effects/passive/README.md) содержит Support Behaviour groups и cross-table gates, включая movement/jump Support Type ID 13; не смешивать Support Type IDs 14–19 с Active dispatcher Type IDs 17–21.
 - Полная инвентаризация записей остаётся в [spell-behaviour-tables.md](exe-analysis/spell-behaviour-tables.md); арифметика основного spell damage — в [spell-damage-formula.md](exe-analysis/spell-damage-formula.md).
 
 ## Правило расширения
