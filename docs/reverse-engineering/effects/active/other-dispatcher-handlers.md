@@ -34,6 +34,16 @@
 
 Type ID 9 и 13 намеренно вынесены в отдельные документы; Type IDs 17–21 — в документ о component-state transitions.
 
+
+## 2.1. Pending Critical A queue and group lifecycle
+
+Critical A registration does not place the record directly into the active slot. `0x0042EE23` allocates a `0x18`-byte node and inserts it into the doubly linked list rooted at combatant `+0x29C/+0x2A0` via `0x0042F7D5`. The node stores the Behavior record pointer at `+0x08`, due/activation time at `+0x10` (hit time + 250), and original hit time at `+0x14`.
+
+`0x0042EE65` consumes this list when combatant state is 5 and update flag `+0x304` is nonzero. It compares current time with node `+0x10`; nodes not yet due remain queued. Due nodes are promoted to the active record slot (`+0x2EC`) and dispatched.
+
+Group deactivation calls combatant teardown `0x0042E1DA`: this restores/clears the *currently active* record via `0x0042E701` (`+0x2EC`, `+0x2F0`, `+0x2F4`) and clears `+0x304`, but does **not** clear pending list `+0x29C/+0x2A0`. Pending nodes therefore survive deactivation and can be processed after reactivation. The explicit list clear/free helper `0x0042F7FD` is called by full destructor path `0x0042D742`, not by group teardown.
+
+Consequently, an inactive interval can delay queue processing without deleting pending records. If a record's absolute expiry time has already passed when its delayed node is processed, the handler may be applied and then immediately restored by expiry processing; the exact overdue-node runtime behavior still needs a controlled trace.
 ## 3. Детали специальных ветвей
 
 ### Type ID 5 — связанные Support component objects
