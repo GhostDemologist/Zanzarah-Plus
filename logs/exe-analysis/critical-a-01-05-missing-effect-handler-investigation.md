@@ -3549,3 +3549,29 @@ These four types should not be grouped with Type IDs 1/7/8/10/12/13/17–21, who
 **Не установлено:** whether Type ID 4's saved value is restored by an external callback/other Type ID; whether Type ID 5 counters are later replenished in normal play; runtime reachability of all four records.
 
 **Эксперимент:** runtime tests not performed.
+
+## 14.63. Active Type IDs 2–5 and 11: fields/resources and restore behavior
+
+Сопоставлены apply handlers `0x0042EF06`, `0x0042EF28`, `0x0042EF4C`, `0x0042EF93`, `0x0042F1D2`, restore dispatcher `0x0042E701` и соответствующие Critical A table rows.
+
+| Active Type ID | Table meaning / records | Field or resource changed | Apply / restore |
+|---:|---|---|---|
+| 2 | Critical A `0x0B–0x0F`: 20–100% slower movement; Support-side rows also use Type ID 2 for faster movement | `[combatant+0x58]+0x2C` | Saves old float to `combatant+0x2F8`, multiplies by `record+0x1C`; Type ID 2 restore writes saved float back. |
+| 3 | Critical A `0x10–0x14`: 20–100% slower spell loadup; Support-side rows use Type ID 3 for faster spell loadup | `[combatant+0x280]+0x18` | Saves old float to `combatant+0x2F8`, multiplies by `record+0x1C`; Type ID 3 restore writes saved float back. |
+| 4 | Critical A `0x15–0x16`: 50/100% less jump power | Jump component reached through `[combatant+0x284]`; getter `0x0042F8C1` computes `current*100/max`, setter `0x0042F8D6` writes `max*multiplier*0.001` | Saves old ratio to `+0x2F8`, applies record multiplier; no Type ID 4 restore branch. Special `record+0x18=2` one-shot path; later use of saved `+0x2F8` remains unresolved. |
+| 5 | Critical A `0x17–0x1B`: 20–100% less mana | Two associated counter objects resolved from receiver Support component; each current `counter+0x1C` is multiplied by `record+0x1C` | `0x0043A8DF` scales both counters through `0x00439F8B`; no inverse/restore branch. Special one-shot path. |
+| 11 | Critical A `0x25`: No critical hits | `[combatant+0x284]+0xC8`, the source-side critical-probability/stat field used by the direct hit formula | Saves old value to `+0x2F8`, multiplies by record value `0.0`; Type ID 11 restore writes the saved value back. |
+
+### Important table/context distinction
+
+Type IDs are scoped to their table/dispatcher. Active/Critical A Type ID 11 (`No critical hits`) changes target `+0xC8`; Support Type ID 11 (Support index `0x2E`) is a separate source-side lifesteal multiplier. Likewise Active Type ID 5 changes two mana/counter values, while Support Type ID 5 is read by the direct damage formula as a source-side damage multiplier. Do not merge these meanings by numeric Type ID alone.
+
+### Timing
+
+Active Type IDs 2 and 3 records use the ordinary 5000-unit expiry with 250-unit queue delay, giving a nominal active interval of about 4750 ms when dispatched on time. Active Type ID 11 / Critical A index `0x25` has `record+0x20=1`; it is queued for `hitTime+250` but expires at `hitTime+1`, so it is applied and restored in the same update pass on the standard queue path. Its `No critical hits` effect is therefore not expected to persist through a normal action update.
+
+**Подтверждено:** exact fields and multipliers; Type IDs 2/3/11 restore paths; Type ID 4 jump ratio getter/setter; Type ID 5 two-counter scaling; separation of Active and Support meanings; Type ID 11 timing mismatch.
+
+**Не установлено:** semantic names of movement field `+0x2C`, spell-loadup field `+0x18`, and the two Type ID 5 counters; Type ID 4 saved-value lifecycle; runtime reachability and actual stat values.
+
+**Эксперимент:** runtime stat/counter measurements not performed.
