@@ -4,13 +4,20 @@
 
 ## Общая инфраструктура
 
-- [ ] Проследить создание, инициализацию, владельца и lifecycle associated counter object, который проверяет `0x0043A82B`; установить, кто задаёт и пополняет `counter+0x1C.
+- [ ] Проследить создание, инициализацию, владельца и lifecycle associated counter object, который проверяет `0x0043A82B`; установить, кто задаёт и пополняет `counter+0x1C`.
 - [ ] Установить источник и семантику property ID 7, включая назначение значений 0–5 и условие обхода decrement при ID 7 == 5.
 - [ ] Разобрать все 21 callsite `0x0043A82B` по вызываемому Support Type ID, fallback и context object; отделить lookup-и, где counter реально влияет на результат.
 - [ ] Установить clock source/frequency и единицы времени для queue due-time, active expiry и timer Type ID 10. Не считать значения 250/5000 миллисекундами без подтверждения clock producer.
 - [ ] Проверить runtime-сочетания независимых gates `+0x303`, `+0x304`, `+0x314` и result-local gates в контролируемых сценариях.
 
 ## Active Effects
+
+### Остальные dispatcher handlers
+
+- [ ] Установить игровые значения Attack Type IDs 2–8, 10–12 и 14–16, где пока подтверждено только code-level действие.
+- [ ] Для Type IDs 4, 5, 6 и 15 найти отдельные termination/cleanup paths, поскольку отдельной restore-ветви в `0x0042E701` не обнаружено.
+- [ ] Установить, какие поля/ресурсы затрагивают Type IDs 2–5 и 11, и как их изменения связаны с игровыми характеристиками.
+- [ ] Проследить runtime reachability Type ID 15 entity search и Type ID 16 resource/interface snapshot.
 
 ### Critical A 0x01–0x05
 
