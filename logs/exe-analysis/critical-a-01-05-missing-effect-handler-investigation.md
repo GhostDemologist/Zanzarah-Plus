@@ -2683,3 +2683,33 @@ Support getter 0x0043A82B не является простым поиском re
 Также уточнено поведение Type ID 12 в 0x0042E384: при активном Reflect lookup и ненулевом result+0x10 устанавливается local gate byte +0x0B. Этот gate одновременно пропускает обычное добавление текущего Behavior record в status queue и запускает recursive secondary damage application к owner/source object. Значит Reflect path не просто добавляет вторичный урон параллельно регистрации эффекта: он обходит обычную queue-registration ветвь для данного hit result.
 
 Это статическое описание control flow; runtime-значения counter-а и совместимость с другими Support effects ещё не проверены.
+
+
+## 14.35. Проверенная частота прямых CALL sites в оригинальном EXE
+
+Выполнен повторный подсчёт прямых near CALL references по дизассемблированному оригинальному zanthp.exe. Значения ниже — количество статических call instructions, а не runtime execution frequency.
+
+| Target | Direct CALL sites | Примечание |
+|---|---:|---|
+| 0x0042EE23 | 2 | 0x0042E449 (hit-result producer), 0x004BE84F (внешний Behavior producer) |
+| 0x0042EE65 | 1 | 0x0042DC43 (status-list consumer) |
+| 0x0042E62E | 1 | 0x0042DC4B (active-effect expiry/update) |
+| 0x0042E701 | 6 | Общий restore helper |
+| 0x0042E384 | 3 | 0x0042E49C (self-call Reflect path), 0x0043A599 (основной receiver), 0x0043A5AE (Attack Type ID 13 source re-application) |
+| 0x0043A82B | 21 | Общий Support Behaviour lookup, включая Support IDs 1, 5–8, 10–19 |
+| 0x00439643 | 13 | Общий HP/component updater; не все callers являются hit damage |
+| 0x0042F6CA | 2 | 0x00449A5C (Support Type ID 11 transfer-to-heal), 0x0049D198 (внешний caller) |
+| 0x0042F7D5 | 5 | Queue append helper; 0x0042EE5C — основной producer call |
+| 0x0055B34C | 4 | List unlink/removal helper; 0x0042F2CB — dispatcher cleanup |
+| 0x0042284C | 9 | Shared bounded entity-search helper |
+| 0x0040717C | 148 | Generic object accessor; низкая семантическая специфичность |
+
+### Что можно заключить из частот
+
+1. Наиболее широко используемый из рассмотренных общих lookup helpers — 0x0043A82B (21 статический caller). Это хороший кандидат для дальнейшего исследования, поскольку он обслуживает разные Support Behaviour Type IDs и имеет counter side effects.
+2. 0x00439643 имеет 13 прямых callers, но это общий HP/component updater, а не единый damage formula handler.
+3. Status-list producer 0x0042EE23 имеет ровно два прямых call sites. Это подтверждает два статических источника записей, но не говорит, какой из них чаще используется в игре.
+4. Consumer 0x0042EE65 и expiry handler 0x0042E62E имеют по одному прямому caller внутри общего update path.
+5. Число прямых callers не равно числу эффектов, использующих функцию: один caller может обрабатывать много Behaviour records, а один вызов — исполняться многократно в runtime.
+
+**Ограничение:** динамические частоты (сколько раз каждый handler срабатывает за бой/за попадание/за секунду) по одному статическому EXE не выводятся. Для этого потребуется runtime tracing или контролируемые игровые эксперименты с логированием.
