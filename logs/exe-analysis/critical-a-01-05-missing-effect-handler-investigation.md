@@ -2057,3 +2057,14 @@ Producer path → 0x0042EE23 (allocate 0x18-byte entry and fill fields) → 0x00
 **Открыто:** точная семантика entry+0x0C/+0x14; точный clock source и единицы времени для всех producer paths; политика порядка/приоритета при одинаковых due times; поведение при allocation failure (в текущем коде null передаётся в append helper, требуется отдельно подтвердить безопасную обработку этого случая).
 
 Эта схема уточняет §22 spell-damage-formula.md: status list является общей очередью Behavior entries, но его producer не ограничен одним прямым hit path.
+
+
+## 14.17. Erratum: allocation failure в status-queue producer
+
+Проверена ветвь allocation failure в 0x0042EE23. Если 0x00533FDC возвращает null, producer устанавливает EAX=0, но всё равно передаёт его в 0x0042F7D5. Append helper не проверяет node pointer на null:
+- для пустого списка он записывает null в endpoint fields и затем обращается к [EAX] при инициализации link fields;
+- для непустого списка также пытается записать link fields через null pointer.
+
+Следовательно, очередь не имеет корректного graceful fallback на allocation failure: статически прослеживается путь к null dereference. Это вывод о кодовом пути оригинального EXE, а не утверждение, что allocation failure наблюдался в runtime.
+
+Уточнение второго producer-а 0x004BE84F: 0x00494896 — простой index-to-record resolver, который возвращает адрес Attack/Critical Hit Behaviour record по формуле base 0x005FEA50 + index*0x2C. Producer передаёт этот pointer как entry+0x08; остальные два аргумента для entry+0x10/+0x14 берутся из исходного descriptor context (в частности, entry+0x14 получает 0 в рассмотренном caller). Семантика значения, передаваемого в entry+0x10 этим вторым producer-ом, пока не установлена; не считать его автоматически тем же clock value, что и timestamp прямого hit path.
