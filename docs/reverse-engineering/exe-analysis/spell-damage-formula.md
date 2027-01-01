@@ -696,3 +696,16 @@ result structure
 **Allocation failure:** если 0x00533FDC возвращает null, 0x0042EE23 всё равно передаёт null в 0x0042F7D5. Append helper не проверяет node pointer перед обращением к link fields. Статически это означает отсутствие корректной защиты от allocation failure и путь к null dereference; runtime-проявление не проверялось.
 
 Эта структура подтверждает, что status list — общая очередь Behavior records с отдельными producer, append, consumer, dispatch и unlink этапами. Она не доказывает, что все spell effects или все Attack Behaviour records используют именно эту очередь.
+
+
+### 22.8. Type ID 13: дополнительное применение damage к owner/source object
+
+В оригинальном EXE Type ID 13 в dispatcher устанавливает byte receiver+0x301 = 1. В общем hit application path 0x0043A4B6 после основного вызова 0x0042E384 проверяется этот byte. Если он ненулевой, 0x0042E384 вызывается повторно:
+- первый вызов применяет signed damage delta к выбранному receiver;
+- второй вызов применяет тот же delta к owner/source object, передавая первоначальный receiver как противоположную сторону вызова.
+
+Restore switch 0x0042E701 для Type ID 13 очищает receiver+0x301.
+
+Следовательно, Type ID 13 включает дополнительное применение того же damage delta к owner/source object. Это может выглядеть как отражение/возврат урона, но точное игровое название не выводится только из кода.
+
+Не доказано, что Spell Effect variable 0x27 Soul Thief создаёт Attack Behaviour Type ID 13: одинаковое числовое значение разных identifier namespaces не является доказательством соответствия. Для Soul Thief ещё требуется проследить запись от Spell Effect 0x27 до Behavior record и receiver, на котором выставляется +0x301.
