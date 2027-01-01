@@ -197,3 +197,10 @@ Support P indices 5–9 подтверждены как активные per-hit
 Type ID 7 / indices 10–14 — отдельная critical-hit-only группа. Type ID 11 / index46 — conditional life-steal HP restoration path, не bonus damage.
 
 Оставшаяся работа для полной практической картины: runtime tests at integer boundaries, точная идентичность `[context+0x284]` в life-steal path и перепроверка старой regen-атрибуции VA `0x0049ACE2`.
+## 12. Требования к переносу и состояние исследования
+
+Для будущего DLL-переноса нужно сохранить текущий spell-processing index/context, прочитать Support Behavior record по column13 index, получить Type ID5 float `[record+0x1C]`, перемножить его с отдельным Type ID1 factor и остальными компонентами до `0x00535370` (truncate toward zero). Нельзя повторно добавлять +20–100% после integer conversion.
+
+Type ID7 / P indices10–14 — critical-hit-only; Type ID11 / P index46 — conditional HP restoration; Type ID12 / P index47 — reflect path. Эти механизмы должны оставаться раздельными.
+
+Исследовательская часть статического механизма завершена на текущем доступном материале. Реализация DLL не начиналась. Для полного runtime closure остаются реальные игровые тесты на одинаковых условиях и список конкретных Spell rows, которые используют индексы 5–9 (для этого нужен raw FBS03 соответствующей версии или эквивалентный дамп ресурса).
