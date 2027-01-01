@@ -3853,3 +3853,29 @@ Thus the state machine can remove Critical A from every combatant in the group w
 **Не установлено:** the gameplay meaning and duration of states 9/10; the full caller chain that supplies the controller pointer to `0x004A5BA9); whether the relevant Critical A test scenario crosses the disable branch in its active window.
 
 **Эксперимент:** не проводился.
+
+## 14.69. Critical A queue ordering, single active slot, replacement and `record+0x24`
+
+Разобраны queue consumer `0x0042EE65` и соседние registration/expiry paths на предмет stacking и неиспользуемых record fields.
+
+### Queue node and activation
+
+`0x0042EE23` creates a `0x18`-byte pending node: node `+0x08` = Critical A record pointer, `+0x10` = due time (`hitTime+250`), `+0x14` = original hit time. `0x0042F7D5` inserts it into list `+0x29C/+0x2A0`.
+
+`0x0042EE65` removes due nodes from the list in order. It compares current time to node `+0x10`; a node not yet due is retained. For each due node with a valid record pointer, the consumer first calls `0x0042E701` to restore the currently active effect, then writes the new record pointer to `combatant+0x2EC` and dispatches its Type ID.
+
+### Stacking/replacement
+
+There is one active-record slot at `+0x2EC`, not a stack of simultaneous Critical A effects. Every due node restores the previous active effect before applying the next one. Thus pending nodes may accumulate, but active effects replace one another in queue-processing order; Type ID 1 damage multipliers do not multiply cumulatively across simultaneously active records.
+
+### Expiry vs due time
+
+Registration stores `hitTime` at `+0x2F0` and expiry `hitTime+record+0x20` at `+0x2F4` for ordinary mode records. Queue activation is independently scheduled at `hitTime+250`. The queue consumer checks due time but does not pre-reject a node because its expiry is already past; expiry processing `0x0042E62E` follows queue consumption in the update path. Therefore a delayed/overdue node can be activated and then immediately restored by expiry processing. Group deactivation may extend the delay because pending nodes survive teardown (§14.67).
+
+### `record+0x24`
+
+The field `record+0x24` is not read by the inspected Critical A registration (`0x0042E384`), queue insertion/consumption (`0x0042EE23`, `0x0042EE65`), expiry (`0x0042E62E`), restore (`0x0042E701`) or Type ID apply handlers. `record+0x20` is the duration/expiry input; `+0x24` has no established runtime role in this path. It may be metadata or consumed by another code path, but that is not demonstrated.
+
+**Подтверждено:** single active slot; restore-before-apply replacement; queue due-time field; no pre-expiry rejection in queue consumer; `record+0x24` absent from inspected Critical A runtime path.
+
+**Не установлено:** whether another subsystem reads `record+0x24`; runtime ordering when several records share a due time; visual/gameplay result of an overdue node being applied and immediately expired.
