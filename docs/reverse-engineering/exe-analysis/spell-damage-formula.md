@@ -262,8 +262,8 @@ FinalF = SpellF * 0.95 * LevelF + SpellF * 0.05
 3. Как именно создаются и изменяются Behavior records для поддержки и критических эффектов.
 4. Нижнее ограничение charge ratio и точная семантика полей +0x1C/+0x40.
 5. Источник и условия установки global flag 0x005EF41C, а также структурная семантика поля [object+0x2DC]. Сопоставление ×10 с уроном врагов и ×0.1 с уроном фей игрока зафиксировано по уточнению пользователя; требуется независимо выяснить, как поле кодирует это различие.
-6. Дополнительный Support Behavior Type ID 11 после расчёта может влиять на дальнейшую обработку; его назначение не установлено.
-7. Точное округление float → integer в helper 0x00535370 и порядок применения результата к HP.
+6. Support Behaviour Type ID 11 — отдельный conditional damage-to-HP transfer path, а не бонус основного урона; его статическая роль уточнена в §17.4 и [Passive Effects — hit response](../effects/passive/hit-response.md). Runtime counter availability и точная идентичность получателя HP update остаются открытыми.
+7. Режим конверсии `0x00535370` статически установлен в §18 (truncate toward zero). Открыты runtime boundary tests для конкретных комбинаций damage factors и измерение результата в игре.
 
 ## 12. Сопоставление с zzdocs
 
@@ -311,12 +311,18 @@ Caller `0x0043A4B6` передаёт в `0x004497C5`: arg1 = `[caller+0x04]`; ar
 
 **Рабочая гипотеза:** постоянный бонус урона на каждом ударе может проходить через один из двух Support Behavior lookup основного расчёта, вероятнее всего через ветвь Type ID 5, которую отчёт формулы предварительно связывает с SupportAttackF. Это не доказано: соответствие FBS03 indices `0x05–0x09` Type ID 5 и их float values требует raw resource или другого прямого evidence.
 
-### Следующие проверки
-1. Установить семантику двух входных контекстов Type ID 5/1 через constructors, writers и call chain.
-2. Найти записи Support P `0x05–0x09` в raw FBS03 и прочитать их Behavior index, Type ID и float value.
-3. Проверить, меняет ли Type ID 5 только основной multiplier либо его эффект дополнительно проходит через status dispatcher.
-4. Отдельно исследовать `0x0A–0x0E` (critical-hit-only) и не смешивать его с бонусом на каждый удар.
-5. Оставить Type ID 11 отдельным кандидатом до определения его реального FBS03 mapping и HP side-effect target.
+### Статус проверок после последующего анализа
+
+Последующий разбор §17 разрешил часть вопросов, открытых на этом этапе:
+- Support P indices `0x05–0x09` имеют Type ID 5 и значения 1.2–2.0; factor встроен в основной SpellF до integer conversion (§17.2).
+- Support P indices `0x0A–0x0E` имеют Type ID 7 и образуют отдельную critical-hit-only группу (§17.3).
+- Support P index 46 / Type ID 11 — conditional damage-to-HP transfer, а не кандидат на основной per-hit damage bonus (§17.4).
+- Type ID 8 и пользовательская интерпретация Support P `0x0F–0x13` как defensive critical modifier остаются отдельным вопросом; см. [critical-hit-modifiers.md](../effects/passive/critical-hit-modifiers.md).
+
+Остаются следующие проверки:
+1. Установить полную семантику двух входных контекстов Type ID 5/1 через constructors, writers и call chain; особенно назначение Type ID 1 как второго множителя.
+2. Получить raw FBS03 конкретной сборки, чтобы связать отдельные Spell rows с Behavior indices (не для восстановления самой runtime Support table).
+3. Проверить runtime counter availability и точную идентичность объекта, получающего HP update в Type ID 11 path.
 ## 15. Уточнение источника Type ID 5: индекс активного заклинания
 
 Повторно разобран caller `0x0043A4B6`, helper `0x00449766` и адресная арифметика внутри `0x0043A82B`.
