@@ -105,7 +105,7 @@ Combatant vtable `0x005A5FAC` exposes the update method `0x0042DC18) and two sta
 
 The dispatcher `0x0042EE65` also calls `0x0042E701` before dispatching each newly due record. It therefore restores the current record before making the next record current. Critical A can be replaced by another due Behaviour on the same combatant before its nominal 5000-unit expiry.
 
-Group helpers `0x0058F4A9` and `0x0058F4D0` iterate objects and invoke their virtual slots `+0x18` and `+0x1C`. They are reached from state-machine functions including `0x004A7CEA`, `0x004A7BB2`, `0x004AF2AD` and `0x004AF06C`. The surrounding state-machine paths are now the priority for further static analysis; whether they disable the affected combatant between effect activation and the next hit is not yet established.
+Generic group helpers `0x0058F4A9` and `0x0058F4D0` iterate objects and invoke their virtual slots `+0x18` and `+0x1C`. They are reached from state-machine functions including `0x004A7CEA`, `0x004A7BB2`, `0x004AF2AD` and `0x004AF06C`. These are candidate paths only: the primary objects in these state machines use `+0x284` as a small state value, not as the combatant HP-component pointer, and the group members' vtable identities have not yet been traced. Do not treat these as confirmed callers of combatant `0x0042E110` / `0x0042E1DA).
 
 ## 4.2. Corrected `+0x31C) writer inventory
 
