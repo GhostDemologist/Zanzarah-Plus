@@ -733,3 +733,16 @@ Type IDs 17–21 form a shared state-transition family rather than five independ
 - state 3: Support fields +0xD0/+0xCC/+0xC8 ×0.7; cleanup ×1.4285714;
 - state 4: [combatant+0x58]+0x2C and Support +0xD0 ×0.5; cleanup ×2.0.
 State 5 clears combatant flags +0x2FC/+0x2FD and its cleanup does not restore them to 1. The exact gameplay names of states 1–5 and the associated Support Behaviour conditions remain unverified.
+
+
+### 22.12. Support Type ID 12: scaled secondary damage application
+
+Внутри 0x0042E384 Support Behaviour Type ID 12 запрашивается через 0x0043A82B. Если его parameter ненулевой и byte result+0x10 ненулевой, функция:
+- берёт signed damage delta из result+0x00;
+- умножает его на Support Type ID 12 parameter;
+- преобразует результат через 0x00535370;
+- рекурсивно вызывает 0x0042E384 для связанного owner/source object.
+
+Это отдельный secondary damage path от Attack Behaviour Type ID 13: Support Type ID 12 применяет масштабированный delta при gate result+0x10, а Attack Type ID 13 через receiver+0x301 повторно применяет исходный delta после основного hit result.
+
+При одновременной активации оба механизма могут вызвать дополнительные применения к owner/source object; фактическое runtime-сочетание пока не проверено. Игровое назначение result+0x10 и точное имя Support Type ID 12 остаются открытыми.
