@@ -5,7 +5,7 @@
 ## Документы
 
 - [Индекс адресов, значений и функций оригинального EXE](address-value-index.md) — навигационный указатель VA/RVA/FO, подтверждённых констант и функций с привязкой к SHA-256; не заменяет профильные отчёты.
-- [Инвентаризация исследованных EXE](current-executable-inventory.md) — сводка бинарных различий и устойчивых выводов по отдельным кандидатам; для BookFix содержит актуальную профильную сводку (§5.3), для исторического resolution candidate — §5.5.
+- [Инвентаризация исследованных EXE](current-executable-inventory.md) — сводка бинарных различий и устойчивых выводов по отдельным кандидатам; для BookFix содержит краткую запись-указатель (§5.3); профиль модификации находится в `docs/modifications/other/book-fix-zbook.md`; для исторического resolution candidate — §5.5.
 - [Идентификация исследуемых EXE](executable-samples.md) — SHA-256 и назначение полученных образцов.
 - [Строковые таблицы скриптовых команд](script-command-name-table.md) — ASCII-имена команд, первичные code references и сопоставление с zzdocs/zzio; полная opcode-диспетчеризация ещё не восстановлена.
 - [Преобразование FBS Spell.Mana и Spell.Damage](spell-data-mapping.md) — подтверждённые функции чтения столбцов 7/12 и таблицы значений в оригинальном EXE.
@@ -24,7 +24,7 @@
 
 - `zanthp.1366x768_help_tables.exe` — кандидат с пятью дополнительными таблицами справки; основной механизм статически восстановлен в [инвентаризации EXE, §5.2](current-executable-inventory.md#52-help-tables). Отдельная runtime-проверка всех сценариев не проводилась.
 
-BookFix имеет сводку в [инвентаризации EXE, §5.3](current-executable-inventory.md#53-book-fix--zbook) и отдельный хронологический журнал в [logs/exe-analysis](../../../logs/exe-analysis/bookfix-section-analysis.md).
+BookFix/ZBook как модификация описана в [профильном документе](../../modifications/other/book-fix-zbook.md); оригинальная Fairy Book исследуется отдельно в [game-mechanics/fairy-book.md](../game-mechanics/fairy-book.md). [Журнал ZBook](../../../logs/exe-analysis/bookfix-section-analysis.md) сохраняет хронологию анализа и доказательную цепочку.
 
 ## Требования к новым отчётам
 
