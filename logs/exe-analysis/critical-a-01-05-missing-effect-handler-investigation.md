@@ -3873,7 +3873,7 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 
 - Counter constructor `0x0044ADBA` receives a resource-object ID, finds the matching object in an enumerable collection through `0x0044AEBD`, stores the resulting property object at `counter+0x14`, and stores its owner/reference at `counter+0x08`.
 - `0x0044AEBD` enumerates a collection and compares each object's ID from `0x00494761` with the requested ID. Thus the counter wraps an existing resource/property object; it does not create the property data itself.
-- `0x00494A?` not required: the two resource-class predicates are `0x0049472A` (`object+0x02 == 1`) and `0x00494735` (`object+0x02 == 2`).
+- The two resource-class predicates are `0x0049472A` (`object+0x02 == 1`) and `0x00494735` (`object+0x02 == 2`).
 - Initializer `0x004233D3` builds a counter collection for resource objects of class 1; `0x00423502` builds a separate collection for class 2. Both call `0x0044ADBA` for each matching resource ID and add the resulting counter wrapper to a collection.
 - Each initializer then selects a random entry from its built list and passes the selected resource ID to `0x00437F43` on the owner component's `+0x7C` selection object. The two global list/count pairs are `0x005F8068/0x005C8150` and `0x005F7D48/0x005C8154`.
 - Property ID 7 is read from the wrapped property object by `0x004947F9`; `0x0044B3CF` maps its values to capacity tiers. The exact semantic labels of resource classes 1/2 and the selected resource IDs are not available from the EXE code alone.
