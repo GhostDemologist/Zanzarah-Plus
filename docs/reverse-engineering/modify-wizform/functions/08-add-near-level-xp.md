@@ -24,4 +24,4 @@
 - Поведение на граничных значениях EXP.
 - Привязка TEST-F-002 к конкретному EXE SHA.
 
-**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6–7; [modify-wizform-effects.md](../../../modifications/items/modify-wizform-effects.md); [TEST-F-002](../../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
+**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6–7; [modify-wizform-effects.md](../../../modifications/items/modify-wizform-effects.md); [TEST-F-002](../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
