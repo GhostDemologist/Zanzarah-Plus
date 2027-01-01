@@ -555,3 +555,10 @@
 - **Требования:** читать Behavior index текущего spell-processing context; различать Spell column13 index, record Type ID `[+0x04]` и float `[+0x1C]`; применять P5–9 factor до `0x00535370` truncation; сохранить отдельный Type ID1 factor и остальные компоненты формулы.
 - **Не смешивать:** Type ID7/P10–14 critical-only, Type ID11/P46 HP restoration, Type ID12/P47 reflect.
 - **Основной документ:** [spell-damage-formula.md, §19](exe-analysis/spell-damage-formula.md). **Журнал:** [active-spell-damage-multiplier-investigation.md](../../logs/exe-analysis/active-spell-damage-multiplier-investigation.md).
+### EXE-F-021 — Attack/Critical Hit Behaviour 0x01–0x05: отделение от Support Behaviour
+
+- **Статус:** подтверждено статически по оригинальному `zanthp.exe`; runtime-достижимость и clock semantics остаются открытыми.
+- **Разграничение:** getter `0x004946C4` и таблица Critical Hit/Attack Behaviour (43 записи) не являются Support Behaviour getter `0x004946F7` и таблицей (55 записей).
+- **Attack Behaviour path:** Critical A indices `0x01–0x05` создаются через `0x00499C13`/`0x00499B7E`; все имеют Type ID 1, multiplier 1.2/1.4/1.6/1.8/2.0 и `record+0x20=5000`. Их record pointer проходит через `0x0042E384` → `0x0042EE23`; consumer `0x0042EE65` применяет Type ID 1 через `0x0042EEE0–0x0042EF01`; timer/restore path включает `0x0042E62E` и `0x0042E701`.
+- **Ограничение:** это статическая реконструкция, не подтверждение runtime-работы каждого индекса. Поле `record+0x24`, state/flags и единицы времени требуют проверки.
+- **Основной журнал:** [critical-a-01-05-missing-effect-handler-investigation.md](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md). **Контекст формулы:** [spell-damage-formula.md, §20](exe-analysis/spell-damage-formula.md).
