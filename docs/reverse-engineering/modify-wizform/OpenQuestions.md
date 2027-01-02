@@ -55,7 +55,8 @@
 Для каждой цели искать в логах по адресам функций, смещениям полей, ID обработчика, Item ID и игровым сценариям. Если лог уже содержит достаточное доказательство, повторный анализ не запускать: перенести результат в Main/Child и убрать закрытую цель. Если найден только частичный проход или гипотеза, уточнить оставшуюся часть цели.
 
 Основные источники:
-- [itemfx-section-analysis.md](../exe-analysis/itemfx-section-analysis.md);
+- [modifyWizform/Main.md](Main.md) — оригинальная архитектура и диспетчер;
+- [ItemFX README](../../modifications/items/itemfx/README.md), [Research](../../modifications/items/itemfx/Research.md) и [Patch](../../modifications/items/itemfx/Patch.md) — отдельный candidate ID 1/3/8;
 - [resurrection-candidate-analysis.md](../exe-analysis/resurrection-candidate-analysis.md);
 - [itemfx-resurrection-research-chain.md](../../../logs/conversation-archive/segments/itemfx-resurrection-research-chain.md);
 - [TEST-F-002 и TEST-F-003](../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
