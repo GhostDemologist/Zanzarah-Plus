@@ -4029,3 +4029,24 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 Карта подтверждает index → Type ID → consumer mapping по runtime initializers и исследованным handlers. Она не закрывает FBS03 Spell row / Effect variable → Behaviour index mapping: для этого нужна конкретная raw Spell row и её column 13. Совпадение числовых идентификаторов не является доказательством.
 
 **Статус:** документационная консолидация подтверждённых результатов. Новых runtime claims или гипотез о связи конкретных заклинаний не добавлено.
+
+
+## 14.88. Сопоставление Type ID карты с пользовательским index crosswalk
+
+Проверен Library workbook spell_behavior_index_map.xlsx целиком (Read me, Critical A, Support P). В Read me указаны источники пользовательских описаний и внутренняя нумерация из Zanzarah Knowledge Base / Spells (fb0x03), а также диапазоны Critical A 0x00–0x2A и Support P 0x01–0x36.
+
+Это позволяет сопоставить user-facing effect description с runtime Behaviour record по совпадающему index, затем прочитать Type ID из record+0x04 и использовать уже подтверждённую карту consumer paths. Это сильнее, чем просто сравнение embedded strings, но workbook не является raw FBS03 и не содержит полной Spell row/column 13 для каждого отдельного заклинания. Поэтому конкретное заклинание → выбранная runtime record остаётся отдельным доказательным шагом.
+
+### Сопоставления, подтверждаемые двумя независимыми слоями
+
+- Critical A indices 0x01–0x05 описаны как +20–100% received damage и все имеют Attack Type ID 1; consumer меняет receiver+0x31C.
+- Critical A indices 0x06–0x0A имеют Attack Type ID 6; index 0x09 остаётся разногласием: workbook 40 HP, EXE constructor/string 30 HP.
+- Support indices 0x01–0x04 → Type ID 1 (received damage reduction); 0x05–0x09 → Type ID 5 (damage per hit); 0x0A–0x0E → Type ID 7 (critical damage dealt); 0x0F–0x13 → Type ID 8 (critical damage received, arithmetic reduction).
+- Support indices 0x19–0x1D → Type ID 6 (critical threshold); 0x28–0x2C → Type ID 9 (healing); 0x2D → Type ID 10 (Critical A registration gate); 0x2E → Type ID 11 (source HP restoration); 0x2F → Type ID 12 (Reflect); 0x30 → Type ID 13 (movement/jump resource branch).
+- Support indices 0x31–0x35 имеют расхождение между workbook labels и EXE embedded strings/Type IDs: workbook sequence Poison/Burn/Curse/Freeze/Silence; EXE sequence по indices — Poison/Freeze/Silence/Curse/Burn. Runtime Type IDs соответственно 14/16/17/18/15. В исследованных Active status consumers Type IDs 14–18 return discarded, тогда как Type ID 19 (index 0x36, No conditions) является реальным common gate.
+
+Также зафиксированы несовпадения movement bonus: workbook +15/+30/+60/+80/+100%, EXE records 1.15/1.30/1.45/1.60/1.75 и embedded strings +15/+30/+45/+60/+75%.
+
+Подробная таблица и все оговорки добавлены в spell-behaviour-tables.md, §9.5.
+
+**Статус:** crosswalk effect description → Behaviour index → Type ID поддержан workbook index map и runtime EXE table. Конкретная Spell row → column 13 → runtime Behaviour selection не доказана без raw FBS03 row.
