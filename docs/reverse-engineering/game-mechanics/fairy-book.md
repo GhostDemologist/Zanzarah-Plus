@@ -803,7 +803,7 @@ The details child does more than format the stat labels: on every selected-card 
 
 **FBS01 mesh and asset path:**
 - `0x492920` returns FBS01 property 0 (Mesh). The selected-card path uses this value to compose asset paths.
-- The original EXE contains and uses these path components in this routine: `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff`, `.aed`, and `.bmp`; the format string at `0x005C69FC` is `%s%s%s`.
+- The original EXE contains and uses these path components in this routine: `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff` and `.aed`; the format string at `0x005C69FC` is `%s%s%s`.
 - The composed paths are passed through the file/resource wrapper constructor `0x41893C`; the wrapper's open/read helpers include `0x418B44` and its related `0x4189BC/0x418Cxx` routines. The wrapper maintains two path strings and file-handle state.
 - The details child owns a resource bundle at `+0x148`, constructed by `0x560856`. Its cleanup method `0x560905` releases the two internal resource pointers at bundle `+0x524` and `+0xA40`, then resets the bundle's internal state.
 
@@ -817,3 +817,42 @@ The details child does more than format the stat labels: on every selected-card 
 **Ownership/lifecycle consequence:** `+0x148` is a reusable resource bundle owned by the details child; `+0x140/+0x144` are per-selection preview instances. Selection changes destroy the old instances before building new ones. Destroying the details child destroys both instances and the bundle. These are separate from the Book main object's generic child manager at `+0x1C`.
 
 **Not yet established:** exact semantic class names and visual roles of the two preview instances; the precise mapping of each generated path to `.dff`, `.aed`, and `.bmp` file roles; whether all assets are opened eagerly or lazily; and the exact rendering call that submits the preview instances to the scene.
+
+#### ActorExDescriptionFile: Body/Wings models, animation pools and bone attachment
+
+Further tracing of the resource bundle parser (`0x560905` → `0x560BFE`) resolves the previously unknown roles of the two preview instances.
+
+**FBS01 Mesh → ActorEx description:**
+- `0x487EDC` reads FBS01 property 0 (Mesh) through `0x492920` and composes the description path under `..\Resources\Models\ActorsEx\` with extension `.aed`.
+- The description file is parsed as key/value data by resource bundle `BookDetails+0x148`. The parser recognizes these exact keys:
+
+| ActorEx key | Bundle field / meaning |
+|---|---|
+| `ActorExDescriptionFile` | Entry that identifies the description-file section. |
+| `ModelFilename_Body` | Body model filename string at bundle `+0x10`. |
+| `ModelFilename_Wings` | Wings model filename string at bundle `+0x52C`. |
+| `AnimationPoolID_Body` | Body animation-pool ID at `+0x528`. |
+| `AnimationFilename_Body` | Body animation entries: count `+0x20`, records from `+0x24` (stride `0x10`), associated IDs from `+0x424` (stride 4). |
+| `AnimationPoolID_Wings` | Wings animation-pool ID at `+0xA44`. |
+| `AnimationFilename_Wings` | Wings animation entries: count `+0x53C`, records from `+0x540` (stride `0x10`), associated IDs from `+0x940` (stride 4). |
+| `AttachWingsToBone` | Bone ID stored at bundle `+0x04`; consumed by the Body/Wings attachment call. |
+| `HeadBoneID` | Bone ID stored at bundle `+0x08`; use not yet traced in this Book path. |
+| `EffectBoneID` | Bone ID stored at bundle `+0x0C`; use not yet traced in this Book path. |
+| `EOS` | Terminates the ActorEx description key scan. |
+
+**Animation-pool construction (`0x560BFE`):**
+- If Body `AnimationPoolID_Body` is not `-1` and Body animation count is positive, the routine allocates an animation-pool object at bundle `+0x524`. It loads each Body animation filename from the record array and its associated ID through `0x4165C9`, composing paths under `..\Resources\Models\ActorsEx\` with extension `.ska`.
+- It performs the corresponding operation for Wings when `AnimationPoolID_Wings != -1` and the Wings animation count is positive, storing the pool at `+0xA40` and reading records from `+0x540` / IDs from `+0x940`.
+- Bundle cleanup `0x560B5C` destroys both pool objects and clears the Body/Wings model strings and animation arrays. Thus `+0x524` and `+0xA40` are Body and Wings animation pools, not generic file handles.
+
+**Model instance creation and attachment (`0x487EDC`):**
+- The method reads `ModelFilename_Body` through `0x560D8F`, composes a `.dff` path under `..\Resources\Models\ActorsEx\`, and constructs the Body preview instance at details-child `+0x140` using the Body animation pool returned by `0x560D88` (`bundle+0x524`).
+- It reads `ModelFilename_Wings` through `0x560DCC`, composes the corresponding `.dff` path, and constructs the Wings preview instance at details-child `+0x144` using the Wings animation pool returned by `0x560DC5` (`bundle+0xA40`).
+- `0x40717C` returns bundle `+0x04` (`AttachWingsToBone`). `0x560F44` receives the Wings instance, Body instance and this bone ID, then calls `0x413A6B` on the underlying scene/model object. This confirms that the second preview instance is attached to the first at the configured Body bone.
+- The code then applies initial transform/scale values to the Body instance and stores references to Body and Wings in the details child. `0x487BD3` destroys both when the selected Fairy changes; `0x487B3A` destroys them when the details child is destroyed.
+
+**Path evidence and correction:**
+- Confirmed Book path constants are `.aed` for the ActorEx description, `.dff` for Body/Wings models, `.ska` for animation files, and the directory roots `..\Resources\Models\ActorsEx\` and `..\Resources\Textures\ActorsEx\`.
+- The Book routine constructs a temporary string from the Textures/ActorsEx root, but the current call trace does not show that string passed to the Body/Wings instance constructors. The `.bmp` constant at `0x005C8380` has no reference from this Book detail path (its observed use is elsewhere at `0x00432BB3`). Withdraw the earlier attribution of `.bmp` as a confirmed extension used by this Book routine; texture filename resolution remains open.
+
+**What is now established:** the Fairy Book's selected-card preview is a composite ActorEx built from an `.aed` descriptor, one Body `.dff`, one Wings `.dff`, separate Body/Wings `.ska` animation pools, and an explicit Wings-to-Body bone attachment. The roles of `HeadBoneID` and `EffectBoneID`, and the final texture lookup/render submission, remain open.
