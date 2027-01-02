@@ -108,19 +108,11 @@
 - getter Damage: VA 0x00494877, RVA/FO 0x00094877;
 - ссылка на diagnostic string: instruction VA 0x0044B50B, RVA/FO 0x0004B50B; immediate pointer находится по FO 0x0004B50C.
 
-## 5. Связь с патчем Spell Damage 3
+## 5. Граница с модификацией FIX_SPELL_DAMAGE3
 
-В оригинальном EXE ветвь индекса 2 использует инструкцию:
+Оригинальный EXE использует BaseDamage 70 для FBS Damage index 2; это часть исходного механизма, подтверждённая в §4.
 
-    0044B526: 6A 46    push 0x46
-
-File Offset immediate byte: 0x0004B527.
-
-В clear candidate этот байт изменён:
-- original: 0x46 (70);
-- patched: 0x50 (80).
-
-Это соответствует уже зарегистрированному модулю FIX_SPELL_DAMAGE3 и отчёту [clear-candidate-analysis.md](clear-candidate-analysis.md). Теперь назначение байта подтверждено не только сравнением бинарников, но и контекстом функции: это именно BaseDamage для FBS Damage index 2.
+Изменение значения 70 → 80 является отдельной модификацией и не должно трактоваться как восстановление исходного поведения. Её функциональная и техническая спецификация находится в [FIX_SPELL_DAMAGE3](../../modifications/spells/fix-spell-damage3.md). Здесь сохраняется только описание оригинального преобразования.
 
 ## 6. Сопоставление zzdocs, zzio и оригинала
 
