@@ -4173,19 +4173,20 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 - локальный BL обнуляется (0x004498B0);
 - выполняются обычные damage modifiers и critical threshold calculation;
 - успешная ветвь сравнения random value с рассчитанным threshold устанавливает BL = 1 (0x0044995C);
-- только при BL != 0 выполняется critical-result branch: читаются записи через 0x004946A5 / 0x004946C4, а указатели сохраняются в output structure [result+0x08] и [result+0x0C];
+- только при BL != 0 выполняется critical-result branch: читаются записи через 0x004946A5 / 0x004946C4, указатель на Critical A record сохраняется в [result+0x08], а числовой индекс property 0x0D — в [result+0x0C];
 - в той же ветви устанавливается byte [result+0x11] = 1 (0x004499DC).
 
 В critical threshold calculation запрашиваются Support Behaviour Type IDs 5, 1 и 6 через 0x0043A82B; Type ID 6 участвует в critical check. После успешного critical check запрашиваются Type IDs 7 и 8, которые участвуют в outgoing/received critical-damage modifiers. Эти три роли не следует смешивать с Active Critical A Type ID 1.
 
-**Вывод:** успешный critical check и выбор Critical A record — разные стадии, но статически связаны через BL и output structure. [result+0x11] — отдельный установленный byte marker успешного critical branch; указатель Critical A передаётся отдельно через [result+0x08].
+**Вывод:** успешный critical check и выбор Critical A record — разные стадии, но статически связаны через BL и output structure. [result+0x11] устанавливается при успешном critical branch даже если индекс property 0x0D равен нулю и pointer на Critical A record не был получен. Поэтому marker [result+0x11] сам по себе не доказывает наличие регистрируемого Critical A record; для status registration нужен ненулевой [result+0x08].
 
 ### B. Передача результата в 0x0042E384
 
 0x0043A4B6 после расчёта вызывает 0x0042E384 с ECX = ESI (тот же receiver) и указателем на output structure EBX+0x44. Внутри 0x0042E384 поле [result+0x08] используется как pointer на Behaviour record и может быть помещено в status queue через 0x0042EE23 при выполнении registration gates.
 
 Важное различие полей результата:
-- [result+0x08] — pointer на запись, полученную в critical-result branch;
+- [result+0x08] — pointer на Critical A record (если ненулевой индекс прошёл проверку);
+- [result+0x0C] — числовой индекс property 0x0D, не второй pointer;
 - [result+0x11] — byte marker, устанавливаемый при успешном critical check;
 - [result+0x10] — отдельный byte, читаемый Reflect-related ветвью 0x0042E384. Это не тот же байт, что critical marker +0x11.
 
