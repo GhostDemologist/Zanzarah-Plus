@@ -6264,18 +6264,18 @@ External zzio schema corroboration: `zzio/db/FairyRow.cs` maps cells 15–21 to 
 - FBS01 property 0 (Mesh), read through `0x492920`, is used to compose resource paths.
 - Original path constants used in the selected-card routine include `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff`, `.aed`, `.ska`; format string at `0x005C69FC` is `%s%s%s`.
 - Composed paths pass through file/resource wrapper constructor `0x41893C`; related open/read routines include `0x418B44` and `0x4189BC/0x418Cxx`. Wrapper has two path strings and file-handle state.
-- Resource bundle at details-child `+0x148` is constructed by `0x560856`; cleanup `0x560905` releases its internal resource pointers at `+0x524` and `+0xA40`.
+- Resource bundle at details-child `+0x148` is constructed by `0x560856`; `0x560905` refreshes/parses the ActorEx description, while destructor/cleanup `0x560B5C` releases Body/Wings animation pools at `+0x524` and `+0xA40`.
 
 ### Preview objects and ownership
 - `0x487EDC` creates two associated preview instances at details-child `+0x140/+0x144` through `0x560E6A`, then attaches them to the bundle through `0x40717C/0x560F44`.
-- `0x560D88/0x560DC5` expose the two bundle resource pointers; `0x560D8F/0x560DCC` expose its path strings.
+- `0x560D88/0x560DC5` expose Body/Wings animation-pool objects; `0x560D8F/0x560DCC` expose Body/Wings model-filename strings.
 - `0x487C1E` forwards input/update value to both instances through `0x560EE3`.
 - `0x487C5F` is the details-child frame/render update and uses selected index, row pointer, and context wrapper.
 - `0x487B3A` destructor calls `0x487BD3` to destroy both instances and releases bundle `+0x148` through `0x560B5C`.
 
 **Confirmed:** resource bundle and two per-selection instances have separate lifetimes; old instances are destroyed before a new selection is loaded; all three are owned by the details child, not the Book generic child manager.
 
-**Open:** exact semantic class names/visual roles of the two instances; exact mapping of each composed path to `.dff/.aed/.bmp`; eager vs lazy asset opening; final scene submission/render call.
+**Open:** consumers of HeadBoneID/EffectBoneID; eager vs lazy `.aed`/`.dff`/`.ska` loading; exact texture filename resolution; final scene submission/render call.
 
 ## ActorExDescriptionFile parser: Body/Wings models, animation pools and bone attachment (2027-01-02)
 
@@ -6298,3 +6298,9 @@ External zzio schema corroboration: `zzio/db/FairyRow.cs` maps cells 15–21 to 
 **Path correction:** Book routine uses `.aed`, `.dff`, `.ska`, Models/ActorsEx and Textures/ActorsEx roots. It constructs a temporary string from the texture root, but the visible call trace does not pass it to the instance constructors. `.bmp` at `0x005C8380` is not referenced by this Book path (observed use elsewhere at `0x00432BB3`); earlier attribution of `.bmp` to this routine is withdrawn.
 
 **Open:** HeadBoneID and EffectBoneID consumers; exact texture resolution; final render submission; whether temporary texture-root string participates in an untraced side effect.
+
+## Correction: ActorEx bundle refresh and destruction semantics (2027-01-02)
+
+Earlier notes incorrectly described `0x560905` as the bundle destructor. The call graph shows that `0x560905` is the refresh/parser method: it clears prior parsed state, consumes the new ActorEx description and populates Body/Wings model and animation fields. `0x560B5C` is the destructor/cleanup path that releases the Body and Wings animation-pool objects and clears strings/arrays.
+
+Likewise, bundle `+0x524` and `+0xA40` are specifically the Body and Wings animation pools; accessors `0x560D88` and `0x560DC5` return those pools. `0x560D8F` and `0x560DCC` return the Body/Wings model-filename strings. Earlier generic descriptions as file/resource pointers are superseded by the ActorEx field analysis in the preceding section.
