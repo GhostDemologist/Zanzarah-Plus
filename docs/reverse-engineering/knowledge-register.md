@@ -913,3 +913,11 @@
 - **Внешняя corroboration only:** zzio/db/FairyRow.cs maps cell 16 to MHP; zzre/game/systems/ui/ScrBookMenu.cs maps UID 0x3D26ACB1 to Hit Points; UIBuilder.GetLightsIndicator uses a different no-minus-one formula.
 - **Уточнение:** original path reads FBS01 MHP (maximum/base HP), not current runtime HP, and is reached on selected/hovered card; mere inventory presence is not enough from the identified call graph.
 - **Открыто:** real FBS01 MHP values; attribution of 149/150/300/450/600 thresholds; runtime crash evidence; other rating lower-bound bugs.
+
+### RESEARCH-F-024 — Fairy Book FBS01 rating field map and UID discrepancy
+
+- **Основной документ:** [Fairy Book: other rating fields and exact FBS01 property map](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, FBS01 stat field map (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено статически:** 0x487EDC reads properties 15 (Info), 16 (MHP), 19 (MovSpeed), 20 (JumpPower), 21 (CriticalHit), and 17/18 (evolution fields) through corresponding accessors. Only MHP uses the `value/100 - 1` table-index transform and fallback 5; the enum-style ratings default to 0 and index the five-marker table directly.
+- **Внешняя corroboration:** zzio/db/FairyRow.cs maps cells 15–21 to the same field names. Original EXE's fourth stat label UID is 0x82D2BCB1, while zzio ScrBookMenu.cs uses 0xB6CA5A11; the difference remains unresolved.
+- **Открыто:** fourth label's original text semantics; valid data ranges for enum-style properties; actual FBS01 row values.
