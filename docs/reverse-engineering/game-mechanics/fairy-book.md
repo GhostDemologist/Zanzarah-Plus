@@ -693,3 +693,20 @@ The retained rootScreen+0x298 key is not an arbitrary payload copied from a mana
 
 **Interpretation:** rootScreen+0x298 is a stable lookup key for a generated object identity, not a raw pointer and not necessarily a network/player ID. The server and client can hold different object instances while resolving the same logical manager identity through this serial value; whether all these paths share the same lifetime domain remains to be validated.
 
+
+
+#### Host manager subobject identity resolved; prior +0xA54 association corrected
+
+The exact receiver of the Book host manager-binding methods is now established from the original EXE constructor and vtable:
+
+- Root-screen host is constructed at `rootScreen+0x188` through `0x426835`, which calls `0x462F61` with rootScreen. Base constructor `0x4430FF` stores rootScreen at `host+0x0C`.
+- `0x462F61` initializes the host state fields, including `host+0xB08 = 0` at `0x4630A1`. At the end of construction it installs host vtable `0x005A6E3C` at `host+0x00` and the embedded manager subobject vtable `0x005A6CF0` at `host+0xB4` (`0x463165–0x463172`).
+- Therefore, for the embedded subobject pointer `sub = host+0xB4`, `sub-0xA8 == host+0x0C == rootScreen`, and `sub+0xA54 == host+0xB08`. This is the exact pointer arithmetic used by `0x46B2E4`.
+- The pointer at vtable `0x005A6CF0 + 0x2C` is `0x0046B2E4`. That method reads candidate manager from `[sub+0xA54]`, conditionally unbinds the current manager with `0x421792(rootScreen, rootScreen+0x294)`, then publishes the candidate with `0x421775(rootScreen, candidate)`. The earlier description of this as a generic host embedded-subobject path is now tied to the actual host constructor and vtable.
+- `0x463E44` is the host-side rebind/setup method. If `host+0xB08` is null, it copies `[rootScreen+0x294]` into `host+0xB08`, then uses the manager subobject at `+0x13C` and calls `0x49629F` as part of setup. If the pointer is already present, it takes the existing-binding path through `0x48EFFD`.
+- The host state handler `0x4689B7` consumes `host+0xB08`; it reads selected index `manager+0xF4`, active-slot array through `manager+0xC0`, and active-slot Fairy record at `+0x284`. The pointer therefore has the same role across bind, state update and active-slot lookup.
+- Host cleanup `0x463FFE` clears `host+0xB08` and `host+0xB5C`; it is called from several host lifecycle paths. State transition block `0x468D15–0x468D3A` also clears `host+0xB08` and sets `host+0xB0C = 4.
+
+**Correction to the earlier +0xA54 interpretation:** `0x428617`, `0x429251`, `0x42928F` and `0x4292DF` belong to a different object family. `0x428617` installs vtable `0x005A5ED8` at its own object base; its known constructors place that object at another owner+0x1C. Its own `+0xA54` is initialized/assigned/released by the `0x4292xx` helpers. It is not the host subobject at `host+0xB4` (vtable `0x005A6CF0`) and must not be cited as the initializer/setter for `host+0xB08`. The two objects happen to use the same relative offset, but the receiver identities and vtables differ.
+
+**Still unresolved:** where the host's initial manager candidate is first published into `rootScreen+0x294` for each single-player/UI path; existing server/client/UI publishers are known, but their complete lifecycle relation is not yet unified. The separate `0x005A5ED8` object family and its own `+0xA54` binding should remain a distinct investigation.
