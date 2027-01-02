@@ -129,3 +129,19 @@ The other direct callers are not one homogeneous class. Static caller-context re
 - helper/group/interaction callers (`0x00423856`, `0x0042F6E3`, `0x004CF1E2`) whose full gameplay scope is not yet established.
 
 Thus the confirmed ordinary spell-hit path does use the Critical A multiplier, while some periodic/timed HP damage paths do not. Whether those ticks are intended to count as “damage received” under Critical A remains a gameplay-semantics question. Do not infer a Critical A bug merely from the existence of direct calls to the generic HP updater; see journal §§14.91–14.92.
+
+
+## 7. Critical decision and independent application gates
+
+The main attack calculation 0x004497C5 uses Support Behaviour Type ID 6 in its critical threshold calculation. Its local BL starts at zero and becomes one only on the successful random/threshold branch. Only then does the function retrieve the critical-related records through 0x004946A5 / 0x004946C4, store pointers in the hit-result structure (result+0x08 and result+0x0C), and set [result+0x11] = 1.
+
+The fields in this result structure must not be conflated:
+- [result+0x08] is the Behaviour record pointer subsequently consumed by the status-registration path;
+- [result+0x11] is the byte marker set by the successful critical branch;
+- [result+0x10] is a separate byte read by the Reflect branch in 0x0042E384.
+
+After calculation, 0x0043A4B6 passes the same selected receiver (ESI) and the result structure to 0x0042E384. Its registration path has separate gates: status state +0x314, Reflect Support Type ID 12 together with [result+0x10], and Support Type ID 10. The Reflect branch can redirect damage through a recursive 0x0042E384 call; it is not the critical-success test. The Support Type ID 10 check is a registration gate and does not by itself prove cancellation of already-calculated ordinary critical damage.
+
+The later HP application gate is independent: [receiver+0x303] == 0 skips the HP updater, while a nonzero value allows the code to multiply the delta by [receiver+0x31C]. The field is initialized to 1 in three setup paths (0x0042D079, 0x0042D217, 0x0042D38D) and cleared for child objects by bulk routine 0x004CD000 at 0x004CD03C. The runtime state and timing represented by that group-level clear remain unresolved.
+
+Thus the static pipeline now separates critical decision, result-record selection, status registration, effect activation, and HP application. This narrows future investigation but does not yet identify which stage causes the reported in-game bug. See journal §14.93.
