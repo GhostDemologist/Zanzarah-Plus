@@ -6304,3 +6304,17 @@ External zzio schema corroboration: `zzio/db/FairyRow.cs` maps cells 15–21 to 
 Earlier notes incorrectly described `0x560905` as the bundle destructor. The call graph shows that `0x560905` is the refresh/parser method: it clears prior parsed state, consumes the new ActorEx description and populates Body/Wings model and animation fields. `0x560B5C` is the destructor/cleanup path that releases the Body and Wings animation-pool objects and clears strings/arrays.
 
 Likewise, bundle `+0x524` and `+0xA40` are specifically the Body and Wings animation pools; accessors `0x560D88` and `0x560DC5` return those pools. `0x560D8F` and `0x560DCC` return the Body/Wings model-filename strings. Earlier generic descriptions as file/resource pointers are superseded by the ActorEx field analysis in the preceding section.
+
+## ActorEx preview instance construction, global registry and bone attachment (2027-01-02)
+
+`0x560E6A` constructs a wrapper (`vtable 0x005A99A8`) and calls `0x55AA17` with actor type 5, model path, animation-pool pointer and zeroed optional args. `0x55AA17` creates an actor wrapper (`vtable 0x005A9870`), calls `0x405C6E` for the lazy global registry at `0x005EF430`, then `0x405AA8` to lookup/reuse or create the keyed actor/resource entry. The registry constructor is `0x405A26`, initializes its internal collection with capacity `0x258` (600), and global cleanup is `0x405CB1`.
+
+`0x4099C7` allocates the underlying 0x240-byte model actor and calls `0x4136BC` with model path and animation-pool data; `0x4139A2` initializes animation state. The actor pointer is stored in wrapper `+0x34`; wrapper `+0x18` retains the actor/resource reference.
+
+`0x560EE3` forwards elapsed time to `0x4137B3` and `0x413B80` for actor/animation update. `0x560F44` attaches Wings wrapper to Body wrapper using `AttachWingsToBone` from bundle+0x04 (`0x40717C`). It calls `0x413A6B` on the Body actor; `0x413A6B` appends an attachment record to actor+0x23C and resolves/links the child at the supplied bone ID. This closes the downstream consumer for AttachWingsToBone.
+
+`0x560ED3` delegates wrapper teardown to `0x55AB0D`, releasing underlying actor/resource references. Details-child teardown destroys Body and Wings wrappers before the ActorEx bundle.
+
+**Porting implication:** original preview depends on the global ActorEx registry, actor wrapper, model actor construction, animation state/update and bone attachment systems. It is not self-contained UI rendering; a DLL port should reuse the engine subsystems rather than duplicate the cache or bypass object ownership.
+
+**Open:** global render/update call that draws actors; exact semantic identity of registry entries; texture-root temporary use; HeadBoneID/EffectBoneID consumers.
