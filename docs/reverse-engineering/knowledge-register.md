@@ -109,7 +109,7 @@
 - **Образец:** `zanthp.1366x768_help_tables.exe`, SHA-256 `4213429ce71cb8ecd66e57b07cae76448b7865d98bfa36a417fd6339afbc0919`; база — `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
 - **Суть:** расширен цикл создания/переключения Help Tables с пяти до десяти изображений; используются штатные resource builder/loader и очистка.
 - **Ограничение:** runtime-проверка всех десяти таблиц и граничных сценариев не проводилась; адреса candidate не являются обязательными адресами будущей DLL.
-- **Исходный механизм:** [инвентаризация EXE, §5.2](exe-analysis/current-executable-inventory.md#52-help-tables). **Функциональная спецификация:** [HELP_TABLES_FIX](../modifications/other/help-tables-fix.md). **Техническая реализация:** [профиль HELP_TABLES_FIX](../modifications/other/help-tables-fix-implementation.md).
+- **Исходный механизм:** [инвентаризация EXE, §5.2](exe-analysis/current-executable-inventory.md#52-help-tables). **Функциональная спецификация:** [HELP_TABLES_FIX README](../modifications/other/help-tables-fix/README.md), [Research](../modifications/other/help-tables-fix/Research.md) и [Patch](../modifications/other/help-tables-fix/Patch.md).
 
 ### EXE-F-010 — BookFix / ZBook candidate: отдельная модификация Fairy Book
 
