@@ -1068,6 +1068,6 @@
 
 - **Основной документ:** [Fairy Book: high-ID InventoryCard creation paths](game-mechanics/fairy-book.md), раздел 9.
 - **Журнал:** [BookFix / original Book, InventoryCard producer paths (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
-- **Подтверждено:** inventory manager vtable 0x005A6CF0 is embedded at base+0xB4 and operates on collection base+0x7C. Reconciliation 0x46D282 filters missing FBS01 rows to EntityId<0x4D before calling slot +0x54 (0x46C16C). Another slot +0xEC method (0x46C560) also allocates/inserts a 0x324-byte InventoryCard-like object into +0x7C without a visible <0x4D bound.
+- **Подтверждено:** inventory manager vtable 0x005A6CF0 is embedded at base+0xB4 and operates on collection base+0x7C. Reconciliation 0x46D282 filters missing FBS01 rows to EntityId<0x4D before calling slot +0x54 (0x46C16C); 0x46C16C itself has no visible EntityId upper-bound check. Another slot +0xEC method (0x46C560) also allocates/inserts a 0x324-byte InventoryCard-like object into +0x7C without a visible <0x4D bound.
 - **Не подтверждено:** generic slot+0xEC callsites 0x4076FB, 0x4091BA and 0x490013 target this inventory manager; they are not yet proven high-ID Fairy insertion paths.
 - **Следствие:** high EntityId is not proven globally forbidden by the InventoryCard collection; only automatic FBS01 reconciliation is bounded.
