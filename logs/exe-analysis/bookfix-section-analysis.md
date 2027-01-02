@@ -6479,3 +6479,14 @@ The remaining 20 bytes in the `0xDC` allocation are locals at `EBP-0x14..EBP-0x0
 If inventory-card entry `+0x10` is nonzero, the method draws glyph `0x10` through context `rootScreen+0x08+0x14C0` at the card position. If Book selected CardId `+0x194` matches, it draws glyph `0` through context `rootScreen+0x08+0x1010`, offset by (-2,-2).
 
 **Porting implication:** retain the icon-atlas contexts and CardId→glyph mapping (or replace them intentionally). The 3D ActorEx model is a separate selected-details preview, not the grid icon.
+
+## ActorEx preview teardown order: Wings before Body (2027-01-02)
+
+Full disassembly of details-child cleanup helper `0x487BD3` establishes strict destruction order:
+1. Load details-child `+0x144` (Wings wrapper); if non-null, call its virtual destructor slot 0 with delete flag 1, then clear `+0x144`.
+2. Load details-child `+0x140` (Body wrapper); if non-null, call its virtual destructor slot 0 with delete flag 1, then clear `+0x140`.
+3. Reset selected CardId `+0x12C=-1`, clear selected FBS01 row pointer `+0xD8`, and clear primary preview references.
+
+Because `0x560F44` attaches Wings to Body via the configured bone, Wings is destroyed before its parent Body. The same helper is used on selection change and from details-child destructor `0x487B3A`.
+
+**Porting requirement:** preserve child-before-parent destruction; do not destroy Body while Wings remains attached.
