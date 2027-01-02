@@ -6386,3 +6386,11 @@ Review of `0x47037D`, `0x470547`, and constructor `0x46FC48` corrects earlier pr
 - `0x487EDC` stores CardId at details-child `+0x12C`; `0x487E1C` resolves FBS01 row by property 3 (CardId). Getter `0x407781` returns the selected CardId, cached by Book at `+0x194` and used by `0x470547` to draw the selected marker.
 
 **Correction:** Book+0x194 and details-child+0x12C are CardId values, not local list indices. Earlier sections that called them local indices are superseded by this analysis.
+
+## Details child 179×179 preview frame versus 3D ActorEx objects (2027-01-02)
+
+Constructor `0x487A22` creates a sprite at details-child `+0x3C` through `0x5641F7`, using resource/context pointer `rootScreen+0x08+0x7D4` and dimensions `0xB3×0xB3` (179×179). `0x5641F7` initializes its resource handle, dimensions, UV/position state and rendering fields.
+
+Book layout fields `+0x18C/+0x190` are passed through `0x4886F6` to `0x5642ED` on this sprite. `0x5642ED` updates the sprite position through `0x4EA800`. These coordinates are not the Body/Wings actor transform. The 3D Body/Wings wrappers are separate objects at details-child `+0x140/+0x144`, created through `0x560E6A`.
+
+**Correction/refinement:** the earlier phrase 'details-child position' referred to the 179×179 frame sprite at `+0x3C`; do not interpret it as the 3D actor's world/screen transform. The exact resource behind context pointer `+0x7D4` and the 3D actor-to-frame viewport relationship remain open.
