@@ -80,7 +80,7 @@
 
 - **Статус:** подтверждено — статическое сравнение и контекст оригинальной функции.
 - **Результат:** в оригинале инструкция по VA `0x0044B526` использует immediate `0x46` (70); в clear candidate изменён байт FO `0x4B527` на `0x50` (80). Это BaseDamage для FBS Damage index 2, а не произвольная константа.
-- **Основной документ:** [spell-data-mapping.md](exe-analysis/spell-data-mapping.md), [спецификация FIX_SPELL_DAMAGE3](../modifications/spells/fix-spell-damage3.md).
+- **Основной документ:** [spell-data-mapping.md](exe-analysis/spell-data-mapping.md), [спецификация FIX_SPELL_DAMAGE3](../modifications/Bugs/02-spell-damage3/README.md).
 
 
 ### EXE-F-008 — SMALL_ENEMY_ICONS: draw path, CardId index and five-slot initialization
@@ -108,8 +108,8 @@
 - **Статус:** статически подтверждено на конкретной базе и Help Tables candidate; полный бинарный diff повторно применён к базе и дал побайтно идентичный candidate с тем же SHA-256. Пользователь подтвердил работоспособность; полный runtime-охват не заявлен.
 - **Образец:** `zanthp.1366x768_help_tables.exe`, SHA-256 `4213429ce71cb8ecd66e57b07cae76448b7865d98bfa36a417fd6339afbc0919`; база — `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
 - **Суть:** расширен цикл создания/переключения Help Tables с пяти до десяти изображений; используются штатные resource builder/loader и очистка.
-- **Ограничение:** runtime-проверка всех десяти таблиц и граничных сценариев не проводилась; адреса candidate не являются обязательными адресами будущей DLL. Точный бинарный рецепт и повторная сборка зафиксированы в [Patch.md](../modifications/other/help-tables-fix/Patch.md).
-- **Исходный механизм:** [инвентаризация EXE, §5.2](exe-analysis/current-executable-inventory.md#52-help-tables). **Функциональная спецификация:** [HELP_TABLES_FIX README](../modifications/other/help-tables-fix/README.md), [Research](../modifications/other/help-tables-fix/Research.md) и [Patch](../modifications/other/help-tables-fix/Patch.md).
+- **Ограничение:** runtime-проверка всех десяти таблиц и граничных сценариев не проводилась; адреса candidate не являются обязательными адресами будущей DLL. Точный бинарный рецепт и повторная сборка зафиксированы в [Patch.md](../modifications/Extensions/02-help-tables/Patch.md).
+- **Исходный механизм:** [инвентаризация EXE, §5.2](exe-analysis/current-executable-inventory.md#52-help-tables). **Функциональная спецификация:** [HELP_TABLES_FIX README](../modifications/Extensions/02-help-tables/README.md), [Research](../modifications/Extensions/02-help-tables/Research.md) и [Patch](../modifications/Extensions/02-help-tables/Patch.md).
 
 ### EXE-F-010 — BookFix / ZBook candidate: отдельная модификация Fairy Book
 
@@ -118,7 +118,7 @@
 - **Образец:** `zanthp.1366x768_book_fix.exe`, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`; база — `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
 - **Суть:** восемь активных JMP hooks, один resource-name pointer, 9×9 grid с 81 позицией на страницу, INI `ZanzarahBook.ini`, повторное использование штатных arrow resources и resource manager; часть состояния process-global.
 - **Ограничения:** не доказаны все runtime-computed paths, shutdown ownership глобальных arrows, поведение missing resources, multi-instance и практический предел страниц/EntityId. Clamp 999 не является доказанным пределом игры.
-- **Основной документ модификации:** [BookFix / ZBook](../modifications/other/book-fix-zbook.md). **Хронология:** [журнал ZBook](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Основной документ модификации:** [BookFix / ZBook](../modifications/Fixes/03-book-fix-zbook/Research.md). **Хронология:** [журнал ZBook](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Задачи:** BKF-001–006 выполнены в пределах выбранного статического анализа; BKF-007 не начата (runtime); BKF-008 частично выполнена. Перенос результатов статического анализа в профильные документы завершён; оставшиеся пункты не блокируют сохранность переноса и отложены. Текущие критерии находятся в §10.3.
 
 ### EXE-F-011 — Оригинальная Fairy Book: registry, CardId.EntityId и выбор Fairy
@@ -137,10 +137,10 @@
 - **Статус:** подтверждено статическим сравнением и побайтной повторной сборкой конкретного модифицированного EXE. Это подтверждает состав candidate, но не runtime-поведение и не механику оригинала.
 - **База:** `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
 - **Candidate:** `zanthp.1366x768_resurrection_candidate.exe`, SHA-256 `0f3daf3611fe211a3c5dfad54b736487c9cef079f1e174cf65495a8004800ff3`.
-- **Результат:** добавлена PE32-секция `.aifix` (RVA `0x282000`, VA `0x682000`, FO `0x253000`, VirtualSize `0x116`, raw size `0x1000`). Перенаправлен CALL по VA `0x47307B` на `0x682081`; таблица modifyWizform перенаправляет ID 1/2/7/8/17 на HP wrapper `0x6820C1`, ID 16 на `0x682106`. Payload дизассемблирован; точные байты, section header и PE changes приведены в [ITEM_RESURRECTION_FLOW Patch.md](../modifications/items/item-resurrection-flow/Patch.md).
+- **Результат:** добавлена PE32-секция `.aifix` (RVA `0x282000`, VA `0x682000`, FO `0x253000`, VirtualSize `0x116`, raw size `0x1000`). Перенаправлен CALL по VA `0x47307B` на `0x682081`; таблица modifyWizform перенаправляет ID 1/2/7/8/17 на HP wrapper `0x6820C1`, ID 16 на `0x682106`. Payload дизассемблирован; точные байты, section header и PE changes приведены в [ITEM_RESURRECTION_FLOW Patch.md](../modifications/Fixes/06-item-resurrection-flow/Patch.md).
 - **Воспроизводимость:** diff состоит из 18 диапазонов / 4 135 байт (18 байт PE headers, 21 байт hook/table, 4 096 байт новой секции). Повторная сборка из указанной базы побайтно совпала с candidate и дала тот же SHA-256.
 - **Граница:** поиск покрывает только форму `0x3B / 16 / -1`; тестовый сценарий и подтверждённый SHA игрового запуска не сохранены. Совместимость с EXP wrappers ID 1/8 и runtime-охват остаются открытыми. Candidate основан на обычной 1366x768 базе и не содержит `HELP_TABLES_FIX`.
-- **Основной документ:** [resurrection-candidate-analysis.md](exe-analysis/resurrection-candidate-analysis.md); функциональная спецификация — [ITEM_RESURRECTION_FLOW README](../modifications/items/item-resurrection-flow/README.md).
+- **Основной документ:** [resurrection-candidate-analysis.md](exe-analysis/resurrection-candidate-analysis.md); функциональная спецификация — [ITEM_RESURRECTION_FLOW README](../modifications/Fixes/06-item-resurrection-flow/README.md).
 
 ## 3. Подтверждено игровыми тестами и пользовательскими исследованиями
 
@@ -152,7 +152,7 @@
 - **Результат:** исходный дефект приводил к застреванию на 59-м уровне; исправление, применённое к оригинальной логике, прошло тест.
 - **Ограничение воспроизводимости:** в доступной записи нет точного SHA протестированного EXE, полного сценария, входных значений EXP и лога. Поэтому нельзя автоматически считать, что тестировался именно `xp60_fix_candidate` с SHA из его статического отчёта. Для этого candidate runtime-тест остаётся открытым.
 - **Не смешивать:** исправление перехода на уровень 60 не является изменением лимита уровня. Оригинальные cap 60 и EXP 15000 — отдельные исходные ограничения.
-- **Основной документ:** [технический профиль реализации XP60](../modifications/progression/fix-fairy-level-60-implementation.md); статический анализ candidate не заменяет недостающую привязку прежнего игрового теста к образцу.
+- **Основной документ:** [технический профиль реализации XP60](../modifications/Bugs/01-fairy-level-60/Research.md); статический анализ candidate не заменяет недостающую привязку прежнего игрового теста к образцу.
 
 ### TEST-F-002 — поведение modifyWizform / item scripts
 
@@ -163,7 +163,7 @@
 - **Статическая семантика результата:** результат 1 проходит по ветви без списания предмета и без дополнительного сообщения; результаты 2/3 списывают предмет, 0/4 ведут к `noeffect`, 5/6 имеют отдельные ветви сообщений. Это control-flow факт оригинального вызывающего кода; runtime-проверка каждого предмета/кандидата не заменяется им.
 - **Ограничение:** это не доказывает полную семантику всех ID 0–18. Не утверждать, что экспериментальный EOF-блок присутствует в оригинале.
 - **Техническая документация системы:** [modifyWizform Main](modify-wizform/Main.md) — общая архитектура и подтверждённое общее ядро; [OpenQuestions.md](modify-wizform/OpenQuestions.md) — цели, которые следует сверять с логами при возвращении к системе; [Child-каталог](modify-wizform/Main.md#8-child-каталог) — исследованные обработчики ID 0, 1, 2, 7, 8, 16, 17 и 18.
-- **Источники:** [script-command-catalog.md](../../references/script-command-catalog.md) — внешний каталог форм команды; [modifyWizform/Main.md](modify-wizform/Main.md) — исходный диспетчер; [FIX_ITEM_EXP_LIMIT README](../modifications/items/fix-item-exp-limit/README.md), [Research](../modifications/items/fix-item-exp-limit/Research.md) и [Patch](../modifications/items/fix-item-exp-limit/Patch.md) — единая bug fix ID 1/8; [ADD_ITEM_EXP_EFFECT README](../modifications/items/add-item-exp-effect/README.md), [Research](../modifications/items/add-item-exp-effect/Research.md) и [Patch](../modifications/items/add-item-exp-effect/Patch.md) — новый независимый эффект ID 3; [modifyWizform effects index](../modifications/items/modify-wizform-effects.md) — индекс независимых изменений; [ITEM_RESURRECTION_FLOW](../modifications/items/item-resurrection-flow/README.md) — спецификация предварительного воскрешения и HP guard. Точные тестовые условия и образцы требуют отдельной привязки.
+- **Источники:** [script-command-catalog.md](../../references/script-command-catalog.md) — внешний каталог форм команды; [modifyWizform/Main.md](modify-wizform/Main.md) — исходный диспетчер; [FIX_ITEM_EXP_LIMIT README](../modifications/Bugs/03-item-exp-limit/README.md), [Research](../modifications/Bugs/03-item-exp-limit/Research.md) и [Patch](../modifications/Bugs/03-item-exp-limit/Patch.md) — единая bug fix ID 1/8; [ADD_ITEM_EXP_EFFECT README](../modifications/Extensions/04-item-exp-effect/README.md), [Research](../modifications/Extensions/04-item-exp-effect/Research.md) и [Patch](../modifications/Extensions/04-item-exp-effect/Patch.md) — новый независимый эффект ID 3; [modifyWizform effects index](../modifications/modify-wizform-effects.md) — индекс независимых изменений; [ITEM_RESURRECTION_FLOW](../modifications/Fixes/06-item-resurrection-flow/README.md) — спецификация предварительного воскрешения и HP guard. Точные тестовые условия и образцы требуют отдельной привязки.
 
 ### TEST-F-003 — воскрешение и level-up side effects
 
@@ -797,7 +797,7 @@
 - **Источник:** ветвь `6b1549a6-3760-83e9-8fec-56f796579eca`, message `add9d6cd-5f63-4fed-b35f-ee214e2afd9f`.
 - **Маркеры карты:** пользователь описал отдельный файл, содержащий координаты маркеров, которые появляются на карте при наличии определённых предметов в инвентаре; по его словам, соответствие предметов и смена маркеров задаются в EXE. Не установлены формат/reader файла, связь `sceneId` с отображением карты и точные item ordinal. Это отдельная открытая тема; не приписывать её механизму Rename.
 - **Burned/Frozen:** пользователь явно исправил прежнюю интерпретацию: Burned должен быть периодическим фиксированным уроном HP, а Frozen снижает скорость примерно до 40–50% текущей. Это пользовательское наблюдение/ожидание; кодовое соответствие и точные коэффициенты не подтверждены.
-- **Шрифты:** пользователь сообщил, что используются FNT000M/FNT000T, оригинальные файлы не содержали кириллицу, но русская локализация содержит символы и другие игровые тексты их отображают. Эти сведения уже учтены в [name-magic-cyrillic.md](../modifications/other/name-magic-cyrillic.md); они не доказывают, что Rename использует тот же текстовый рендерер.
+- **Шрифты:** пользователь сообщил, что используются FNT000M/FNT000T, оригинальные файлы не содержали кириллицу, но русская локализация содержит символы и другие игровые тексты их отображают. Эти сведения уже учтены в [name-magic-cyrillic.md](../modifications/Fixes/07-fairy-name-cyrillic/Research.md); они не доказывают, что Rename использует тот же текстовый рендерер.
 
 ### RESEARCH-F-012 — Help Tables pause does not stop enemy spell charge
 
@@ -1085,8 +1085,8 @@
 
 ### RESEARCH-F-044 — BookFix paging hooks safely remap global CardId to local page cell
 
-- **Основной документ:** [BookFix / ZBook](../modifications/other/book-fix-zbook.md), §§2–3 and 11.
-- **Дополнительный патч-компонент:** [Fairy Book ordinal-range handler](../modifications/other/fairy-book-ordinal-range-fix.md), §6.
+- **Основной документ:** [BookFix / ZBook](../modifications/Fixes/03-book-fix-zbook/Research.md), §§2–3 and 11.
+- **Дополнительный патч-компонент:** [Fairy Book ordinal-range handler](../modifications/Fixes/03-book-fix-zbook/IndexHandling.md), §6.
 - **Журнал:** [BookFix candidate paging hooks and bitmap interaction (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Образцы:** base `zanthp.1366x768.exe` SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`; candidate `zanthp.1366x768_book_fix.exe` SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`; vanilla `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
 - **Подтверждено:** candidate-vs-base has eight JMP hooks plus one resource pointer operand change; page size 81; hit-test adds page offset; draw loop filters by page and uses localCell 0–80 for original 200-byte duplicate bitmap, while preserving global EntityId for glyph/selection. Arrow row is y405–450, x0–405; arrow sprites at x0/360. Active navigation uses configured Pages 1–999; dead 0x6820F6 block with hardcoded 5 has no references.
