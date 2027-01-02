@@ -17,4 +17,4 @@
 - Сопутствующие операции превращения и момент применения изменения.
 - Реальное использование ID 7 в известных скриптах предметов.
 
-**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §6; [resurrection-candidate-analysis.md](../../exe-analysis/resurrection-candidate-analysis.md).
+**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [resurrection-candidate-analysis.md](../../exe-analysis/resurrection-candidate-analysis.md).
