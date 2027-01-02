@@ -3894,3 +3894,40 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 **Подтверждено:** in the analyzed original EXE, Support Behavior records are read at runtime through `0x004946F7`, whose only direct caller is `0x0043A82B`. No alternate direct lookup path for Support Type IDs 14–18 was found. Their discarded return is not bypassed by another known direct resolver.
 
 **Ограничение:** this does not prove that no indirect/raw-pointer access exists outside the scanned references; it establishes the only direct resolver/callsite found in the binary.
+
+## 14.84. Полная прямая xref-карта вызовов HP updater 0x00439643
+
+Для оригинального zanthp.exe (SHA-256 1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc) выполнен поиск всех прямых инструкций call 0x00439643 по дизассемблированному .text.
+
+Найдено **13 прямых call sites**:
+
+| Call site | Контекст / передаваемое изменение | Статический вывод |
+|---|---|---|
+| 0x00423856 | Итерация по объектам группы в функции около 0x004237E5; для текущего child берётся HP component через child+0x284, затем вычисляется ограниченная delta | Прямой HP update в групповом проходе. Точное игровое назначение внешнего прохода пока не установлено. |
+| 0x0042E4C7 | 0x0042E384; перед вызовом delta уже умножена на [receiver+0x31C], если [receiver+0x303] != 0 | Основной найденный путь применения входящего hit-result, где Critical A multiplier учитывается явно. |
+| 0x0042ECFF | В timed/status update области; вычисленная signed delta формируется из процентной/HP-зависимой величины и применяется при [combatant+0x303] != 0 | Отдельный периодический HP path; на callsite нет чтения +0x31C. |
+| 0x0042ED43 | Таймер [combatant+0x308] истёк; применяется сохранённая delta [combatant+0x30C], если +0x303 включён | Отдельный отложенный HP path; на callsite нет чтения +0x31C. |
+| 0x0042EDF9, 0x0042EE12 | При достижении порога счётчика +0x320 проверяется HP component field +0x68 (значение 1 или 2); при открытом +0x303 передаётся фиксированная delta -10 | Два condition-driven фиксированных HP update; на callsite нет чтения +0x31C. Семантические названия условий +0x68 здесь не присваиваются. |
+| 0x0042EFDA | Ветка dispatch для Attack Behaviour Type ID 6: из record+0x1C берётся float, меняется знак, преобразуется в integer и передаётся HP component | Прямой Behaviour damage path, обходящий множитель +0x31C на данном callsite. |
+| 0x0042F6E3 | Внутри helper 0x0042F6CA: проверяются HP component и [owner+0x303], затем переданная delta отправляется в HP updater | Общий owner-side HP helper. В частности, он является отдельной веткой применения эффекта, но сам не читает +0x31C. |
+| 0x00439593 | Внутренний метод HP component передаёт [component+0x60] (max HP) как положительную delta | Установка/восстановление полного HP через общий updater; это не входящий урон. |
+| 0x00473652 | В stateful control path используется HP component из [object+0x44]; переданная delta применяется при одной из ветвей состояния | Прямой HP update вне 0x0042E384; точное игровое событие и тип delta требуют отдельной трассировки. |
+| 0x004CCEA4, 0x004CD309 | Два параллельных пути вычисляют разницу между целевым HP (минимум 1) и текущим HP, затем применяют её | Установка/синхронизация HP к вычисленному значению, а не обычный hit-result. Точное назначение обоих владельцев пока не установлено. |
+| 0x004CF1E2 | Вычисляется положительное значение из helper 0x00439A2F и коэффициента; результат не ниже 1, затем передаётся в HP updater | Отдельный расчётный путь установки HP; точная игровая семантика пока не установлена. |
+
+### Что следует из xref-карты
+
+1. 0x00439643 — общий updater HP component, а не исключительно функция нанесения урона. Он прибавляет signed integer delta к component+0x5C, ограничивает результат диапазоном 0..component+0x60, обновляет revision/state field и пересчитывает процент HP через 0x0043967C.
+2. Из 13 call sites только 0x0042E4C7 явно применяет combatant multiplier +0x31C непосредственно перед вызовом.
+3. Несколько отдельных путей изменяют HP без чтения +0x31C. Это включает timed/status paths и прямой Attack Behaviour Type ID 6. Поэтому нельзя ожидать, что Critical A глобально умножает абсолютно каждое изменение HP.
+4. Часть вызовов вообще не является уроном: полное восстановление HP и расчётная установка/синхронизация HP используют тот же updater.
+5. Наличие обходных call sites само по себе **не доказывает причину пользовательского бага Critical A**. Сначала нужно установить, какой именно игровой тип атаки/урона пользователь наблюдал и какой из callers обслуживает этот сценарий.
+
+### Открытые вопросы
+
+- Какое игровое событие обслуживают внешние callers 0x004237E5, 0x00473652, 0x004CCEA4, 0x004CD309 и 0x004CF1E2?
+- Какие timed/status эффекты создают +0x308/+0x30C, и какие именно условия запускают фиксированные -10 ветви с +0x320?
+- Какие виды обычного spell/shot damage доходят до 0x0042E384, а какие идут через Behaviour-specific direct HP paths?
+- Есть ли дополнительные непрямые вызовы updater через function pointer/vtable? Прямой поиск call rel32 не покрывает такие вызовы.
+
+**Статус:** прямая xref-карта всех найденных call-инструкций подтверждена для указанного образца. Игровая семантика нескольких внешних callers остаётся открытой; причина отсутствия Critical A в наблюдаемом игровом сценарии не установлена.
