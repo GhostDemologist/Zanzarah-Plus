@@ -151,14 +151,15 @@ row 13: 1 1 1 1 1 1 1 1 1 1 1 1 1 1
 
 ### 5.1 Clear
 
-Относительно `zanthp.1366x768.exe`: 6 изменённых диапазонов, 58 байт. Они соответствуют четырём модулям, уже разобранным в [clear-candidate-analysis.md](clear-candidate-analysis.md):
+Относительно базы прямого сравнения `zanthp.1366x768.exe`: 6 изменённых диапазонов, суммарно 58 байт. Clear candidate содержит четыре самостоятельных модуля: FIX_MINIMIZE_CRASH, FIX_FAIRY_LEVEL_60, FIX_SPELL_DAMAGE3 и MOD_SPECIAL_ELEMENT_SPELL.
 
-- `FIX_MINIMIZE_CRASH`: `0x3489`, 7 NOP;
-- `FIX_FAIRY_LEVEL_60`: `0x92BA4` и `0x19435`, две обязательные части;
-- `FIX_SPELL_DAMAGE3`: `0x4B527`, `46 → 50`;
-- `MOD_SPECIAL_ELEMENT_SPELL`: блок около `0x92CD2`, 20 байт.
+**Сводный профиль образца и сравнение с другой базой:** [Clear EXE candidate](../../modifications/candidates/clear-exe-profile.md).
 
-Байты подтверждены сравнением; это не равнозначно независимому повторному игровому тесту.
+Индивидуальные функциональные и технические сведения находятся в спецификациях соответствующих модификаций:
+- [FIX_MINIMIZE_CRASH](../../modifications/other/fix-minimize-crash.md);
+- [FIX_FAIRY_LEVEL_60](../../modifications/progression/fix-fairy-level-60.md);
+- [FIX_SPELL_DAMAGE3](../../modifications/spells/fix-spell-damage3.md);
+- [MOD_SPECIAL_ELEMENT_SPELL](../../modifications/spells/mod-special-element-spell.md).
 
 ### 5.2 Help Tables
 
@@ -249,7 +250,7 @@ Runtime-проверка не проводилась. Этот образец о
 
 - [Идентификация исследуемых EXE](executable-samples.md)
 - [Сопоставление трёх ранних кандидатов](candidate-cross-comparison.md)
-- [Анализ Clear candidate](clear-candidate-analysis.md)
+- [Clear EXE candidate](../../modifications/candidates/clear-exe-profile.md)
 - [Реестр модификаций](../../modifications/registry.md)
 
 
