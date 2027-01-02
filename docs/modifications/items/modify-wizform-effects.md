@@ -22,12 +22,16 @@
 - [Research](add-item-exp-effect/Research.md) — алгоритм нового обработчика.
 - [Patch](add-item-exp-effect/Patch.md) — бинарные изменения.
 
-## Resurrection — ID 16 и HP guard
+## ITEM_RESURRECTION_FLOW — предварительное воскрешение и HP guard
 
-Resurrection candidate — отдельное изменение, которое предварительно выполняет найденное действие ID 16 и добавляет HP guard для ID 1, 2, 7, 8 и 17.
+Одна `feature`, объединяющая два связанных изменения порядка применения предметов:
+- предварительное выполнение действия `0x3B / 16 / -1` до обычного прохода;
+- HP guard для ID 1, 2, 7, 8 и 17 при текущем HP = 0.
 
-- [Технический анализ Resurrection candidate](../../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md).
-- Отдельная папка README/Research/Patch ещё не создана; до её миграции этот отчёт остаётся основным техническим источником кандидата.
+- [README](item-resurrection-flow/README.md) — назначение, ограничения и прогресс.
+- [Research](item-resurrection-flow/Research.md) — алгоритм candidate и взаимодействие с оригинальным кодом.
+- [Patch](item-resurrection-flow/Patch.md) — известные перенаправления; точный section header и payload пока не восстановлены.
+- [Технический анализ candidate](../../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) — первичный статический отчёт.
 
 ## Связь реализаций
 
@@ -35,7 +39,7 @@ Resurrection candidate — отдельное изменение, которое
 
 Обе модификации используют одну базовую область секции `.itemfx` и не могут быть реализованы наложением двух самостоятельных Patch-рецептов без интеграции payload и перенаправлений в одну секцию.
 
-Resurrection candidate также перенаправляет ID 1/8, но с другой целью — добавить HP guard. Это отдельное изменение, требующее согласования обработчиков при интеграции.
+`ITEM_RESURRECTION_FLOW` также перенаправляет ID 1/8, но с другой целью — добавить HP guard. При интеграции требуется согласовать эти обработчики с `FIX_ITEM_EXP_LIMIT`.
 
 ## Оригинальный механизм
 
