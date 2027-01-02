@@ -1035,3 +1035,13 @@ Two overlays are drawn through the same helper:
 - If Book selected CardId `+0x194` equals this CardId, glyph `0` is drawn using context `rootScreen+0x08+0x1010`, offset by `(-2,-2)` pixels.
 
 **Porting dependency:** reproduce the original UI icon-atlas contexts and glyph rendering (or provide a deliberate replacement atlas with the same CardId mapping). A per-Fairy 3D model thumbnail is not the original grid-card rendering path; the 3D ActorEx model is used only in the separate details preview.
+
+#### High-ID InventoryCard creation: reconciliation filter is caller-specific
+
+The Book builder only sees entries already present in rootScreen `+0x7C`; the `<0x4D` EntityId limit is not part of the Book grid itself.
+- Inventory manager subobject has vtable `0x005A6CF0` at base `+0xB4`; its methods recover the containing object with `this-0xA8` and operate on the same collection at base `+0x7C`.
+- Reconciliation method `0x46D282` enumerates FBS01 rows, checks whether their CardId already exists in `+0x7C`, and only for missing rows applies `EntityId < 0x4D` before calling vtable slot `+0x54` (`0x46C16C`) to create an InventoryCard entry.
+- The same inventory-manager vtable has another method at slot `+0xEC` (`0x46C560`). Its body also allocates an InventoryCard-sized object (`0x324` bytes) and inserts it into the `+0x7C` collection through `0x439960`; no `<0x4D` EntityId check is visible in this method.
+- Generic virtual calls to slot `+0xEC` exist at `0x4076FB`, `0x4091BA`, and `0x490013`, but static receiver-vtable identity is not established for these sites. They cannot yet be cited as confirmed high-ID Fairy insertion paths.
+
+**Conclusion:** the `<0x4D` restriction is confirmed for automatic FBS01 reconciliation, not as a universal invariant of the InventoryCard collection. A high-EntityId entry could still reach the Book through another producer or a loaded inventory state; the exact producer remains open. If present, the original Book grid still places it at its absolute CardId row with no pagination.
