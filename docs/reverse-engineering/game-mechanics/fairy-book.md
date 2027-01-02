@@ -775,3 +775,19 @@ For MHP 0–99, the computed index is `-1`; the pointer read comes from `0x005CA
 - `zzre/game/uibuilder/UIBuilder.cs`: `GetLightsIndicator` creates `value` filled markers and `5-value` empty markers. This formula has no `-1` offset and therefore does not reproduce the original EXE's negative index for MHP below 100.
 
 **Still open:** actual MHP values in the user's FBS01 dataset; whether the separate patch-note bands 149/150–299/300–449/450–599/600+ belong to a later patch; and runtime confirmation of the access violation.
+
+#### Other Fairy Book rating fields and exact FBS01 property map
+
+The remaining stat lookups in `0x487EDC` are direct field-index reads rather than the MHP scaling calculation:
+- `0x4929B7` → property `0x10` (16), fallback 5: MHP.
+- `0x492AC8` → property `0x13` (19), fallback 0: movement speed.
+- `0x492AE7` → property `0x14` (20), fallback 0: jump power.
+- `0x492B06` → property `0x15` (21), fallback 0: critical-hit rating.
+- `0x492A63` → property `0x0F` (15): Info text.
+- `0x492A88` and `0x492AA8` → properties `0x11` (17) and `0x12` (18): evolution class/variant fields used for the evolution text path.
+
+All four rating categories reuse the five-entry marker table at `0x005CAE98`. The three enum-style ratings are used directly as indices and their accessors default to zero when the field is absent. MHP is the exceptional one: it is converted by `min(MHP,500)/100 - 1`, and its accessor defaults to 5. This makes the MHP branch the specifically confirmed negative-index path; out-of-range enum data could still produce an invalid index, but that is a separate malformed-data case.
+
+**UID discrepancy against zzio:** the original EXE uses label UID `0x82D2BCB1` for the fourth rating at `0x4880A1`; `zzre/game/systems/ui/ScrBookMenu.cs` currently lists `0xB6CA5A11` for its fourth `UIDStatNames` entry (`Special`). The first three stat UIDs align with the corresponding zzio comments, but the fourth does not. Do not silently substitute the zzio UID when documenting the original EXE.
+
+**FBS01 schema cross-check:** `zzio/db/FairyRow.cs` maps indices 15–21 as `Info`, `MHP`, `EvolCId`, `EvolVar`, `MovSpeed`, `JumpPower`, and `CriticalHit`. The original EXE's accessors use the same numeric indices for these fields. This is a strong schema cross-check, while remaining an external reimplementation reference rather than proof of identical code.
