@@ -132,6 +132,16 @@
 - **Основной документ:** [fairy-book.md](game-mechanics/fairy-book.md). **Сырые FBS01-данные:** [аудит исходных FBS](../../references/fbs-original-resource-audit.md).
 
 ---
+### EXE-MOD-001 — ITEM_RESURRECTION_FLOW candidate: полный бинарный diff
+
+- **Статус:** подтверждено статическим сравнением и побайтной повторной сборкой конкретного модифицированного EXE. Это подтверждает состав candidate, но не runtime-поведение и не механику оригинала.
+- **База:** `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+- **Candidate:** `zanthp.1366x768_resurrection_candidate.exe`, SHA-256 `0f3daf3611fe211a3c5dfad54b736487c9cef079f1e174cf65495a8004800ff3`.
+- **Результат:** добавлена PE32-секция `.aifix` (RVA `0x282000`, VA `0x682000`, FO `0x253000`, VirtualSize `0x116`, raw size `0x1000`). Перенаправлен CALL по VA `0x47307B` на `0x682081`; таблица modifyWizform перенаправляет ID 1/2/7/8/17 на HP wrapper `0x6820C1`, ID 16 на `0x682106`. Payload дизассемблирован; точные байты, section header и PE changes приведены в [ITEM_RESURRECTION_FLOW Patch.md](../modifications/items/item-resurrection-flow/Patch.md).
+- **Воспроизводимость:** diff состоит из 18 диапазонов / 4 135 байт (18 байт PE headers, 21 байт hook/table, 4 096 байт новой секции). Повторная сборка из указанной базы побайтно совпала с candidate и дала тот же SHA-256.
+- **Граница:** поиск покрывает только форму `0x3B / 16 / -1`; тестовый сценарий и подтверждённый SHA игрового запуска не сохранены. Совместимость с EXP wrappers ID 1/8 и runtime-охват остаются открытыми. Candidate основан на обычной 1366x768 базе и не содержит `HELP_TABLES_FIX`.
+- **Основной документ:** [resurrection-candidate-analysis.md](exe-analysis/resurrection-candidate-analysis.md); функциональная спецификация — [ITEM_RESURRECTION_FLOW README](../modifications/items/item-resurrection-flow/README.md).
+
 ## 3. Подтверждено игровыми тестами и пользовательскими исследованиями
 
 > Эти сведения происходят из заметок прежних разговоров и пользовательских тестов. Если не указаны точный SHA образца, версия игры, сценарий и диагностический лог, они считаются подтверждёнными в рамках зафиксированного теста, но ещё не полностью воспроизводимыми третьим лицом.
