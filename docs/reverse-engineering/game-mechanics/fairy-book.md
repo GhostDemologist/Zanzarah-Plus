@@ -1013,3 +1013,15 @@ The underlying model actor created by `0x4099C7`/`0x4136BC` is not only a local 
 - Actor destructor `0x413769` calls `0x50CD00` with callback `0x413940` to unregister/release the observer, then releases animation/resource references at `+0x1C/+0x18` through `0x52C110` and releases its base resource wrapper through `0x49F398`.
 
 **Porting dependency:** destroying or replacing a Book Body/Wings actor must go through the original actor destructor/lifetime path so its resource observer is removed before the resource wrapper is released. Copying the model pointer or freeing the wrapper directly would leave a stale observer in the resource's intrusive list. This observer system is separate from the still-unlocated global 3D render submission.
+
+#### Grid draw loop has an unchecked 200-byte CardId duplicate bitmap
+
+Draw routine `0x470547` allocates `0xDC` bytes of stack space, then zeroes exactly `0x32` DWORDs (`50×4 = 200` bytes) with `rep stosd`. Those 200 bytes are used as a per-call duplicate-suppression bitmap indexed directly by CardId:
+- For each inventory entry, the routine obtains the FBS01 CardId, extracts its high WORD into `EDI`, and reads `BYTE [EBP-0xDC+EDI]`.
+- If the byte is zero, the card is drawn and the routine sets `BYTE [EBP-0xDC+EDI] = 1`; subsequent duplicate entries with the same CardId are skipped.
+- There is no range check before either access. The zeroed bitmap covers CardId `0..199`.
+- Although the function reserves `0xDC` (220) bytes total, the remaining 20 bytes are locals at `EBP-0x14..EBP-0x04`, not bitmap capacity. CardId `200..219` therefore aliases local variables; CardId `220+` reaches saved frame data and potentially the return address.
+
+**Confirmed memory-safety boundary:** the original draw loop assumes CardId is below 200. This is independent of the visible-grid limit: CardId 90+ may be off-screen due fixed viewport, while CardId 200+ additionally causes an unchecked stack-buffer access. CardIds 140/141 from the raw FBS01 sample are within the 200-byte bitmap but outside the visible grid; they do not trigger this particular buffer overflow.
+
+**Porting requirement:** a replacement grid must use a dynamically sized set/bitset or explicitly validate CardId before duplicate suppression. Do not copy the original fixed stack bitmap without preserving its bounds.
