@@ -1071,3 +1071,14 @@
 - **Подтверждено:** inventory manager vtable 0x005A6CF0 is embedded at base+0xB4 and operates on collection base+0x7C. Reconciliation 0x46D282 filters missing FBS01 rows to EntityId<0x4D before calling slot +0x54 (0x46C16C); 0x46C16C itself has no visible EntityId upper-bound check. Another slot +0xEC method (0x46C560) also allocates/inserts a 0x324-byte InventoryCard-like object into +0x7C without a visible <0x4D bound.
 - **Не подтверждено:** generic slot+0xEC callsites 0x4076FB, 0x4091BA and 0x490013 target this inventory manager; they are not yet proven high-ID Fairy insertion paths.
 - **Следствие:** high EntityId is not proven globally forbidden by the InventoryCard collection; only automatic FBS01 reconciliation is bounded.
+
+### RESEARCH-F-044 — BookFix paging hooks safely remap global CardId to local page cell
+
+- **Основной документ:** [BookFix / ZBook](../modifications/other/book-fix-zbook.md), §§2–3 and 11.
+- **Дополнительный патч-компонент:** [Fairy Book ordinal-range handler](../modifications/other/fairy-book-ordinal-range-fix.md), §6.
+- **Журнал:** [BookFix candidate paging hooks and bitmap interaction (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Образцы:** base `zanthp.1366x768.exe` SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`; candidate `zanthp.1366x768_book_fix.exe` SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`; vanilla `zanthp.exe` SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Подтверждено:** candidate-vs-base has eight JMP hooks plus one resource pointer operand change; page size 81; hit-test adds page offset; draw loop filters by page and uses localCell 0–80 for original 200-byte duplicate bitmap, while preserving global EntityId for glyph/selection. Arrow row is y405–450, x0–405; arrow sprites at x0/360. Active navigation uses configured Pages 1–999; dead 0x6820F6 block with hardcoded 5 has no references.
+- **Следствие:** BookFix adds pagination and prevents the original global-CardId stack bitmap overflow by using local page index.
+- **Ограничения:** candidate does not change host reconciliation EntityId<0x4D filter or MHP rating path/table; current-HP crash and Health threshold patch-note claims are not implemented in this candidate.
+- **Открыто:** runtime tests; missing COLnnnT/DND assets; global arrow wrapper shutdown ownership; behavior with multiple Book instances.
