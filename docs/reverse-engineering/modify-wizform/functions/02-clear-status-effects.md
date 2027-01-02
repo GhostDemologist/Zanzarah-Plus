@@ -17,4 +17,4 @@
 
 Внешние примеры zzdocs (например, poisoned/frozen/burned) не считаются доказательством полного набора состояний оригинального EXE.
 
-**Источник:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6, 6.2.
+**Источник:** [modifyWizform/Main.md](../Main.md), §§3, 5–6.
