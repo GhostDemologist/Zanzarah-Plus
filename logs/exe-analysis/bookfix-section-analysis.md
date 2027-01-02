@@ -6552,3 +6552,55 @@ Candidate does not modify `0x46D282`/`0x46C16C`/`0x46C560`, so the automatic FBS
 Candidate also leaves the Book MHP path `0x487EDC → 0x4929B7`, formula `min(MHP,500)/100-1`, and table `0x005CAE98` unchanged. It does not implement the known MHP<100 negative-index fix or the reported new Health-rating thresholds. The patch-note statement about current runtime HP below 100 remains unattributed to this candidate.
 
 **Status:** static implementation of pagination and grid safety is reconstructed; runtime behavior, missing asset handling, multiple Book instances, and arrow wrapper shutdown ownership remain untested/open.
+
+## 2027-01-02 — Exact MHP index instruction and lower-bound patch candidate
+
+### Inputs and identity
+
+- Vanilla: `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- 1366x768 baseline: `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+- BookFix: `zanthp.1366x768_book_fix.exe`, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`.
+- Clear variant: `zanthp.1366x768_clear.exe`, SHA-256 `35a2131ed68f968bba3e2d48b987eead0e099780180ed1ff5e2d9ac9c12134f5`.
+- Item/EnemyXP prototype: `zanthp.1366x768_itemfx_enemyxp_prototype.exe`, SHA-256 `c94dce9b16a87c7149a79f1c0ccda8effbdad77f328319fe5909d3b8e9992e7d`.
+
+### Static disassembly result
+
+The getter `0x4929B7` does not calculate the Book rating. It checks property `0x10`, returns its DWORD in EAX, or returns fallback 5 if absent. The transform occurs in caller `0x487EDC`:
+
+- `0x487F43`: call getter `0x4929B7`.
+- `0x487F48–0x487F5E`: clamp returned value to 500.
+- `0x487F60–0x487F64`: signed divide by 100.
+- `0x487F6E`: `mov ebx,eax`; EBX becomes the local rating-table index candidate.
+- `0x487F70`: `dec ebx`; quotient zero becomes -1.
+- `0x487FA3`: `push DWORD PTR [ebx*4+0x005CAE98]`.
+
+The precise fault-producing operation is therefore the decrement at VA `0x487F70`, while `0x4929B7` is the MHP field accessor.
+
+### Static patch construction
+
+The original bytes at VA `0x487F70` are `4B E8 CC 4F 00` (`DEC EBX` plus the first four bytes of the following call to `0x48CF42`). A 14-byte NOP alignment gap exists at VA `0x4B4622–0x4B462F`, between the RET at `0x4B4621` and the next function at `0x4B4630`. Whole-.text disassembly found no existing call/jump target to `0x4B4622`.
+
+The candidate redirects VA `0x487F70` with `E9 AD C6 02 00` to the cave. The cave bytes are:
+
+```
+4B 79 01 43 E8 17 89 FD FF E9 46 39 FD FF
+```
+
+Decoded:
+- `dec ebx`
+- `jns +1` (skip the next instruction when the decremented index is nonnegative)
+- `inc ebx` (restore quotient-zero case to index 0)
+- replay `call 0x48CF42`
+- jump back to `0x487F76`
+
+This preserves the displaced call and continuation. For nonnegative MHP values, it changes only the former -1 case to 0; all MHP values >=100 retain their original index. The five entry bytes and 14-byte NOP gap were also confirmed identical in all four supplied modified variants listed above, so the same patch layout is available there if needed.
+
+### Candidate artifact and verification boundary
+
+A local candidate was assembled from vanilla:
+- File: `zanthp.mhp_lower_bound_candidate.exe`
+- SHA-256: `c087312bdefde519662604a7b02896de80fdcac6758ca46774d4dec3c0f353dd`
+- Only two byte ranges changed: VA `0x487F70–0x487F74` (5-byte detour) and VA `0x4B4622–0x4B462F` (14-byte stub).
+- Static disassembly confirms the detour, stub, replayed call, and return target.
+
+No runtime test was performed. The compact sequence handles quotient zero (MHP 0–99) but does not normalize malformed negative MHP values. Required runtime tests: MHP 1, 99, 100, 199, 200, and 500; confirm the displayed marker count and absence of a crash. This is a candidate fix, not an implemented/validated project modification.
