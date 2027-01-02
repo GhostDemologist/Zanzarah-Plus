@@ -978,3 +978,11 @@
 - **Подтверждено:** Book+0x180 is an activation-scoped COL000T sprite created by 0x5637DA using global resource manager 0x005EF440, positioned by 0x5639C2/0x56399F, and released by 0x56397B during 0x47087B cleanup. Book+0x198 is a persistent text-state object initialized by 0x47E70C; vtable 0x005A7300 slots 0/1 draw/update through 0x47E7A9/0x47E75C; deactivation 0x47E7D5 resets its state but does not free it. Final Book base destructor destroys its child manager.
 - **Lifecycle:** +0x180 sprite per activation; +0x198 text-state persists and resets; +0x164 details child is destroyed/recreated per activation.
 - **Открыто:** exact semantic/text content of the +0x198 object and full child-manager registration path.
+
+### RESEARCH-F-032 — Fairy Book grid geometry and CardId selection key
+
+- **Основной документ:** [Fairy Book: grid geometry and CardId-based selection](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, grid geometry and CardId correction (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** grid origin +0x184=width/2-94 and +0x188=height/2-174 from 640×480 reference; 9 columns, 45px cells; hit-test width 405 and height 426. Details anchor +0x18C=width/2-299, +0x190=0 passed through 0x4886F6 to child +0x138/+0x13C. Book local list +0x170 contains inventory-card pointers with CardId WORD at entry+0x06. Mouse handler 0x47037D computes CardId, searches the list, and calls 0x487EDC; details child +0x12C and Book +0x194 store CardId, and FBS01 row is resolved by property 3.
+- **Correction:** +0x12C/+0x194 are CardId keys, not local list indices.
+- **Открыто:** reason for 21px vertical hit-test margin; exact UI role of +0x18C/+0x190 details anchor; actual CardId range/order in the current FBS01 dataset.
