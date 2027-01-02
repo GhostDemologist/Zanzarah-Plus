@@ -1001,3 +1001,11 @@
 - **Подтверждено:** original Book Hit Points rating reads FBS01 property 16 (MHP), not InventoryFairy currentMHP at +0x5C. MHP 0–99 triggers the separate negative table-index/invalid-pointer path described in RESEARCH-F-023.
 - **Не подтверждено:** that this is the same defect as the patch-note crash for current runtime HP below 100; a distinct currentHP-dependent path remains possible. The reported 149/150–299/300–449/450–599/600+ threshold change is not attributed to a binary.
 - **Открыто:** identify patch-note executable by SHA and locate any Book path reading InventoryFairy currentMHP.
+
+### RESEARCH-F-035 — Original Book has fixed CardId grid and no pagination
+
+- **Основной документ:** [Fairy Book: original Book has no CardId pagination or scroll offset](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, fixed CardId grid and pagination limit (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** Book object size 0x19C ends at selected CardId +0x194 and text-state pointer +0x198. Grid origin +0x184/+0x188 is initialized once; 0x470547 draws all local entries at absolute CardId/9 and CardId%9 positions; 0x47037D maps mouse directly to absolute CardId in fixed 405×426 hit-test bounds; 0x470460 has no page/scroll handling. CardId 90 starts at row 10, 450px from origin, outside hit-test height.
+- **Следствие:** original Book does not paginate; CardIds beyond the viewport cannot be selected through the original grid.
+- **Открыто:** whether patch-note 'ordinal >90' corresponds to CardId >90; meaning of the partially hit-testable CardId row 81–89.
