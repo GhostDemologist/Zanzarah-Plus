@@ -42,7 +42,6 @@
 ## Текущие материалы
 
 - [Реестр модификаций](registry.md) — текущая сводная карта известных модулей, технических источников и статусов.
-- [Каталог v0.2 — архивный исторический документ](../archive/obsolete/modifications-catalog-v0.2-2026-12-11.md). Его первоначальные описания сохранены для происхождения решений; текущие статусы находятся в реестре, а технические доказательства — в профильных отчётах.
 - [MOD_INVENTORY_CAPACITY](Fixes/02-inventory-capacity/README.md) — увеличение ёмкости InventoryCard collection с 1500 до 1 048 576.
 - [MOD_GOLD_AND_MODEL_LIST_LIMIT](Fixes/01-gold-model-list-limit/README.md) — профиль увеличения лимита коллекций объектов сцены; scope ещё не прослежен.
 - [MOD_ELEMENT_EFFECTIVENESS_TABLE](Extensions/01-element-effectiveness-table/README.md) — пользовательская таблица коэффициентов эффективности стихий; семантика индексов требует подтверждения.
@@ -51,8 +50,8 @@
 - [ADD_ITEM_EXP_EFFECT](Extensions/04-item-exp-effect/README.md) — отдельная модификация, добавляющая новый эффект ID 3, отсутствующий в оригинальном обработчике.
 - [ITEM_RESURRECTION_FLOW](Fixes/06-item-resurrection-flow/README.md) — предварительное выполнение действия воскрешения и HP guard для отдельных эффектов на мёртвой фее.
 - [HELP_TABLES_FIX](Extensions/02-help-tables/README.md) — расширение переключаемых таблиц справки с пяти до десяти.
-- [modifyWizform: индекс эффектов предметов](items/modify-wizform-effects.md) — связи этих двух изменений с отдельным Resurrection candidate.
-- [BOOK_FIX / ZBook](Fixes/03-book-fix-zbook/README.md) — профиль отдельной Fairy Book; подробная статическая реконструкция остаётся в [техническом документе](other/book-fix-zbook.md).
+- [modifyWizform: индекс эффектов предметов](modify-wizform-effects.md) — связи независимых изменений ID 1/8, ID 3 и Resurrection candidate.
+- [BOOK_FIX / ZBook](Fixes/03-book-fix-zbook/README.md) — профиль отдельной Fairy Book; подробная статическая реконструкция находится в [Research.md](Fixes/03-book-fix-zbook/Research.md).
 - [FIX_FAIRY_BOOK_MHP_MINIMUM](Bugs/04-fairy-book-mhp-minimum/README.md) — clamp отрицательного индекса MHP; candidate существует, runtime-тест требуется.
 - [FIX_FAIRY_NAME_CYRILLIC](Fixes/07-fairy-name-cyrillic/README.md) — предварительная спецификация поддержки кириллицы в «Магии имён».
 - [FIX_MINIMIZE_CRASH](Fixes/04-minimize-crash/README.md) — профиль NOP-правки сворачивания окна.
@@ -63,7 +62,7 @@
 
 ## Шаблон индивидуальной спецификации
 
-Для новых и перерабатываемых модификаций использовать [единый шаблон](template.md). Проверка структуры выполнена на [FIX_ITEM_EXP_LIMIT](Bugs/03-item-exp-limit/README.md), [ADD_ITEM_EXP_EFFECT](Extensions/04-item-exp-effect/README.md) и [ITEM_RESURRECTION_FLOW](Fixes/06-item-resurrection-flow/README.md). Каждая использует README, Research и Patch по единому шаблону. Старые документы будут мигрировать по мере переноса содержания и проверки ссылок.
+Для новых и перерабатываемых модификаций использовать [единый шаблон](template.md). Проверка структуры выполнена на [FIX_ITEM_EXP_LIMIT](Bugs/03-item-exp-limit/README.md), [ADD_ITEM_EXP_EFFECT](Extensions/04-item-exp-effect/README.md) и [ITEM_RESURRECTION_FLOW](Fixes/06-item-resurrection-flow/README.md). Каждая использует README и соответствующие Research/Patch при наличии самостоятельного технического обоснования или бинарных изменений. Отдельные исторические спецификации, дублировавшие профильные README, перемещены в архив.
 
 ## Разделение ответственности
 
