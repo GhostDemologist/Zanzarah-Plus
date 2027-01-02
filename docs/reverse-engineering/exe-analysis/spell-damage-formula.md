@@ -726,3 +726,24 @@ The record pointer is taken from the Critical Hit Behaviour table, not the Suppo
 
 **Implication for the Critical A hypothesis:** the conditional restore can occur on a successful critical roll when the spell has a valid Critical Hit Behaviour record. If the currently active Behaviour is Critical A (Type ID 1), its multiplier can be restored before this same hit reads +0x31C. This makes repeated critical hits with a Critical Hit Behaviour a much more specific candidate than generic incoming-Behaviour registration. It still does not prove that the user's tested hits meet the conditions or that the active record at +0x2EC is Type ID 1.
 
+### 22.13. Original EXE descriptor values for Critical A indices 0x01–0x05
+
+The Critical Hit Behaviour descriptors are constructed by the original EXE initializer around 0x00499C20–0x0049AC9F. The descriptor constructor at 0x00499B7E stores:
+- constructor argument 1 at record +0x04 (the Behaviour Type ID used by the dispatcher);
+- constructor argument 5 at record +0x1C (the float coefficient read by the Type ID 1 activation handler);
+- constructor argument 6 at record +0x20 (the duration field).
+
+The first six descriptors are contiguous at base 0x005FEA50 with stride 0x2C. For indices 0x01–0x05, the initializer passes Type ID 1, the following coefficient at +0x1C, and duration 5000 at +0x20:
+
+| Critical Hit Behaviour index | Record VA | Type ID (+0x04) | Multiplier (+0x1C) | Duration (+0x20) |
+|---:|---:|---:|---:|---:|
+| 0x01 | 0x005FEA7C | 1 | 1.2 | 5000 |
+| 0x02 | 0x005FEAA8 | 1 | 1.4 | 5000 |
+| 0x03 | 0x005FEAD4 | 1 | 1.6 | 5000 |
+| 0x04 | 0x005FEB00 | 1 | 1.8 | 5000 |
+| 0x05 | 0x005FEB2C | 1 | 2.0 | 5000 |
+
+This is direct static evidence from the original executable's descriptor initialization, independent of the external zzdocs/zzio descriptions. It confirms that Critical A indices 0x01–0x05 are all Type ID 1 records, that the value used by the activation handler at record +0x1C is the damage multiplier, and that the descriptor duration is 5000.
+
+Combined with §§22.11–22.12, the mechanism is now clear at the static level: a successful critical roll with a valid Critical Hit Behaviour index 0x01–0x05 supplies a Type ID 1 descriptor; the hit-result function can restore the currently active Type ID 1 Behaviour before applying the current hit's damage, then enqueue the new descriptor. This explains how repeated critical hits can repeatedly restore the previous Critical A multiplier before the damage calculation. It remains a runtime hypothesis for the user's specific test until the relevant active record and +0x31C value are observed in-game.
+
