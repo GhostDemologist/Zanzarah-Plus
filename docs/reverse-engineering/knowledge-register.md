@@ -851,3 +851,14 @@
 - **Гипотеза:** если active receiver Behaviour в этот момент — Critical A (Type ID 1), повторное critical hit событие с валидным Critical Hit Behaviour восстанавливает +0x31C перед расчётом текущего урона.
 - **Не установлено:** critical-roll outcome в пользовательском тесте, Spell Behavior index, active Behaviour Type ID и runtime +0x31C на 0x0042E4B1.
 
+### RESEARCH-F-018 — значения оригинальных EXE-дескрипторов Critical A 0x01–0x05
+
+- **Основной документ:** [Формула урона и дескрипторы Critical A, §§22.12–22.13](exe-analysis/spell-damage-formula.md).
+- **Журнал:** [Critical A, §14.103](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md#14103-оригинальный-exe-дескрипторы-critical-a-0x01-0x05-имеют-type-id-1-и-множители-×12-×20).
+- **Образец:** оригинальный zanthp.exe, SHA-256 1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc.
+- **Статус:** подтверждено статическим анализом initializer оригинального EXE.
+- **Подтверждено:** constructor 0x00499B7E сохраняет Type ID в record +0x04, коэффициент в +0x1C, duration в +0x20. Дескрипторы Critical A 0x01–0x05 — все Type ID 1; множители соответственно 1.2, 1.4, 1.6, 1.8, 2.0; duration каждого — 5000.
+- **Следствие:** activation handler Type ID 1 умножает receiver+0x31C на record+0x1C; поэтому таблица EXE непосредственно подтверждает коэффициенты Critical A, используемые этим обработчиком.
+- **Гипотеза:** повторное critical hit событие с одним из индексов 0x01–0x05 при активном Critical A может вызвать restore до расчёта урона и временно вернуть +0x31C к исходному значению.
+- **Не установлено:** конкретный Spell.Behaviour index и runtime state на пользовательском попадании.
+
