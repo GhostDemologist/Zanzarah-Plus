@@ -4377,3 +4377,45 @@ Expiry проверяется в `0x0042E62E`; для текущего Type ID 1
 5. При runtime-проверке отдельно фиксировать +0x2EC, +0x2F8, +0x31C, список +0x29C, +0x304, +0x303 и HP до/после hit. Не сводить «эффект зарегистрирован», «эффект активен» и «множитель применён к HP» к одному наблюдению.
 
 **Статус:** уточнение статической модели; повторное восстановление активного Critical A подтверждено, удаление предыдущих pending-записей не обнаружено. Runtime-причина пользовательского симптома остаётся открытой.
+
+
+## 14.97. Зачем restore dispatcher сбрасывает Critical A, если других Attack Behaviour damage multipliers не найдено
+
+### Уточнение исходного вопроса
+
+В исследованной системе не найден второй Attack/Critical Behaviour Type ID, который увеличивал бы обычный incoming damage через combatant+0x31C. Это поле используется Type ID 1 (Critical A) и затем читается в основном HP-application path 0x0042E384. Support Behaviour modifiers относятся к другому этапу: их значения участвуют в формировании/коррекции damage result до передачи результата в HP application. Они не являются альтернативными писателями +0x31C.
+
+Однако из этого не следует, что вызов restore helper избыточен. Restore выполняется не для переключения между двумя damage multipliers, а как общий cleanup текущего active Attack/Critical Behaviour перед заменой active slot, при expiry и перед dispatch следующей due-записи.
+
+### Сопоставление с другими Active Type IDs
+
+В журнале §§14.62–14.63 и knowledge-register EXE-F-035 уже подтверждены Active Behaviour Type IDs, которые меняют другие поля:
+- Type ID 2 — movement field [combatant+0x58]+0x2C;
+- Type ID 3 — spell-loadup field [combatant+0x280]+0x18;
+- Type ID 4 — jump current/max ratio;
+- Type ID 5 — два associated counter fields +0x1C;
+- Type ID 11 — No critical hits, изменяет [combatant+0x284]+0xC8;
+- Type IDs 17–21 — condition state в component+0x68 и связанные поля/flags (см. EXE-F-034).
+
+Это не дополнительные способы увеличения урона. Это доказательство того, что общий Active Behaviour dispatcher обслуживает разнородные временные изменения состояния combatant. Для Type IDs 2, 3 и 11 есть restore handlers; для некоторых типов используются one-shot режимы или отдельные cleanup paths.
+
+### Почему нужен restore +0x31C
+
+1. Когда текущий active record имеет Type ID 1, 0x0042E701 обязан вернуть сохранённый multiplier из +0x2F8 в +0x31C, иначе Critical A останется действовать после окончания или замены эффекта.
+2. Restore helper вызывается по общему lifecycle-протоколу: он смотрит на Type ID текущего active record и выполняет соответствующий cleanup. Он не обязан знать, что следующий record тоже Type ID 1 или что следующий эффект вообще связан с уроном.
+3. Следовательно, наличие restore ветки для +0x31C объясняется тем, что предыдущий эффект мог быть Critical A, а не наличием другого эффекта, который собирается записать в +0x31C.
+4. Если следующая запись также Critical A, текущая реализация сначала снимает прежний множитель, а затем откладывает новую активацию на 250 ms. Это поведение можно интерпретировать как replace/refresh через общий слот, но корректность такого решения для повторного наложения не доказана.
+
+### Разграничение Support Behaviour и HP application
+
+Support Behaviour record используется на стадии damage-result calculation / modifiers (включая outgoing damage, incoming damage reduction, critical threshold/damage factors и reflect-related behavior). Critical A +0x31C — receiver-side multiplier на downstream HP-application stage в 0x0042E384, после формирования signed delta и до 0x00439643.
+
+Таким образом, два семейства могут оба влиять на итоговое изменение HP, но делают это в разных точках pipeline и через разные данные. Не следует описывать Support Behaviour как конкурирующий writer или замену +0x31C.
+
+### Вывод и оставшийся вопрос
+
+Restore +0x31C сам по себе не выглядит бессмысленным и не требует существования другого damage multiplier: это cleanup следа предыдущего Critical A при завершении/замене общего active Behaviour. Потенциальный дефект, если он есть, находится не в факте восстановления как таковом, а в политике lifecycle: почему повторная регистрация (в том числе повторного Critical A) немедленно снимает active effect и запускает новый 250-ms delay вместо простого продления/обновления срока действия или независимого накопления.
+
+Это остаётся вопросом ожидаемой игровой семантики. Статический код подтверждает replace/restore policy; он не доказывает, что эта policy ошибочна. Для локализации наблюдаемого бага нужно выяснить, происходит ли повторная регистрация до истечения эффекта, каков Type ID следующей записи и успевает ли consumer активировать новую запись.
+
+**Статус:** уточнена интерпретация общего restore dispatcher. Другие Attack Behaviour damage multipliers не обнаружены; Support Behaviour отделён от receiver-side +0x31C HP application. Runtime root cause не установлен.
