@@ -610,3 +610,55 @@ No other direct +0x303 stores were found in the scanned .text. This is an explic
 **Implication:** +0x303 is a separate HP-update enable gate, not a Critical A status field. Its group-level clear can suppress HP updates entirely, while +0x304 controls status-list updates/dispatch and causes active Behaviour restoration when disabled. The gameplay transition and timing that invoke 0x004CD000 remain open.
 
 Detailed evidence is recorded in journal §14.86.
+
+
+## 22.10. Detailed dataflow: signed hit delta → Critical A → HP component
+
+This section narrows the question from the formula itself to the exact path that turns its signed integer result into a change of receiver HP. The addresses below were rechecked against the supplied original `zanthp.exe` (SHA-256 recorded above).
+
+### Caller and pre-application stage
+
+The relevant caller is `0x0043A4B6`:
+
+1. It calls `0x004497C5` at `0x0043A505`, passing the current hit context and a result structure at `[EBX+0x44]`.
+2. It then calls `0x0042E263` at `0x0043A511` with that result and the selected receiver.
+3. If the selected receiver exists, it calls `0x0042E384` at `0x0043A599`. If receiver `+0x301` is nonzero, it makes a second call at `0x0043A5AE` with the combatant arguments swapped; this is the separate Type ID 13 source-side reapplication path documented in §22.9.
+
+The pre-application helper `0x0042E263` reads the signed result at `[result+0]`. For a negative delta it reads current HP and computes the projected value; if that value is below zero, it adds a derived amount to an auxiliary field through `0x004237A5` (which adds to `[object+0xBC]`). It does **not** write the HP component's `+0x5C` field. It is therefore a pre-application/overkill-accounting stage, not the HP update itself.
+
+### Inside `0x0042E384`
+
+The function receives the receiver in ECX/ESI and the result pointer in its first stack argument (EDI):
+
+1. It may prepare a secondary/reflect correction using Support lookup Type ID 12. In that branch it recursively calls `0x0042E384` for the other combatant and subtracts the recursively applied integer amount from the original delta. Thus, in this branch the value later multiplied is a residual delta, not necessarily the untouched `[result+0]`. In the ordinary non-secondary branch, the FPU stack carries the original signed integer delta loaded by `FILD [EDI]`.
+2. Before HP application, the function processes the optional Attack/Critical Behaviour registration. Under its registration conditions, it calls `0x0042E701` and queues the new record through `0x0042EE23`. This registration block is before the later read of `receiver+0x31C`; whether it changes that field in a given hit depends on the active Behaviour state and the registration conditions.
+3. At `0x0042E4A7`, it checks `[receiver+0x303]`. If zero, it discards the pending float delta at `0x0042E4CE`; neither the multiplier read nor the HP updater is reached.
+4. If nonzero, it reads `[receiver+0x31C]` at `0x0042E4B1`, multiplies the current delta at `0x0042E4B7`, converts the result through `0x00535370` at `0x0042E4B9`, and passes the resulting signed integer to `0x00439643` at `0x0042E4C7`.
+
+The order above is a static instruction/call order. It does not by itself establish the runtime value of `+0x31C`, whether a particular hit enters the registration branch, or whether `+0x303` is open for the tested fairy.
+
+### Integer conversion and HP write
+
+`0x00535370` sets x87 rounding-control bits to `11b` temporarily and executes `FISTP`; this is truncation toward zero. The same helper is used at the Critical A multiplication site. Small fractional increases can therefore disappear when converted to an integer delta.
+
+`0x00439643` receives only the HP component in ECX and a signed integer delta on the stack. It adds that delta to component `+0x5C`, clamps the result to `0..[component+0x60]`, and calls `0x0043967C` to recalculate the percentage in `+0x64`. It does not read `combatant+0x31C`; Critical A is exclusively upstream of this generic updater.
+
+### Confirmed blockers / masking points
+
+- **HP-update gate:** `receiver+0x303 == 0` bypasses both Critical A multiplication and `0x00439643`; the delta is discarded in this path.
+- **Multiplier value/order:** when the gate is open, the multiplier actually used is the value present in `receiver+0x31C` at `0x0042E4B1`. Static order alone does not prove what that value is at runtime.
+- **Integer truncation:** `0x00535370` truncates toward zero; a fractional bonus may not change the integer delta.
+- **HP clamping:** the generic updater clamps to zero and max HP; distinct incoming deltas can produce the same final HP at either boundary.
+- **Secondary/reflect correction:** in the Type ID 12 recursive branch, Critical A is applied to the residual delta for the current receiver, while the recursive call applies the other receiver's own multiplier/gate. This must not be conflated with the ordinary single-receiver path.
+
+The duration field for Critical A is `5000` and the pending activation threshold is `+0xFA` (250). Under the game's millisecond interpretation used in this investigation, these correspond to 5 seconds and 0.25 seconds respectively. These timing values describe the effect lifecycle; they do not establish that a particular hit occurred after activation.
+
+### Still open
+
+1. Establish the runtime conditions that call the group routine `0x004CD000`, which clears `+0x303` on the child objects it enumerates, and determine whether the tested fairy is among those objects at the relevant time.
+2. Identify the exact gameplay state/owner represented by `+0x303` for the receiver in the user's scenario.
+3. Trace the active Behaviour state at the instant of `0x0042E4B1`, especially on hits that do **not** register a new Behaviour record.
+4. Determine whether the observed symptom is unchanged-but-nonzero HP loss, no HP change, or saturation at zero; these outcomes point to different stages.
+5. Keep the conditional repeated-Critical-A replacement path from journal §14.98 as one possible way to change `+0x31C` before the read, not as a general explanation until the runtime path is established.
+
+**Status:** the static damage-to-HP dataflow and several distinct gates/masking points are now established. The runtime root cause of the user's Critical A symptom remains open.
