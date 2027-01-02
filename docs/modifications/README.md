@@ -66,6 +66,7 @@
 
 - [Реестр модификаций](registry.md) — текущая сводная карта известных модулей, технических источников и статусов.
 - [Каталог v0.2 — архивный исторический документ](../archive/obsolete/modifications-catalog-v0.2-2026-12-11.md). Его первоначальные описания сохранены для происхождения решений; текущие статусы находятся в реестре, а технические доказательства — в профильных отчётах.
+- [MOD_INVENTORY_CAPACITY](gameplay/inventory-capacity/README.md) — увеличение ёмкости InventoryCard collection с 1500 до 1 048 576.
 - [FIX_ITEM_EXP_LIMIT](items/fix-item-exp-limit/README.md) — единая bug fix для исходных EXP-эффектов modifyWizform ID 1 и ID 8.
 - [ADD_ITEM_EXP_EFFECT](items/add-item-exp-effect/README.md) — отдельная модификация, добавляющая новый эффект ID 3, отсутствующий в оригинальном обработчике.
 - [ITEM_RESURRECTION_FLOW](items/item-resurrection-flow/README.md) — предварительное выполнение действия воскрешения и HP guard для отдельных эффектов на мёртвой фее.
