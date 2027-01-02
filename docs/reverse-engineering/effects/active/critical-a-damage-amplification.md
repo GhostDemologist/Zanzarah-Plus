@@ -160,3 +160,13 @@ For the main hit producer, `entry+0x10 = base time +250`, while the active Behav
 **Reapplication detail:** a new registration calls `0x0042E701` before appending the replacement entry. An already active multiplier is therefore restored immediately; the replacement waits for its +250 threshold. The hit that triggers reapplication then reaches HP application with the restored current multiplier, not with the old or not-yet-active new multiplier.
 
 This is a static control-flow result, not proof of the runtime root cause. See the detailed investigation log §14.94.
+
+## 9. Cancellation by a later Behaviour registration
+
+There is an earlier cancellation path than queue dispatch. In the main hit-result function `0x0042E384`, a new Behaviour registration calls `0x0042E701` before appending the new pending record through `0x0042EE23`. The restore helper reads the currently active record from `combatant+0x2EC); for Critical A (Type ID 1), it restores the saved multiplier from `+0x2F8` to `+0x31C).
+
+Therefore, if Critical A is active and a later hit-result passes the registration gates with another non-null Behaviour record in `result+0x08`, Critical A is removed immediately at registration time. The new record has not yet activated; it still waits for its own +250 threshold. The current hit's HP delta is then processed with the restored multiplier.
+
+Independently, the queue consumer `0x0042EE65` also restores the current active Behaviour before dispatching every newly due record. Group-wide status disable through `0x00422812` → combatant `0x0042E1DA` is a third restore path.
+
+This makes a later Behaviour registration a concrete candidate for premature Critical A cancellation, not merely an expiry issue. It remains unproven which later record, if any, is produced in the user's failing gameplay sequence. See investigation log §14.95.
