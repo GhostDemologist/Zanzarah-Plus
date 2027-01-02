@@ -6431,3 +6431,13 @@ External cross-check only: pinned `zzio/primitives/CardId.cs` at commit `16a1aa9
 The raw FBS01 sample has Fairy `CardId.EntityId` values 0–76, 140 and 141. A separate user inventory report records script ordinals 149/150. The current roster analysis (`level-xp-and-fairy-roster.md`, §§4–6) explicitly says their mapping is unknown and they may belong to different ID spaces.
 
 Therefore the Book grid limitation is confirmed for CardId.EntityIds 140/141, but the BookFix note's phrase 'ordinal numbers above 90' must not be assigned to that same field without evidence. The note may refer to script ordinals; pagination may be designed around a transformed ID or a different roster index. This remains open until the patch artifact or conversion path is identified.
+
+## Original hit-test routine and exact BookFix patch boundary (2027-01-02)
+
+`0x47037D` is the Book mouse hit-test routine, called from `0x470460`. It reads pointer coordinates at Book+0x5C/+0x60, checks fixed bounds originX..originX+405 and originY..originY+426, computes row using -1/45 and row×9, computes column using +1/45, then forms absolute CardId.
+
+At `0x4703FF` it loads details child Book+0x164; `0x470405` copies column to EDI. Original bytes at `0x470407–0x47040B` are `2B FB 85 C9 5B`: `sub edi,ebx` (complete CardId), `test ecx,ecx` (details child null test), `pop ebx` (restore). Continuation `0x47040C` branches on those flags, then compares current selected CardId, searches local list for `WORD [entry+0x06] == EDI`, calls `0x487EDC`, and caches selection at +0x194.
+
+The known BookFix patch replaces exactly these five bytes with a relative JMP to `.zbook+0x57` (`0x682057`). Therefore the patch site is inside the mouse hit-test, not the Book constructor. It intercepts the final CardId calculation/null-child condition. The original EXE does not establish what custom code does; page offset/extended-ID handling is a plausible purpose only.
+
+**Porting constraint:** a paginated grid needs coordinated hit-test and draw transformations. `0x470547` currently draws each card at absolute CardId/9 and CardId%9 positions; modifying only hit-test would make selection disagree with visible positions.
