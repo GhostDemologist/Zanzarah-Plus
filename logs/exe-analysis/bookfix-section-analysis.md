@@ -6262,7 +6262,7 @@ External zzio schema corroboration: `zzio/db/FairyRow.cs` maps cells 15–21 to 
 
 ### Asset resolution
 - FBS01 property 0 (Mesh), read through `0x492920`, is used to compose resource paths.
-- Original path constants used in the selected-card routine include `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff`, `.aed`, `.bmp`; format string at `0x005C69FC` is `%s%s%s`.
+- Original path constants used in the selected-card routine include `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff`, `.aed`, `.ska`; format string at `0x005C69FC` is `%s%s%s`.
 - Composed paths pass through file/resource wrapper constructor `0x41893C`; related open/read routines include `0x418B44` and `0x4189BC/0x418Cxx`. Wrapper has two path strings and file-handle state.
 - Resource bundle at details-child `+0x148` is constructed by `0x560856`; cleanup `0x560905` releases its internal resource pointers at `+0x524` and `+0xA40`.
 
@@ -6276,3 +6276,25 @@ External zzio schema corroboration: `zzio/db/FairyRow.cs` maps cells 15–21 to 
 **Confirmed:** resource bundle and two per-selection instances have separate lifetimes; old instances are destroyed before a new selection is loaded; all three are owned by the details child, not the Book generic child manager.
 
 **Open:** exact semantic class names/visual roles of the two instances; exact mapping of each composed path to `.dff/.aed/.bmp`; eager vs lazy asset opening; final scene submission/render call.
+
+## ActorExDescriptionFile parser: Body/Wings models, animation pools and bone attachment (2027-01-02)
+
+**Sample:** original `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+`0x487EDC` reads FBS01 Mesh property 0, composes an `.aed` path under `..\Resources\Models\ActorsEx\`, and passes the description to bundle `BookDetails+0x148` (`0x560905`). The parser recognizes:
+- `ActorExDescriptionFile`
+- `ModelFilename_Body` → bundle string `+0x10`.
+- `ModelFilename_Wings` → bundle string `+0x52C`.
+- `AnimationPoolID_Body` → `+0x528`.
+- `AnimationFilename_Body` → count `+0x20`, records `+0x24` stride `0x10`, IDs `+0x424` stride 4.
+- `AnimationPoolID_Wings` → `+0xA44`.
+- `AnimationFilename_Wings` → count `+0x53C`, records `+0x540` stride `0x10`, IDs `+0x940` stride 4.
+- `AttachWingsToBone` → `+0x04`; `HeadBoneID` → `+0x08`; `EffectBoneID` → `+0x0C`; `EOS` terminates the scan.
+
+`0x560BFE` constructs separate Body animation pool `+0x524` and Wings animation pool `+0xA40` when their IDs/counts are valid. It loads animation files from `..\Resources\Models\ActorsEx\` with extension `.ska` via `0x4165C9`. `0x560B5C` destroys both pools and clears the arrays/strings.
+
+`0x487EDC` reads Body model filename through `0x560D8F`, composes `.dff` under Models/ActorsEx, and creates Body instance at details-child `+0x140` using pool `+0x524`. It reads Wings model filename through `0x560DCC`, composes `.dff`, and creates Wings instance at `+0x144` using pool `+0xA40`. `0x40717C` returns bundle `+0x04` (AttachWingsToBone); `0x560F44` receives Wings, Body and this bone ID, then calls `0x413A6B` on the underlying scene/model object. This confirms Body/Wings roles and bone attachment.
+
+**Path correction:** Book routine uses `.aed`, `.dff`, `.ska`, Models/ActorsEx and Textures/ActorsEx roots. It constructs a temporary string from the texture root, but the visible call trace does not pass it to the instance constructors. `.bmp` at `0x005C8380` is not referenced by this Book path (observed use elsewhere at `0x00432BB3`); earlier attribution of `.bmp` to this routine is withdrawn.
+
+**Open:** HeadBoneID and EffectBoneID consumers; exact texture resolution; final render submission; whether temporary texture-root string participates in an untraced side effect.
