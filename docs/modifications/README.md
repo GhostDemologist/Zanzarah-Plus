@@ -69,6 +69,7 @@
 - [FIX_ITEM_EXP_LIMIT](items/fix-item-exp-limit/README.md) — единая bug fix для исходных EXP-эффектов modifyWizform ID 1 и ID 8.
 - [ADD_ITEM_EXP_EFFECT](items/add-item-exp-effect/README.md) — отдельная модификация, добавляющая новый эффект ID 3, отсутствующий в оригинальном обработчике.
 - [ITEM_RESURRECTION_FLOW](items/item-resurrection-flow/README.md) — предварительное выполнение действия воскрешения и HP guard для отдельных эффектов на мёртвой фее.
+- [HELP_TABLES_FIX](other/help-tables-fix/README.md) — расширение переключаемых таблиц справки с пяти до десяти.
 - [modifyWizform: индекс эффектов предметов](items/modify-wizform-effects.md) — связи этих двух изменений с отдельным Resurrection candidate.
 - [BookFix / ZBook](other/book-fix-zbook.md) — отдельная модификация Fairy Book: paging, стрелки, hooks, INI и resource lifecycle. Оригинальные структуры и штатная логика Fairy Book описаны отдельно в reverse-engineering.
 - [Магия имён — поддержка кириллицы](other/name-magic-cyrillic.md) — предварительная карточка отдельной модификации; проблема зафиксирована, но обработчик ввода и причина ограничения кириллицы ещё не найдены.
