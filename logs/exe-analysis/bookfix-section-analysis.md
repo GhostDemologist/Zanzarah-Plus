@@ -6394,3 +6394,13 @@ Constructor `0x487A22` creates a sprite at details-child `+0x3C` through `0x5641
 Book layout fields `+0x18C/+0x190` are passed through `0x4886F6` to `0x5642ED` on this sprite. `0x5642ED` updates the sprite position through `0x4EA800`. These coordinates are not the Body/Wings actor transform. The 3D Body/Wings wrappers are separate objects at details-child `+0x140/+0x144`, created through `0x560E6A`.
 
 **Correction/refinement:** the earlier phrase 'details-child position' referred to the 179×179 frame sprite at `+0x3C`; do not interpret it as the 3D actor's world/screen transform. The exact resource behind context pointer `+0x7D4` and the 3D actor-to-frame viewport relationship remain open.
+
+## Reconciliation: original MHP rating failure is not yet the reported current-HP crash fix (2027-01-02)
+
+Earlier user-supplied patch notes describe a crash when a Fairy has current health below 100 HP. The original Book details path now traced reads FBS01 property 16 (MHP, maximum/base HP) for the Hit Points rating. The serializer's separate InventoryFairy `currentMHP` field is at `+0x5C`; no read of that field appears in the traced Book grid/selection/details rating path.
+
+Thus two statements must remain separate:
+1. **Confirmed original-EXE defect candidate:** selected Fairy with FBS01 MHP 0–99 (or missing MHP) computes rating table index -1 and performs an invalid low-address string-pointer read.
+2. **Unverified patch-note claim:** crash when current runtime HP <100. It may be imprecise wording for MHP, or a separate currentHP-dependent path not yet located. No evidence currently equates it with the MHP rating defect.
+
+The reported threshold change 149/150–299/300–449/450–599/600+ remains unattributed to an executable because the patch note did not identify a filename/SHA. Do not treat it as implemented behavior or as proof of the MHP bug fix until the candidate binary is identified and compared.
