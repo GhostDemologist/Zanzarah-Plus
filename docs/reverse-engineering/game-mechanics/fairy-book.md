@@ -710,3 +710,37 @@ The exact receiver of the Book host manager-binding methods is now established f
 **Correction to the earlier +0xA54 interpretation:** `0x428617`, `0x429251`, `0x42928F` and `0x4292DF` belong to a different object family. `0x428617` installs vtable `0x005A5ED8` at its own object base; its known constructors place that object at another owner+0x1C. Its own `+0xA54` is initialized/assigned/released by the `0x4292xx` helpers. It is not the host subobject at `host+0xB4` (vtable `0x005A6CF0`) and must not be cited as the initializer/setter for `host+0xB08`. The two objects happen to use the same relative offset, but the receiver identities and vtables differ.
 
 **Still unresolved:** where the host's initial manager candidate is first published into `rootScreen+0x294` for each single-player/UI path; existing server/client/UI publishers are known, but their complete lifecycle relation is not yet unified. The separate `0x005A5ED8` object family and its own `+0xA54` binding should remain a distinct investigation.
+
+#### Fairy Book object lifecycle and details-child ownership
+
+The Book's main object, its child manager, the local card list and the details panel have distinct ownership and cleanup paths.
+
+**Main Book object (`0x46FC48`, size argument 8):**
+- Constructor calls base `0x4430FF` with rootScreen, which stores the rootScreen pointer at `Book+0x0C` and constructs the generic child manager at `Book+0x1C`.
+- It initializes the local card list at `Book+0x170` as empty, clears the details-child pointer `+0x164`, clears the resource pointer `+0x180`, initializes layout/scroll fields `+0x184/+0x188/+0x18C/+0x190`, and sets selected local index `+0x194 = -1`.
+- The Book constructor also creates/adds its ordinary child UI objects through the manager at `+0x1C`; this is separate from the direct details-child pointer at `+0x164`.
+
+**Layout/initialization (`0x47065D`):**
+- If `Book+0x164` is null, it allocates a `0xB90`-byte details child, calls `0x487A22` with rootScreen, stores the result at `+0x164`, and configures its geometry through `0x4886F6` (`+0x138/+0x13C` in the child). This is lazy creation during the Book layout/initialization path, not in the Book constructor itself.
+- It builds the Book's local display list by calling `0x43870E(rootScreen+0x7C, &Book+0x170)`. This list is a separate snapshot/vector used by the Book UI; the rootScreen collection remains the authoritative InventoryCard collection.
+- It resets `Book+0x194` to `-1` and queries rootScreen+0x7C for card keys `0x1D`, `0x3B`, and `0x3E` to update three Book UI flags.
+
+**Selection, input and update:**
+- `0x47037D` recalculates the selected local item from the Book's scroll/viewport fields. When the computed item changes, it calls `0x487EDC` on the details child and stores the selected local index at `Book+0x194`.
+- `0x470460` delegates input to the details child through `0x487C1E`, updates the Book's `+0xB4` timer/widget through `0x477D23`, then processes the base/root input path.
+- `0x470506` is the Book update method: updates the `+0xB4` widget, resource at `+0x180`, invokes Book-local update `0x470547`, updates the details child through `0x487C5F`, updates the generic child manager at `+0x1C` through `0x4786D5`, and updates another base-owned object at `+0x44`.
+
+**Cleanup and destruction:**
+- `0x47087B` is a distinct cleanup method. It releases the resource object at `+0x180`, calls the details child destructor body `0x487B3A` and frees the object at `+0x164`, then releases the auxiliary child/reference at `+0x198` through `0x47E7D5`. The exact framework event that invokes this cleanup method is not yet established.
+- Book deleting-destructor wrapper `0x470323` calls destructor body `0x47033F`. The body resets the vtable, destroys the local list at `+0x170` through `0x489CF0`, then calls base destructor `0x443163`.
+- Base destructor `0x443163` resets the base vtable and delegates to child-manager destructor `0x4785AF` on `Book+0x1C`. `0x4785F1` walks the manager's child pointer array and invokes each child's virtual destructor slot before freeing the manager's internal storage. Thus the six ordinary UI children are owned by `+0x1C`, not by the details-child pointer.
+
+**Details child (`0x487A22`, allocation size `0xB90`):**
+- Constructor stores the supplied rootScreen pointer at child `+0xD4`; it follows `rootScreen+0x08` to the context wrapper and derives resource pointers at child `+0x130/+0x134` from contextWrapper resource regions `+0x1340/+0x1280`.
+- It initializes nested child/resource state at `+0x140`, `+0x144`, `+0x148`, plus per-section UI/string fields from `+0xDC` through `+0x11C`; it initializes the selected/detail key at `+0x12C = -1`.
+- Destructor body `0x487B3A` first cleans nested pointers via `0x487BD3`, releases the `+0x148` subobject, destroys the per-section fields, and calls the base destructor `0x5658A8`.
+- Layout setter `0x4886F6` stores child width/height at `+0x138/+0x13C` and forwards them to the layout subobject at `+0x3C`.
+
+**Ownership summary:** Book owns the local display list, resource pointer, auxiliary reference and details child directly; the generic child manager at `+0x1C` owns the ordinary child widgets; the details child in turn owns its nested objects. These are separate lifetime domains and should not be collapsed into one generic child list when reconstructing Book behavior.
+
+**Not yet established:** the precise parent event that calls `0x47087B`; whether all Book-close paths call it before deleting the main object; the detailed meaning of each nested details-child field and which one owns the Fairy model preview; and whether the low-HP crash/Health-rating patch-note claims touch this details-child path.
