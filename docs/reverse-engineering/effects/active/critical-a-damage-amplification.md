@@ -146,3 +146,17 @@ After calculation, 0x0043A4B6 passes the same selected receiver (ESI) and the re
 The later HP application gate is independent: [receiver+0x303] == 0 skips the HP updater, while a nonzero value allows the code to multiply the delta by [receiver+0x31C]. The field is initialized to 1 in three setup paths (0x0042D079, 0x0042D217, 0x0042D38D) and cleared for child objects by bulk routine 0x004CD000 at 0x004CD03C. The runtime state and timing represented by that group-level clear remain unresolved.
 
 Thus the static pipeline now separates critical decision, result-record selection, status registration, effect activation, and HP application. This narrows future investigation but does not yet identify which stage causes the reported in-game bug. See journal §14.93.
+
+## 8. Queue order relative to HP application
+
+The main hit-result path calls `0x0042E384`. When the registration gates pass, that function first restores any currently active Behaviour through `0x0042E701`, computes the timing fields, and appends the new record through `0x0042EE23`. Only after the registration/Reflect branches does it reach the HP application block at `0x0042E4A7–0x0042E4C7). If `receiver+0x303 != 0`, the current signed damage delta is multiplied by the current `receiver+0x31C` and passed to `0x00439643), which adds the signed delta to HP and clamps it to the valid range.
+
+The new entry's activation threshold is base time +250. It is not dispatched inside `0x0042E384): the separate per-combatant update method `0x0042DC18` calls `0x0042EE65` when `+0x314 == 5` and `+0x304 != 0). Therefore the newly queued Critical A multiplier cannot affect the HP delta of the same hit that registered it. It can affect later qualifying damage after its queue threshold has been reached and the Type ID 1 handler has updated `+0x31C`.
+
+The list is a doubly linked list appended at the tail by `0x0042F7D5`. The consumer scans from head to tail, skips entries whose `entry+0x10` threshold is still in the future, dispatches due entries, and unlinks each dispatched node through `0x0055B34C`. It is not a timestamp-sorted priority queue and does not stop at the first pending entry. If several entries are due in one scan, each dispatch first restores the previously active Behaviour; the last processed due entry remains current rather than stacking multiplicatively with all earlier entries.
+
+For the main hit producer, `entry+0x10 = base time +250`, while the active Behaviour expiry is stored separately as `receiver+0x2F4 = base time + record+0x20` (5000 units for Critical A). Thus the nominal post-activation window is about 4750 time units, assuming the same monotonic clock. The exact clock unit and update cadence are not yet proven.
+
+**Reapplication detail:** a new registration calls `0x0042E701` before appending the replacement entry. An already active multiplier is therefore restored immediately; the replacement waits for its +250 threshold. The hit that triggers reapplication then reaches HP application with the restored current multiplier, not with the old or not-yet-active new multiplier.
+
+This is a static control-flow result, not proof of the runtime root cause. See the detailed investigation log §14.94.
