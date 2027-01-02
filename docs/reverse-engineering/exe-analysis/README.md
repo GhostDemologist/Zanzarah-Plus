@@ -22,9 +22,9 @@
 - [Журнал исследования SMALL_ENEMY_ICONS](../../../logs/exe-analysis/small-enemy-icons-investigation-log.md) — хронология трассировки оригинального EXE, включая структуру пяти объектов, исправления прежних интерпретаций и открытый upstream data flow. Это журнал, а не спецификация патча.
 - [Журнал исследования Soul Thief / Attack Behaviour Type ID 13](../../../logs/exe-analysis/soul-thief-type13-investigation-log.md) — хронология анализа критического эффекта, hit path и разграничения Attack/Support Behaviour; промежуточные результаты и открытые вопросы. Это журнал, а не спецификация патча.
 
-## Образцы без отдельного профильного отчёта
+## Кандидаты с отдельной спецификацией модификации
 
-- `zanthp.1366x768_help_tables.exe` — кандидат с пятью дополнительными таблицами справки; основной механизм статически восстановлен в [инвентаризации EXE, §5.2](current-executable-inventory.md#52-help-tables). Отдельная runtime-проверка всех сценариев не проводилась.
+- `zanthp.1366x768_help_tables.exe` — кандидат HELP_TABLES_FIX с пятью дополнительными таблицами справки. Функциональное назначение и статус: [README](../../modifications/other/help-tables-fix/README.md); анализ добавленного кода: [Research](../../modifications/other/help-tables-fix/Research.md); точные бинарные замены: [Patch](../../modifications/other/help-tables-fix/Patch.md). Оригинальный механизм описан в [инвентаризации EXE, §5.2](current-executable-inventory.md#52-help-tables).
 
 BookFix/ZBook как модификация описана в [профильном документе](../../modifications/other/book-fix-zbook.md); оригинальная Fairy Book исследуется отдельно в [game-mechanics/fairy-book.md](../game-mechanics/fairy-book.md). [Журнал ZBook](../../../logs/exe-analysis/bookfix-section-analysis.md) сохраняет хронологию анализа и доказательную цепочку.
 
