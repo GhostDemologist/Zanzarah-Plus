@@ -6326,3 +6326,13 @@ Likewise, bundle `+0x524` and `+0xA40` are specifically the Body and Wings anima
 `0x470506` calls details-child method `0x487C5F`. This method draws stat/evolution text through `0x55D5B1` and `0x55D656`, using text contexts at `rootScreen+0x08+0x1100` and `+0x1580`, plus child layout fields +0x138/+0x13C. `0x55D5B1` is glyph drawing; `0x55D656` processes formatted text tokens and emits glyphs. Neither is the 3D model renderer.
 
 **Confirmed split:** ActorEx Body/Wings are updated through the event delta-time path; the Book details panel's text is drawn through separate 2D text helpers. The final global 3D render submission remains outside the Book detail methods and is still open.
+
+## Book preview passes useCache=false to ActorEx registry (2027-01-02)
+
+Argument tracing of the Book callsite `0x488517–0x488534` → `0x560E6A` → `0x55AA17` → `0x405AA8` shows:
+- Book passes four zero optional arguments, then animation-pool pointer and model-path string to `0x560E6A`.
+- `0x560E6A` forwards model path as resource key and its fourth argument as `useCache`; Book supplies zero.
+- `0x55AA17` passes zero and the key to `0x405AA8`. The helper only calls `0x405BDD` and AddRefs an existing entry via `0x50D050` when the flag is nonzero. With zero, it skips lookup and creates a new resource entry through `0x405B2D`/`0x405C1D`.
+- Thus Book Body/Wings instances each get fresh registry entries, even if a matching model path is already registered. The global registry still records and manages these entries; only keyed reuse is disabled.
+
+**Porting implication:** preserve `useCache=false` for the original Book preview unless intentionally changing sharing semantics and correctly handling per-instance resource lifetimes.
