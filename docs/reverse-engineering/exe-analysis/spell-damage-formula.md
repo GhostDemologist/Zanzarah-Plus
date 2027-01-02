@@ -549,3 +549,28 @@ Thus `+0x303` is a separate HP-update enable gate, not the multiplier variable. 
 **Not established:** whether the relevant combatant is disabled between Critical A dispatch and the next hit; whether another queued Behaviour replaces Critical A first; whether the user's observed damage type uses `0x0042E384) or a bypass caller; and the exact runtime value of `+0x31C`.
 
 The highest-value next static task is to map the state-machine branches that call `0x004AF057)/`0x004AF2F3) and their group helpers to actual battle phases, then determine whether those transitions occur between the delayed Critical A activation (`hitTime+250)) and subsequent damage. No runtime logger is assumed available for this stage.
+
+
+## 22.7. Прямая xref-карта всех вызовов 0x00439643
+
+В оригинальном EXE с SHA-256 1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc найдено 13 прямых инструкций call 0x00439643 в .text. Это уточняет §22.4: updater является общим механизмом изменения HP, а не единым damage handler.
+
+| Call site | Краткая классификация | Учитывает +0x31C перед вызовом? |
+|---|---|---|
+| 0x00423856 | Групповой проход, HP delta вычисляется для child | Нет чтения на callsite |
+| 0x0042E4C7 | Main hit-result path через 0x0042E384 | **Да** |
+| 0x0042ECFF | Timed/status HP delta | Нет чтения на callsite |
+| 0x0042ED43 | Истечение таймера, delta из +0x30C | Нет чтения на callsite |
+| 0x0042EDF9, 0x0042EE12 | Две condition-driven фиксированные delta -10 | Нет чтения на callsite |
+| 0x0042EFDA | Attack Behaviour Type ID 6 direct damage | Нет чтения на callsite |
+| 0x0042F6E3 | Owner-side HP helper 0x0042F6CA | Нет чтения на callsite |
+| 0x00439593 | Внутренний HP-component method: полное восстановление | Не применимо; это не урон |
+| 0x00473652 | Stateful control path, HP delta из аргумента | Нет чтения на callsite |
+| 0x004CCEA4, 0x004CD309 | Расчётная установка HP к целевому значению | Не применимо как обычный hit-result |
+| 0x004CF1E2 | Расчётная установка положительного HP delta | Не установлено; на callsite нет чтения |
+
+Внутри самого 0x00439643 нет чтения combatant+0x31C: функция получает только HP component в ECX и signed integer delta на стеке. Она прибавляет delta к текущему HP +0x5C, ограничивает значение диапазоном 0..maxHP (+0x60), помечает HP state/revision и вызывает 0x0043967C для пересчёта процента HP.
+
+**Вывод:** Critical A multiplier — не свойство общего HP updater. Он применяется в одном конкретном upstream hit-result path (0x0042E384 → 0x0042E4B1 → 0x00439643). Другие прямые callers могут законно обходить его, если соответствующий тип урона/изменения HP не предназначен для Critical A. Наличие таких callers не устанавливает корень наблюдаемого бага.
+
+Полная классификация и ограничения семантики внешних callers записаны в исследовательском журнале §14.84.
