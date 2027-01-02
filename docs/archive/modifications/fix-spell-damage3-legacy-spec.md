@@ -21,7 +21,7 @@
 | База сравнения | zanthp.1366x768.exe |
 | SHA-256 базы | b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456 |
 | Исходный механизм | [Преобразование FBS Spell.Mana и Spell.Damage](../../reverse-engineering/exe-analysis/spell-data-mapping.md) |
-| Сводный профиль candidate | [Clear EXE profile](../candidates/clear-exe-profile.md) |
+| Сводный профиль candidate | [Clear EXE profile](../../modifications/candidates/clear-exe-profile.md) |
 
 ## 2. Проблема и исходное поведение
 
@@ -71,5 +71,5 @@
 ## 9. Связанные материалы
 
 - [Исходное преобразование Spell.Damage](../../reverse-engineering/exe-analysis/spell-data-mapping.md).
-- [Clear EXE profile](../candidates/clear-exe-profile.md).
-- [Реестр модификаций](../registry.md).
+- [Clear EXE profile](../../modifications/candidates/clear-exe-profile.md).
+- [Реестр модификаций](../../modifications/registry.md).

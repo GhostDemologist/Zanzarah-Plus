@@ -20,7 +20,7 @@
 | SHA-256 candidate | 35a2131ed68f968bba3e2d48b987eead0e099780180ed1ff5e2d9ac9c12134f5 |
 | База сравнения | zanthp.1366x768.exe |
 | SHA-256 базы | b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456 |
-| Сводный профиль candidate | [Clear EXE profile](../candidates/clear-exe-profile.md) |
+| Сводный профиль candidate | [Clear EXE profile](../../modifications/candidates/clear-exe-profile.md) |
 
 ## 2. Проблема и требуемое поведение
 
@@ -77,5 +77,5 @@ ID 0x90 является значением, использованным в и�
 
 ## 8. Связанные материалы
 
-- [Clear EXE profile](../candidates/clear-exe-profile.md).
-- [Реестр модификаций](../registry.md).
+- [Clear EXE profile](../../modifications/candidates/clear-exe-profile.md).
+- [Реестр модификаций](../../modifications/registry.md).
