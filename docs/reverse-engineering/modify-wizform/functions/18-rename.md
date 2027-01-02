@@ -27,4 +27,4 @@
 - Где окончательно записывается новое имя Fairy.
 - Почему для переименования используется отдельный код результата 3.
 
-**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6.2, 8.1–8.3; [itemfx-resurrection-research-chain.md](../../../../logs/conversation-archive/segments/itemfx-resurrection-research-chain.md), §7.
+**Источники:** [modifyWizform/Main.md](../Main.md), §§2–3, 6; [itemfx-resurrection-research-chain.md](../../../../logs/conversation-archive/segments/itemfx-resurrection-research-chain.md), §7.
