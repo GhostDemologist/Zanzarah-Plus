@@ -228,3 +228,82 @@ Support indices `0x0A–0x0E` и `0x0F–0x13` имеют одинаковую �
 - Support initializer: `0x0049AD77`; constructor: `0x0049ACE2`; getter: `0x004946F7`; destructor count setup: `0x0049C2D1`.
 - Support Type ID 11 consumer candidate in main damage function: `0x004497C5`, branch around `0x00449A2B–0x00449A65`; generic HP helper: `0x0042F6CA`.
 - Existing broader combat calculation and path notes remain in [spell-damage-formula.md](spell-damage-formula.md). This table inventory is a data-layout reference and does not replace that report.
+
+
+## 9. Сводная карта Type ID → handler → механика
+
+Этот раздел сводит уже исследованные consumers. Он описывает внутренний Type ID записи, а не номер эффекта заклинания и не индекс таблицы. Attack и Support Type IDs принадлежат разным таблицам и независимым dispatcher/lookup системам.
+
+### 9.1. Attack / Critical Hit Behaviour Type IDs
+
+| Type ID | Индекс(ы) записи | Подтверждённое действие consumer | Связь с HP/damage |
+|---:|---|---|---|
+| 1 | 0x01–0x05 | Сохраняет прежний combatant+0x31C и умножает его на record+0x1C; затем восстанавливает прежнее значение при expiry/replacement. | Временное увеличение урона, получаемого receiver-ом; используется позже в 0x0042E384. |
+| 2 | 0x0B–0x0F | Умножает [combatant+0x58]+0x2C; restore возвращает сохранённое значение. | Movement field; embedded strings описывают замедление движения. |
+| 3 | 0x10–0x14 | Умножает Support component +0x18; restore возвращает прежнее значение. | Spell-loadup field; embedded strings описывают замедление подготовки заклинания. |
+| 4 | 0x15–0x16 | Меняет normalized jump component +0x78 через 0x0042F8C1/0x0042F8D6. | Jump-power path; отдельного restore branch в 0x0042E701 нет. |
+| 5 | 0x17–0x1B | Изменяет два связанных Support counter +0x1C через 0x0043A8DF; есть property-7 gate. | Resource/counter path; точное игровое название ресурса не установлено. |
+| 6 | 0x06–0x0A | При +0x303 != 0 передаёт фиксированную отрицательную HP delta в 0x00439643. | Прямой фиксированный HP damage (5/10/25/30/50 по constructor values); не использует +0x31C на этом callsite. |
+| 7 | 0x1C | Очищает combatant+0x2FC; restore устанавливает 1. | Gate одного attack-spell/action path; embedded string no attack spells. |
+| 8 | 0x1D | Очищает combatant+0x2FD; restore устанавливает 1. | Gate одного support-spell/loadup path; embedded string no support spells. |
+| 9 | 0x1E | Переключает combatant+0x2FE; взаимодействует с movement/jump update branch. | Movement/jump gate; связан с Support Type ID 13, но не является тем же Type ID. |
+| 10 | 0x1F | Устанавливает +0x2FF и записывает отдельный timer в +0x310. | Embedded string Spin; точное полное действие и consumer timing требуют дальнейшей трассировки. |
+| 11 | 0x25 | Сохраняет Support component +0xC8, умножает на record+0x1C; restore возвращает прежнее значение. | Gate No critical hits; отдельный от Support Type ID 11. |
+| 12 | 0x26 | Устанавливает combatant+0x300; flag читается action/spell-selection path. | Instant spell burst record; queue delay/expiry mismatch известен, полный игровой результат не установлен. |
+| 13 | 0x27 | Устанавливает combatant+0x301; внешний caller может повторно вызвать 0x0042E384 для source combatant. | Дополнительное source-side применение damage; не тождественно Support Reflect Type ID 12. |
+| 14 | 0x28 | Умножает [combatant+0x58]+0x2C на -1; restore возвращает прежнее значение. | Invert-control candidate по embedded string; фактическая семантика movement field требует осторожности. |
+| 15 | 0x29 | Выполняет bounded entity search и передаёт найденный объект во внешние virtual methods. | Teleport enemy candidate; one-shot action, не обычный persistent status. |
+| 16 | 0x2A | Сохраняет и меняет resource/interface snapshot при +0x2B8 == 1; restore восстанавливает snapshot. | Embedded string No conditions не соответствует очевидной операции; назначение остаётся открытым. |
+| 17 | 0x20 | Вызывает condition setter для state code 1 после Support Type ID 19 gate. | Poison state. |
+| 18 | 0x21 | Вызывает condition setter для state code 2 после Support Type ID 19 gate. | Burn state. |
+| 19 | 0x22 | Вызывает condition setter для state code 3 после Support Type ID 19 gate; scales target fields by 0.7. | Curse state; cleanup применяет reciprocal multiplier. |
+| 20 | 0x23 | Вызывает condition setter для state code 4; halves target +0xD0 and resets charge-like field. | Freeze state; cleanup восстанавливает часть полей, но charge-like field остаётся сброшенным. |
+| 21 | 0x24 | Вызывает condition setter для state code 5; clears +0x2FC/+0x2FD. | Silence state; cleanup повторно очищает flags, что остаётся статическим bug candidate. |
+
+### 9.2. Support Behaviour Type IDs
+
+| Type ID | Индекс(ы) записи | Подтверждённое действие consumer | Связь с HP/damage |
+|---:|---|---|---|
+| 1 | 0x01–0x04 | Lookup на target-associated component; multiplier 0.8/0.5/0.2/0.0 входит в SpellF. | Уменьшение обычного получаемого урона на 20/50/80/100%. Не Attack Type ID 1. |
+| 2 | 0x1E–0x22 | Lookup в movement path; множители 1.15–1.75. | Ускорение movement field; точный scope связан с caller path. |
+| 3 | 0x14–0x18 | Lookup в spell-loadup path; множители 1.2–2.0. | Ускорение spell loadup. |
+| 4 | 0x23–0x27 | Lookup в jump-loadup path; множители 1.2–2.0. | Ускорение jump-power loadup. |
+| 5 | 0x05–0x09 | Lookup на source-owned current spell context; multiplier 1.2–2.0 входит в SpellF. | Увеличение урона текущего заклинания на 20/40/60/80/100%. Не Attack Type ID 5. |
+| 6 | 0x19–0x1D | Lookup на source-side critical-check path; factor умножает threshold. | Модификатор critical-hit decision, не damage multiplier. |
+| 7 | 0x0A–0x0E | Lookup после успешного critical check на source context. | Увеличение наносимого критического урона на 20–100%. |
+| 8 | 0x0F–0x13 | Lookup после successful critical check на target-associated context. | Уменьшение получаемого критического урона на 20/40/60/80/100%, несмотря на противоречащие embedded strings. |
+| 9 | 0x28–0x2C | HP-component update с положительной delta из record+0x1C. | Восстановление 1/5/10/20/50 HP. |
+| 10 | 0x2D | При matching record/counter и выполненных gates блокирует регистрацию Critical A record. | Critical hits have no effect label; статически подтверждён gate регистрации Critical A, не отмена уже рассчитанного critical damage. |
+| 11 | 0x2E | После расчёта damage передаёт source-side HP amount в 0x0042F6CA → 0x00439643. | Transfer damagepoints to own puppet hitpoints; восстановление HP источнику, не дополнительный урон. |
+| 12 | 0x2F | В 0x0042E384 масштабирует signed delta и повторно вызывает hit application для другого combatant. | Reflect damage (record factor 0.5); отдельный от Attack Type ID 13. |
+| 13 | 0x30 | В movement/jump update path добавляет 500 к component +0x78 и вызывает 0x0042B11C(1) при ненулевом lookup. | Support-spell/jump resource branch; полное игровое назначение component flags не закрыто. |
+| 14 | 0x31 | Lookup выполняется в Active Poison handler, но return discarded. | Embedded Can't be poison; в исследованном handler не блокирует Poison. |
+| 15 | 0x35 | Lookup выполняется в Active Burn handler, но return discarded. | Embedded Can't burn; в исследованном handler не блокирует Burn. |
+| 16 | 0x32 | Lookup выполняется в Active Freeze handler, но return discarded. | Embedded Can't be frozen; в исследованном handler не блокирует Freeze. |
+| 17 | 0x33 | Lookup выполняется в Active Silence handler, но return discarded. | Embedded Can't be silent; в исследованном handler не блокирует Silence. |
+| 18 | 0x34 | Lookup выполняется в Active Curse handler, но return discarded. | Embedded Can't be curse; в исследованном handler не блокирует Curse. |
+| 19 | 0x36 | Lookup return реально сравнивается с 0 и может запретить condition setter. | Общий No conditions gate для Active Type IDs 17–21. |
+
+### 9.3. Как читать карту без смешения пространств
+
+- Attack Type ID 1 = Critical A receiver-side temporary multiplier. Support Type ID 1 = target-side ordinary damage reduction.
+- Attack Type ID 5 = изменение пары Support counters; Support Type ID 5 = source-side damage multiplier.
+- Attack Type ID 6 = direct fixed HP damage; Support Type ID 6 = critical-check threshold factor.
+- Attack Type ID 11 = No critical hits; Support Type ID 11 = damage-to-HP transfer/heal.
+- Attack Type ID 12 = Instant spell burst action flag; Support Type ID 12 = Reflect.
+- Attack Type ID 13 = conditional source-side second hit application; Support Type ID 13 = movement/jump resource branch.
+
+Это разные механики, потому что каждый Type ID разрешается своим getter/table context и обрабатывается отдельным consumer path.
+
+### 9.4. Граница связи с конкретными заклинаниями
+
+Сводка выше подтверждает mapping Behaviour table index → internal Type ID → статически исследованный consumer. Она сама по себе не подтверждает mapping FBS03 Spell row / Spell Effect variable → Behaviour table index.
+
+Для связи с конкретным заклинанием необходимо:
+1. определить точную FBS03 Spell row и её column 13;
+2. установить, какая из двух таблиц читается соответствующим getter-ом;
+3. прочитать фактический Behaviour index;
+4. проверить Type ID и параметры выбранной runtime record;
+5. проследить consumer path и его gates/counter behavior.
+
+Совпадение номера Spell Effect variable с Behaviour index или Type ID не является доказательством. Для Soul Thief, Instant spell burst и других спорных случаев связь остаётся открытой до проверки raw FBS03 row.
