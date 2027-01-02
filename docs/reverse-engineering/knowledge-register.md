@@ -1016,4 +1016,4 @@
 - **Журнал:** [BookFix / original Book, FBS01 high EntityIds 140/141 (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Подтверждено:** raw FBS01 sample contains Fairy EntityIds 0–76, 140 and 141. Original Book maps CardId.EntityId to grid index; IDs 140/141 map to row 15, 675px from grid origin, outside the 426px hit-test viewport. No pagination/page offset exists.
 - **Следствие:** the two high-ID Fairy records in the sample cannot be selected through the original Book grid. This directly matches the class of limitation described by the BookFix note about IDs/ordinals above 90.
-- **Оговорка:** patch-note wording 'ordinal' is consistent with CardId.EntityId but exact terminology is not verified from the patch artifact.
+- **Оговорка:** raw CardId.EntityIds 140/141 are distinct from separately reported script ordinals 149/150; mapping is unresolved. Patch-note 'ordinal >90' must not be assumed to mean CardId.EntityId.
