@@ -903,3 +903,13 @@
 - **Подтверждено:** 0x46FC48 constructs Book and base child manager +0x1C; local display list +0x170 is distinct; layout 0x47065D lazily creates details child +0x164 through 0x487A22 and rebuilds local list from rootScreen+0x7C through 0x43870E. Selection update 0x47037D forwards to child 0x487EDC; input/update methods 0x470460/0x470506 delegate to details child and generic child manager. Cleanup 0x47087B releases +0x180/+0x164/+0x198; deleting destructor 0x470323 frees local list and base destructor 0x443163 destroys child manager +0x1C and its children.
 - **Details child:** 0x487A22 allocates a 0xB90-byte object, stores rootScreen +0xD4, derives resource pointers from contextWrapper regions +0x1340/+0x1280, initializes nested pointers +0x140/+0x144/+0x148; destructor 0x487B3A tears them down; layout setter 0x4886F6 stores dimensions +0x138/+0x13C.
 - **Открыто:** event that calls 0x47087B; exact preview-model ownership and child field semantics; attribution of low-HP crash/Health-rating patch-note claims.
+
+### RESEARCH-F-023 — original Fairy Book Hit Points rating: MHP lower-bound failure
+
+- **Основной документ:** [Fairy Book: Hit Points rating and MHP lower-bound failure](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, MHP rating analysis (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Образец:** оригинальный zanthp.exe, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Подтверждено статически:** selection path 0x47037D → details child 0x487EDC → row resolver 0x487E1C; property 0x10 is read by 0x4929B7. Original formula clamps at 500, computes MHP/100 - 1 and indexes table 0x005CAE98. MHP 0–99 yields index -1; table[-1] at 0x005CAE94 contains 0x00006425, then 0x535070 dereferences it as a C-string source. The table entries encode one through five filled rating markers.
+- **Внешняя corroboration only:** zzio/db/FairyRow.cs maps cell 16 to MHP; zzre/game/systems/ui/ScrBookMenu.cs maps UID 0x3D26ACB1 to Hit Points; UIBuilder.GetLightsIndicator uses a different no-minus-one formula.
+- **Уточнение:** original path reads FBS01 MHP (maximum/base HP), not current runtime HP, and is reached on selected/hovered card; mere inventory presence is not enough from the identified call graph.
+- **Открыто:** real FBS01 MHP values; attribution of 149/150/300/450/600 thresholds; runtime crash evidence; other rating lower-bound bugs.
