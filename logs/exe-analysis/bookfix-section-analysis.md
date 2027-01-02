@@ -6417,3 +6417,11 @@ Review of Book object allocation, constructor writes, event handler `0x470460`, 
 CardId 90 maps to row 10 and starts 450px from origin, outside the 426px hit-test height; it cannot be selected through the original grid. CardIds 81–89 start at 405px, leaving only 21px within the hit-test rectangle; purpose/visual clipping of this partial row remains open.
 
 **Conclusion:** original Book has a fixed CardId-positioned grid and no pagination. This is consistent with a later extension being needed for CardIds beyond the original viewport, but the patch note says 'ordinal numbers above 90'; Fairy ordinal and CardId are not yet proven identical.
+
+## FBS01 high EntityIds 140/141 are outside the original Book grid (2027-01-02)
+
+The existing raw FBS01 sample analysis in `fairy-book.md` §4.3 records 79 Fairy records with EntityIds `0–76`, `140`, and `141`. The original Book uses CardId.EntityId directly as global grid index. Therefore EntityIds 140 and 141 map to row 15 (`CardId/9`) and start 675px from grid origin; they are well outside the original 426px hit-test height and are drawn beyond the visible grid.
+
+This ties the no-pagination limitation to actual records in the sample: the two high-ID fairies cannot be selected/displayed through the original Book's standard grid path. The user patch note's statement about supporting ordinals above 90 and adding pagination is consistent with this failure mode. The exact equivalence of the patch-note term 'ordinal' with FBS01/CardId.EntityId is highly plausible but still not directly proven by the patch-note artifact.
+
+External cross-check only: pinned `zzio/primitives/CardId.cs` at commit `16a1aa90e818e8b568727f7480d5835c22b5ad35` defines `EntityId` as bits 16–31; `zzio/db/FairyRow.cs` maps FBS01 cell 3 to CardId; `zzre/game/systems/ui/ScrBookMenu.cs` orders Fairy rows by `CardId.EntityId`. The original EXE independently confirms use of the high WORD of packed CardId in the Book grid; zzio is corroboration, not proof of identical implementation.
