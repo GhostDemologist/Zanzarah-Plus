@@ -840,3 +840,14 @@
 - **Гипотеза:** если активный Critical A сбрасывается этим restore на ударе, который регистрирует новую Behaviour, текущий удар может пройти 0x0042E4B1 с baseline +0x31C и уменьшить HP без Critical A amplification.
 - **Не установлено:** runtime выполнение ветви на наблюдавшихся пользователем ударах, значение Type ID 10 lookup, активный Behaviour pointer и фактический +0x31C при умножении.
 
+### RESEARCH-F-017 — источник условия Critical A restore: critical roll + Critical Hit Behaviour
+
+- **Основной документ:** [Формула урона, §22.11 и уточнение источника result+0x08](exe-analysis/spell-damage-formula.md).
+- **Журнал:** [Critical A, §14.102](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md#14102-источник-result0x08-успешный-critical-roll-и-валидная-critical-hit-behaviour-запись).
+- **Образец:** оригинальный zanthp.exe, SHA-256 1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc.
+- **Статус:** происхождение условия подтверждено статически; связь с пользовательским runtime симптомом остаётся гипотезой.
+- **Подтверждено:** output structure инициализируется 0x0042F8AB (+0x08=0, +0x0C=-1, +0x10=1, +0x11=0). В damage formula 0x004497C5 указатель в +0x08 формируется только после critical-roll ветви (BL=1) и успешного получения валидной Critical Hit Behaviour записи через 0x004946A5/0x004946C4. Указатель ведёт в таблицу 0x005FEA50, 43 entries по 0x2C; Support Behaviour table — отдельная таблица.
+- **Следствие:** [result+0x08] != 0, проверяемое в 0x0042E384, означает успешный critical roll при наличии валидной Critical Hit Behaviour у Spell. Условный restore активного Behaviour поэтому относится к такому попаданию, а не к любому hit или Support Behaviour.
+- **Гипотеза:** если active receiver Behaviour в этот момент — Critical A (Type ID 1), повторное critical hit событие с валидным Critical Hit Behaviour восстанавливает +0x31C перед расчётом текущего урона.
+- **Не установлено:** critical-roll outcome в пользовательском тесте, Spell Behavior index, active Behaviour Type ID и runtime +0x31C на 0x0042E4B1.
+
