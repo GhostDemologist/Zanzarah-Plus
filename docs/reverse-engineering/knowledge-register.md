@@ -993,3 +993,11 @@
 - **Журнал:** [BookFix / original Book, 179×179 preview frame sprite (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Подтверждено:** details-child constructor 0x487A22 creates sprite +0x3C through 0x5641F7 using rootScreen+0x08+0x7D4 and dimensions 0xB3×0xB3 (179×179). Book +0x18C/+0x190 are passed by 0x4886F6 to 0x5642ED, positioning this sprite through 0x4EA800. Body/Wings 3D wrappers +0x140/+0x144 are separate ActorEx objects created through 0x560E6A.
 - **Открыто:** identity of resource at context+0x7D4; exact viewport/transform relationship between the frame sprite and 3D ActorEx models.
+
+### RESEARCH-F-034 — Distinguish original MHP rating defect from reported current-HP crash fix
+
+- **Основной документ:** [Fairy Book: reconciliation with the reported current-HP crash fix](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, MHP vs currentHP patch-note reconciliation (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** original Book Hit Points rating reads FBS01 property 16 (MHP), not InventoryFairy currentMHP at +0x5C. MHP 0–99 triggers the separate negative table-index/invalid-pointer path described in RESEARCH-F-023.
+- **Не подтверждено:** that this is the same defect as the patch-note crash for current runtime HP below 100; a distinct currentHP-dependent path remains possible. The reported 149/150–299/300–449/450–599/600+ threshold change is not attributed to a binary.
+- **Открыто:** identify patch-note executable by SHA and locate any Book path reading InventoryFairy currentMHP.
