@@ -63,6 +63,8 @@ Support index выбирает запись в runtime table; DWORD `[record+0x0
 - [Movement/jump resource branch](movement-jump-support.md): Support Type ID 13 и его связь с Active Type ID 9.
 - [Support gates для Active state transitions](state-transition-gates.md): Support Type IDs 14–19.
 
+- [Сводная карта Behaviour index → Type ID → consumer](../../exe-analysis/spell-behaviour-tables.md), §9. Она разграничивает индексы Attack table, internal Type IDs и Support Type IDs; связь с FBS03 Spell rows помечена отдельно как незакрытая.
+
 ## Источники
 
 - [Полная таблица Support Behaviour](../../exe-analysis/spell-behaviour-tables.md), §5.
