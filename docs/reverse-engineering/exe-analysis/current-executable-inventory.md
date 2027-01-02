@@ -192,7 +192,7 @@ row 13: 1 1 1 1 1 1 1 1 1 1 1 1 1 1
 
 Новый образец `zanthp.1366x768_itemfx_enemyxp_prototype.exe` (SHA-256: `c94dce9b16a87c7149a79f1c0ccda8effbdad77f328319fe5909d3b8e9992e7d`) зарегистрирован отдельно.
 
-- Секция `.itemfx` содержит обработчики `modifyWizform` ID 1, 3 и 8. Их реализация описана в [ItemFX Research](../../modifications/items/itemfx/Research.md), бинарные изменения — в [ItemFX Patch](../../modifications/items/itemfx/Patch.md); повторный анализ этих обработчиков не требуется без новых противоречий.
+- Секция `.itemfx` исторического candidate содержит три обработчика, функционально относящиеся к двум независимым модификациям: ID 1 и ID 8 — [FIX_ITEM_EXP_LIMIT](../../modifications/items/fix-item-exp-limit/README.md), ID 3 — [ADD_ITEM_EXP_EFFECT](../../modifications/items/add-item-exp-effect/README.md). Их код и бинарные рецепты разделены по соответствующим папкам; повторный анализ не требуется без новых противоречий.
 - В `.text` по VA `0x4237B2` находится переход на VA `0x5A40DC`.
 - В расширенной секции `_rwcseg` по VA `0x5A40DC` находится новая функция, перебирающая указатели из массива, фильтрующая элементы по DWORD `+0x2DC` (значения 2 и 3), затем вычисляющая `floor([object+0x60] / 60) * [object+0x3C]` и суммирующая результат.
 - Семантика полей и связь результата с начислением опыта после боя не установлены. Возможное соответствие `HP / 60 × level` — только гипотеза; см. [отчёт ItemFix + Enemy XP prototype](itemfx-enemyxp-prototype-analysis.md).
