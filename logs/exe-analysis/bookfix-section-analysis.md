@@ -6337,16 +6337,26 @@ Argument tracing of the Book callsite `0x488517–0x488534` → `0x560E6A` → `
 
 **Porting implication:** preserve `useCache=false` for the original Book preview unless intentionally changing sharing semantics and correctly handling per-instance resource lifetimes.
 
-## Book activation/deactivation and parent-owned lifetime (2027-01-02)
+## Book activation/deactivation and parent-owned lifetime — corrected vtable path (2027-01-02)
 
 **Parent constructor:** `0x426835` creates Book through `0x46FC48` and stores it at parent+0x64. Other sibling children occupy +0x60/+0x68/+0x6C/+0x70; root-screen host is at +0x74.
 
 **Activation:** parent dispatcher `0x427100` indexes a jump table by incoming action ID. ID 7 reaches `0x4272E0`, loads parent+0x64 (Book), stores it at parent+0x38 as current child, then calls `0x44DB8C` on the parent child manager.
 
-**Deactivation:** parent cleanup method `0x428274` calls `0x4431FA` on current child parent+0x38. `0x4431FA` dispatches vtable slot +0x04; Book vtable `0x005A6ED0` slot +0x04 is `0x47087B`. This proves that parent cleanup invokes Book's cleanup method when Book is current. `0x47087B` releases +0x180, destroys details child +0x164 through `0x487B3A`, and releases auxiliary +0x198. The Book main object remains at parent+0x64; `0x47065D` can recreate +0x164 on next activation.
+**Deactivation:** helper `0x4278E9` checks current child parent+0x38, performs root-screen state cleanup, calls virtual slot +0x10 on that child, then clears parent+0x38/+0x3C. For Book vtable `0x005A6ED0`, slot +0x10 is `0x47087B`. That method releases +0x180, destroys details child +0x164 through `0x487B3A`, and releases auxiliary +0x198. The main Book object remains at parent+0x64; `0x47065D` can recreate +0x164 on a later activation.
+
+The primary action dispatcher calls `0x4278E9` at `0x4270C7` before processing the next action. Additional state-transition callsites are `0x427C2F`, `0x427CDE`, `0x427CE9`, `0x427DE7`, `0x427E35`, `0x427E7F`, and `0x427EDC`. Root-screen destructor calls it at `0x41ED7F`; parent destructor also calls it at `0x426E1E`.
+
+**Important correction:** parent method `0x428274` calls `0x4431FA`, which dispatches vtable slot +0x04. For Book this is update method `0x470506`, not cleanup. The actual cleanup call is `0x4278E9` → vtable slot +0x10 → `0x47087B`.
 
 **Final destruction:** parent destructor `0x426DFF` invokes vtable slot +0x08 on parent+0x64 at `0x426ED4`; Book slot +0x08 is deleting destructor `0x470323`. It frees local list +0x170 and calls base destructor `0x443163`, which destroys Book child manager +0x1C and its ordinary widgets.
 
-**Confirmed lifecycle:** persistent Book main object → activation by action ID 7 → deactivation cleanup of details/resource state → possible later recreation of details child → final Book destructor when parent is destroyed. This resolves the previously unknown invoker of `0x47087B` at the parent-to-child level.
+**Confirmed lifecycle:** persistent Book main object → activation by action ID 7 → deactivation/selection transition via `0x4278E9` and `0x47087B` → possible recreation of details child → final Book destructor when parent is destroyed.
 
-**Open:** external event that invokes parent cleanup slot `0x428274`.
+## Correction: parent update slot versus Book deactivation slot (2027-01-02)
+
+A vtable-offset review found the previous §Book activation/deactivation wording assigned the wrong slot. `0x4431FA` dispatches vtable `+0x04`, which for Book is update method `0x470506`, not cleanup `0x47087B`. The actual active-child deactivation helper is `0x4278E9`: it calls vtable `+0x10` on parent+0x38, which resolves to Book cleanup `0x47087B`.
+
+`0x4278E9` is called before action dispatch at `0x4270C7`, in additional parent state transitions (`0x427C2F`, `0x427CDE`, `0x427CE9`, `0x427DE7`, `0x427E35`, `0x427E7F`, `0x427EDC`), from root-screen destructor `0x41ED7F`, and parent destructor `0x426E1E`. The parent destructor later invokes Book deleting destructor `0x470323` through slot `+0x08` at `0x426ED4`.
+
+This supersedes the earlier statement that `0x428274`/`0x4431FA` invoked `0x47087B`. `0x428274` is the parent child-update path.
