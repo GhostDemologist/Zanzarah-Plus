@@ -6368,3 +6368,21 @@ This supersedes the earlier statement that `0x428274`/`0x4431FA` invoked `0x4708
 `Book+0x198` is a persistent text-state object initialized by `0x47E70C` with Book child-manager/context and root-screen text context. Its vtable is `0x005A7300`: slot0 `0x47E7A9` draws the current glyph through `0x55D5B1`; slot1 `0x47E75C` updates timer/state. Fields include text context +0x5C, current index +0x24, initial index +0x68, active flag +0x60, timer +0x64. Book deactivation calls `0x47E7D5`, which resets current index/flag/timer; it does not free the object. Final base destructor `0x443163` destroys the Book child manager.
 
 **Lifecycle distinction:** +0x180 COL000T sprite is created/released per activation; +0x198 text-state object persists and is reset; +0x164 details child is destroyed/recreated per activation. These are separate object lifetimes.
+
+## Fairy Book grid geometry and CardId-based selection — correction (2027-01-02)
+
+Review of `0x47037D`, `0x470547`, and constructor `0x46FC48` corrects earlier provisional wording that called the Book selection value a local list index.
+
+**Grid layout:**
+- `Book+0x184 = width/2 - 320 + 226 = width/2 - 94`.
+- `Book+0x188 = height/2 - 240 + 66 = height/2 - 174`.
+- Separate details-child anchor: `Book+0x18C = width/2 - 320 + 21`; `Book+0x190=0`. `0x47065D` passes these to `0x4886F6`, which stores them at details-child `+0x138/+0x13C` and forwards them to `0x5642ED`.
+- Grid has 9 columns, 45px cells. Draw code `0x470547` computes `col=CardId%9`, `row=CardId/9`, then `x=originX+col*45`, `y=originY+row*45`.
+- Hit-test `0x47037D` checks x in `originX..originX+405`, y in `originY..originY+426`, then maps the mouse coordinate to the corresponding CardId. The extra 21px in the vertical bound is confirmed; its purpose remains unknown.
+
+**Selection key:**
+- Book list `+0x170` (begin/end `+0x174/+0x178`) contains pointers to inventory-card entries. Each entry's CardId is a WORD at `entry+0x06`.
+- `0x47037D` computes CardId from grid coordinates, searches the local list for a matching entry+0x06, and calls `0x487EDC` with CardId.
+- `0x487EDC` stores CardId at details-child `+0x12C`; `0x487E1C` resolves FBS01 row by property 3 (CardId). Getter `0x407781` returns the selected CardId, cached by Book at `+0x194` and used by `0x470547` to draw the selected marker.
+
+**Correction:** Book+0x194 and details-child+0x12C are CardId values, not local list indices. Earlier sections that called them local indices are superseded by this analysis.
