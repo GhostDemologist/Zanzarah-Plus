@@ -6177,3 +6177,35 @@ The previous note associated host+0xB08 with `0x428617`/`0x429251`/`0x42928F` be
 **Confirmed:** the exact Book host manager-binding receiver and pointer arithmetic; constructor initialization; vtable dispatch; unbind/publish order; host-side rebind and consumption; cleanup and state-4 clear.
 
 **Open:** the first single-player/UI publisher for rootScreen+0x294 across all screen transitions; complete lifetime ordering of server/client/UI publishers; semantic identity of the separate `0x005A5ED8` object family; whether any unclassified writes target host+0xB08 in addition to the constructor, rebind and clear paths.
+
+## Original Fairy Book main-object and details-child lifecycle (2027-01-02)
+
+**Sample:** original `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+### Main Book object
+
+- `0x46FC48` calls base constructor `0x4430FF` with rootScreen; base stores rootScreen at `Book+0x0C` and constructs generic child manager at `Book+0x1C`.
+- Constructor initializes local list +0x170 empty, details pointer +0x164 null, resource pointer +0x180 null, layout/scroll fields +0x184/+0x188/+0x18C/+0x190, selected index +0x194=-1. Ordinary child widgets are added through +0x1C.
+- `0x47065D` lazily creates a 0xB90-byte details child through `0x487A22(rootScreen)` if +0x164 is null; configures size via `0x4886F6`; rebuilds local list through `0x43870E(rootScreen+0x7C, &Book+0x170)`; resets selected index and queries card keys 0x1D/0x3B/0x3E for UI flags.
+
+### Selection and frame lifecycle
+
+- `0x47037D` computes the selected local list item from scroll/viewport fields. On change, it calls `0x487EDC` on details child and stores the local index in +0x194.
+- `0x470460` input delegates to details child `0x487C1E`, updates Book widget/timer `+0xB4` via `0x477D23`, then runs base/root input processing.
+- `0x470506` update refreshes +0xB4, resource +0x180, Book-local update `0x470547`, details child `0x487C5F`, generic child manager `+0x1C` via `0x4786D5`, and base-owned object +0x44.
+
+### Cleanup and object ownership
+
+- `0x47087B` releases resource +0x180, destroys/frees details child +0x164 via `0x487B3A`, then releases auxiliary reference +0x198 via `0x47E7D5`. Invocation event remains unknown.
+- `0x470323` deleting-destructor wrapper calls `0x47033F`; body destroys local list +0x170 and calls base destructor `0x443163`.
+- `0x443163` delegates to child-manager destructor `0x4785AF` on +0x1C. `0x4785F1` iterates the manager's child pointer array and calls each child's virtual destructor before freeing internal storage. Ordinary child widgets are therefore owned by +0x1C, not by +0x164.
+
+### Details child structure
+
+- `0x487A22` constructs a 0xB90-byte child, stores rootScreen at +0xD4, follows rootScreen+0x08 to contextWrapper and derives resource pointers at +0x130/+0x134 from wrapper resource regions +0x1340/+0x1280. It initializes nested state +0x140/+0x144/+0x148, section fields +0xDC..+0x11C and key +0x12C=-1.
+- `0x487B3A` destructor cleans nested pointers through `0x487BD3`, releases +0x148, destroys section fields and calls base destructor `0x5658A8`.
+- `0x4886F6` stores width/height at +0x138/+0x13C and forwards to layout subobject +0x3C.
+
+**Confirmed:** main Book object, local list, details child, generic child manager and details-child nested objects have distinct ownership paths. Book layout lazily creates the details child; selection changes are forwarded to it; destructor/cleanup responsibilities are separate.
+
+**Open:** which framework event invokes `0x47087B`; whether it always precedes Book deletion; exact ownership of Fairy model preview and detailed child fields; low-HP crash and Health-rating threshold claim attribution.
