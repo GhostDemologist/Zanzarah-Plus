@@ -574,3 +574,16 @@ The highest-value next static task is to map the state-machine branches that cal
 **Вывод:** Critical A multiplier — не свойство общего HP updater. Он применяется в одном конкретном upstream hit-result path (0x0042E384 → 0x0042E4B1 → 0x00439643). Другие прямые callers могут законно обходить его, если соответствующий тип урона/изменения HP не предназначен для Critical A. Наличие таких callers не устанавливает корень наблюдаемого бага.
 
 Полная классификация и ограничения семантики внешних callers записаны в исследовательском журнале §14.84.
+
+
+## 22.8. Secondary HP application inside 0x0042E384
+
+The function 0x0042E384 has three direct call sites in the analyzed .text: 0x0042E49C, 0x0043A599 and 0x0043A5AE. The first is an internal secondary call from 0x0042E384 itself; the other two are in the external result-handling caller around 0x0043A4D0.
+
+The internal call at 0x0042E49C is not a same-object recursive loop. Before the call, ECX is loaded from the current function's third argument, while the original ESI combatant pointer is passed as the third argument of the new call. The two combatant arguments are therefore swapped.
+
+This secondary branch is gated by a nonzero Support lookup Type ID 12 and result flag +0x10. It scales the signed delta by the Type ID 12 coefficient, converts it to an integer and invokes 0x0042E384 for the other combatant. The second invocation then applies that object's own +0x31C multiplier if its +0x303 HP-update gate is open.
+
+**Implication:** the Support Type ID 12 secondary/reflect path reuses the same HP application function rather than bypassing it. Critical A can therefore affect the secondary HP update on whichever combatant is the receiver of that second invocation. This does not mean the first combatant's Critical A multiplier is applied to damage reflected onto the other combatant; the receiver object changes in the inner call.
+
+The exact gameplay semantics of result flag +0x10 and the external +0x301 caller branch remain open. Detailed pointer-role and branch evidence is recorded in journal §14.85.
