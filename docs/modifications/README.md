@@ -46,7 +46,7 @@
 - [MOD_GOLD_AND_MODEL_LIST_LIMIT](Fixes/01-gold-model-list-limit/README.md) — профиль увеличения лимита коллекций объектов сцены; scope ещё не прослежен.
 - [MOD_ELEMENT_EFFECTIVENESS_TABLE](Extensions/01-element-effectiveness-table/README.md) — пользовательская таблица коэффициентов эффективности стихий; семантика индексов требует подтверждения.
 - [SMALL_ENEMY_ICONS](Fixes/05-small-enemy-icons/README.md) — пользовательская модификация маленьких иконок врагов; точный ресурсный/бинарный патч не установлен.
-- [FIX_ITEM_EXP_LIMIT](Bugs/03-item-exp-limit/README.md) — единая bug fix для исходных EXP-эффектов modifyWizform ID 1 и ID 8.
+- [FIX_ITEM_EXP_LIMIT](Bugs/03-item-exp-limit/README.md) — категория Bugs: исправление исходных EXP-эффектов modifyWizform ID 1 и ID 8.
 - [ADD_ITEM_EXP_EFFECT](Extensions/04-item-exp-effect/README.md) — отдельная модификация, добавляющая новый эффект ID 3, отсутствующий в оригинальном обработчике.
 - [ITEM_RESURRECTION_FLOW](Fixes/06-item-resurrection-flow/README.md) — предварительное выполнение действия воскрешения и HP guard для отдельных эффектов на мёртвой фее.
 - [HELP_TABLES_FIX](Extensions/02-help-tables/README.md) — расширение переключаемых таблиц справки с пяти до десяти.

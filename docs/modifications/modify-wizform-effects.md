@@ -10,17 +10,17 @@
 
 Оба исходных эффекта должны пропускаться при достижении общего EXP limit 15000.
 
-- [README](items/fix-item-exp-limit/README.md) — назначение, совместимость и прогресс.
-- [Research](items/fix-item-exp-limit/Research.md) — обёртки исходных обработчиков.
-- [Patch](items/fix-item-exp-limit/Patch.md) — бинарные изменения.
+- [README](Bugs/03-item-exp-limit/README.md) — назначение, совместимость и прогресс.
+- [Research](Bugs/03-item-exp-limit/Research.md) — обёртки исходных обработчиков.
+- [Patch](Bugs/03-item-exp-limit/Patch.md) — бинарные изменения.
 
 ## ADD_ITEM_EXP_EFFECT — ID 3
 
 Категория Extensions: добавление нового эффекта начисления заданного количества EXP. В оригинальном диспетчере ID 3 не имел самостоятельного обработчика этого эффекта.
 
-- [README](items/add-item-exp-effect/README.md) — назначение, совместимость и прогресс.
-- [Research](items/add-item-exp-effect/Research.md) — алгоритм нового обработчика.
-- [Patch](items/add-item-exp-effect/Patch.md) — бинарные изменения.
+- [README](Extensions/04-item-exp-effect/README.md) — назначение, совместимость и прогресс.
+- [Research](Extensions/04-item-exp-effect/Research.md) — алгоритм нового обработчика.
+- [Patch](Extensions/04-item-exp-effect/Patch.md) — бинарные изменения.
 
 ## ITEM_RESURRECTION_FLOW — предварительное воскрешение и HP guard
 
@@ -28,9 +28,9 @@
 - предварительное выполнение действия `0x3B / 16 / -1` до обычного прохода;
 - HP guard для ID 1, 2, 7, 8 и 17 при текущем HP = 0.
 
-- [README](items/item-resurrection-flow/README.md) — назначение, ограничения и прогресс.
-- [Research](items/item-resurrection-flow/Research.md) — алгоритм candidate и взаимодействие с оригинальным кодом.
-- [Patch](items/item-resurrection-flow/Patch.md) — полный бинарный рецепт: PE header/section header, все перенаправления и payload `.aifix`, проверенные относительно точной 1366x768 базы.
+- [README](Fixes/06-item-resurrection-flow/README.md) — назначение, ограничения и прогресс.
+- [Research](Fixes/06-item-resurrection-flow/Research.md) — алгоритм candidate и взаимодействие с оригинальным кодом.
+- [Patch](Fixes/06-item-resurrection-flow/Patch.md) — полный бинарный рецепт: PE header/section header, все перенаправления и payload `.aifix`, проверенные относительно точной 1366x768 базы.
 - [Технический анализ candidate](../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) — первичный статический отчёт.
 
 ## Связь реализаций
