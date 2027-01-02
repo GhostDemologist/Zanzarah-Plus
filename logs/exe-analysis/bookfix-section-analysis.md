@@ -6441,3 +6441,11 @@ At `0x4703FF` it loads details child Book+0x164; `0x470405` copies column to EDI
 The known BookFix patch replaces exactly these five bytes with a relative JMP to `.zbook+0x57` (`0x682057`). Therefore the patch site is inside the mouse hit-test, not the Book constructor. It intercepts the final CardId calculation/null-child condition. The original EXE does not establish what custom code does; page offset/extended-ID handling is a plausible purpose only.
 
 **Porting constraint:** a paginated grid needs coordinated hit-test and draw transformations. `0x470547` currently draws each card at absolute CardId/9 and CardId%9 positions; modifying only hit-test would make selection disagree with visible positions.
+
+## Qualification: high-ID FBS01 rows are gated by rootScreen inventory collection (2027-01-02)
+
+The Book local list is not a direct dump of all FBS01 rows. `0x43870E` enumerates global Fairy definitions but appends only those whose CardId is already present in rootScreen+0x7C InventoryCard collection. The normal host reconciliation path `0x46D282` filters Fairy CardType 2 and EntityId `<0x4D` before creating missing InventoryCard entries.
+
+Therefore raw FBS01 EntityIds 140/141 are not automatically inserted into ordinary player inventory by that reconciliation path. If an InventoryCard entry for one of them is present (e.g. via another producer or modified data), the original grid maps it to row15 and it is outside the hit-test viewport. Do not claim the two placeholder records are normally Book-visible or that their off-screen placement alone proves a user-facing bug.
+
+This narrows the relevance of the no-pagination finding: it is a structural limit for any high CardId entry that reaches rootScreen+0x7C, while the patch-note ordinal>90 case still requires identifying the relevant ID space and inventory-entry producer.
