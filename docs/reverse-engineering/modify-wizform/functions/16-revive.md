@@ -32,7 +32,7 @@ Healing Herbs (Item ID `0x03`) использует скрипт `;.16.-1`.
 - Полный охват форм скрипта, которые могут вызвать ID 16.
 - Runtime-поведение на всех вариантах предметов и состояний Fairy.
 
-**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6, 6.2, 8–9; [resurrection-candidate-analysis.md](../../exe-analysis/resurrection-candidate-analysis.md).
+**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [resurrection-candidate-analysis.md](../../exe-analysis/resurrection-candidate-analysis.md).
 
 ## Архивные наблюдения о применении к живой фее
 
