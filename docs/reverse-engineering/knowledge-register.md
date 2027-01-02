@@ -1017,3 +1017,11 @@
 - **Подтверждено:** raw FBS01 sample contains Fairy EntityIds 0–76, 140 and 141. Original Book maps CardId.EntityId to grid index; IDs 140/141 map to row 15, 675px from grid origin, outside the 426px hit-test viewport. No pagination/page offset exists.
 - **Следствие:** the two high-ID Fairy records in the sample cannot be selected through the original Book grid. This directly matches the class of limitation described by the BookFix note about IDs/ordinals above 90.
 - **Оговорка:** raw CardId.EntityIds 140/141 are distinct from separately reported script ordinals 149/150; mapping is unresolved. Patch-note 'ordinal >90' must not be assumed to mean CardId.EntityId.
+
+### RESEARCH-F-037 — Original Book hit-test and BookFix patch boundary
+
+- **Основной документ:** [Fairy Book: original mouse hit-test and exact BookFix patch boundary](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, hit-test and patch boundary (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** 0x47037D is the mouse hit-test called from 0x470460. It computes absolute CardId from fixed grid coordinates. Original bytes 0x470407–0x47040B are `2B FB 85 C9 5B` (finish CardId, test details child, restore EBX). The BookFix patch replaces this five-byte block with JMP to `.zbook+0x57` (0x682057).
+- **Correction:** 0x470407 is in mouse hit-test, not the constructor. The previously described 0x46FC48–0x470407 range includes Book setup/event code and ends inside 0x47037D.
+- **Открыто:** exact behavior of custom `.zbook+0x57`; whether it adds page offset/extended-ID handling. Any pagination must also update draw path 0x470547.
