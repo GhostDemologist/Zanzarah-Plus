@@ -6152,3 +6152,28 @@ The retained conversation export contains two relevant user-originated sources t
 - Do not associate the low-HP crash claim with the existing marker-buffer corruption hypothesis. Neither the crash cause nor a corresponding corrective write has been proven.
 
 **Research consequence:** the low-HP scenario should be retained as a distinct unresolved functional requirement. Future static work may inspect the Book details/preview construction and all MHP reads for a guard or altered conversion path, but first the patch-note executable must be identified before treating low-HP and Health-rating changes as BookFix requirements. Runtime BKF-007 should test HP values around 100 only if that attribution is established.
+
+## Host manager subobject receiver identity resolved; +0xA54 paths separated (2027-01-02)
+
+**Sample:** original `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+### Exact host/subobject relationship
+
+- `0x426835` constructs the root-screen host at `rootScreen+0x188` through `0x462F61`.
+- `0x4430FF`, called by `0x462F61`, stores rootScreen at `host+0x0C`.
+- `0x462F61` initializes `host+0xB08` to null at `0x4630A1`, then installs host vtable `0x005A6E3C` and embedded subobject vtable `0x005A6CF0` at `host+0xB4` (`0x463165–0x463172`).
+- Let `sub = host+0xB4`. Then `sub-0xA8 = host+0x0C = rootScreen`, and `sub+0xA54 = host+0xB08`.
+- Vtable `0x005A6CF0` slot `+0x2C` contains `0x0046B2E4`. This method reads `[sub+0xA54]`, conditionally calls `0x421792` to unbind the previous `rootScreen+0x294`, then calls `0x421775` to publish the candidate manager.
+- `0x463E44` loads `rootScreen+0x294` into `host+0xB08` if the host field is null, then performs manager setup using manager+0x13C and `0x49629F`. Existing binding uses the alternate `0x48EFFD` path.
+- `0x4689B7` consumes this same `host+0xB08` as the active manager and reads selected index +0xF4, slot array +0xC0, and active Fairy record +0x284.
+- `0x463FFE` clears host+0xB08 and host+0xB5C. The state-4 branch at `0x468D15–0x468D3A` also clears host+0xB08 and sets host+0xB0C to 4.
+
+### Correction of an earlier receiver conflation
+
+The previous note associated host+0xB08 with `0x428617`/`0x429251`/`0x42928F` because both code paths used a relative `+0xA54` field. This is incorrect. `0x428617` installs vtable `0x005A5ED8` at its own object base and is constructed at a different owner+0x1C. Its `+0xA54` field belongs to that separate object family. It is not the host subobject at host+0xB4, whose vtable is `0x005A6CF0` and whose `+0xA54` aliases host+0xB08. The earlier assignment/initialization attribution to the `0x4292xx` helpers is withdrawn for the Book host.
+
+### Status and remaining questions
+
+**Confirmed:** the exact Book host manager-binding receiver and pointer arithmetic; constructor initialization; vtable dispatch; unbind/publish order; host-side rebind and consumption; cleanup and state-4 clear.
+
+**Open:** the first single-player/UI publisher for rootScreen+0x294 across all screen transitions; complete lifetime ordering of server/client/UI publishers; semantic identity of the separate `0x005A5ED8` object family; whether any unclassified writes target host+0xB08 in addition to the constructor, rebind and clear paths.
