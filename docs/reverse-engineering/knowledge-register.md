@@ -1025,3 +1025,10 @@
 - **Подтверждено:** 0x47037D is the mouse hit-test called from 0x470460. It computes absolute CardId from fixed grid coordinates. Original bytes 0x470407–0x47040B are `2B FB 85 C9 5B` (finish CardId, test details child, restore EBX). The BookFix patch replaces this five-byte block with JMP to `.zbook+0x57` (0x682057).
 - **Correction:** 0x470407 is in mouse hit-test, not the constructor. The previously described 0x46FC48–0x470407 range includes Book setup/event code and ends inside 0x47037D.
 - **Открыто:** exact behavior of custom `.zbook+0x57`; whether it adds page offset/extended-ID handling. Any pagination must also update draw path 0x470547.
+
+### RESEARCH-F-038 — High CardId grid limitation is gated by InventoryCard presence
+
+- **Основной документ:** [Fairy Book: no CardId pagination and rootScreen InventoryCard gating](game-mechanics/fairy-book.md), §§4.3 and 9.
+- **Журнал:** [BookFix / original Book, high-ID inventory gating (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** Book builder 0x43870E appends a Fairy definition only when its CardId is present in rootScreen+0x7C InventoryCard collection. Normal host reconciliation 0x46D282 creates missing Fairy entries only for EntityId <0x4D. Raw FBS01 EntityIds 140/141 are therefore not automatically inserted by this path. If a high-ID InventoryCard exists, the fixed grid maps it off-screen.
+- **Оговорка:** high-ID FBS01 rows 140/141 are placeholder/guard records; their off-screen coordinates do not alone prove a user-facing Book bug. BookFix ordinal>90 ID space and producer remain open.
