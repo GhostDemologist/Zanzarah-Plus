@@ -954,3 +954,10 @@
 - **Журнал:** [BookFix / original Book, event/update and text-render split (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Подтверждено:** 0x470460 forwards event to 0x487C1E; child reads delta-time float at event+0x0C and updates Body/Wings wrappers through 0x560EE3 → 0x4137B3/0x413B80. Book update 0x470506 calls 0x487C5F, which draws stat/evolution text through 0x55D5B1/0x55D656 using text contexts rootScreen+0x08+0x1100/+0x1580. These are separate 3D ActorEx update and 2D text-render paths.
 - **Открыто:** global 3D draw submission/render loop; exact event type cadence and delta-time units.
+
+### RESEARCH-F-029 — Book preview disables keyed ActorEx resource reuse
+
+- **Основной документ:** [Fairy Book: Book preview explicitly bypasses the ActorEx resource-cache lookup](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, ActorEx useCache flag (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** Book callsite 0x488517–0x488534 passes zero optional args to 0x560E6A; 0x560E6A forwards zero as 0x55AA17's useCache flag. 0x55AA17 passes flag and model-path key to 0x405AA8. With zero, 0x405AA8 skips 0x405BDD lookup/AddRef and creates a new registry entry through 0x405B2D/0x405C1D. Generic cache reuse is enabled only when the flag is nonzero.
+- **Porting implication:** original Book Body/Wings preview uses independent resource entries; do not assume keyed reuse with existing world ActorEx instances.
