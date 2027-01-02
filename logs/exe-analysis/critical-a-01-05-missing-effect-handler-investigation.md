@@ -4563,7 +4563,7 @@ Generic HP updater не читает `combatant+0x31C`; применение Cri
 - receiver+0x314 == 5;
 - [result+0x08] != 0;
 - локальный флаг [EBP+0x0B] == 0. Этот флаг устанавливается на предшествующей отдельной ветви, связанной с Support Behaviour Type ID 12 и [result+0x10];
-- если receiver+0x280 != 0, lookup Support Behaviour Type ID 10 должен не совпасть с константой 0x005A54DC. При receiver+0x280 == 0 проверка lookup пропускается, и выполнение сразу идёт к restore.
+- если receiver+0x280 != 0, результат lookup Support Behaviour Type ID 10 сравнивается с 0.0 (константа 0x005A54DC). Lookup вызывается с fallback 1.0, поэтому отсутствие записи Type ID 10 тоже проходит проверку на ненулевое значение; явный ноль блокирует restore/registration path. При receiver+0x280 == 0 проверка lookup пропускается, и выполнение сразу идёт к restore.
 
 После restore код вызывает 0x0042EE23 (0x0042E449), который создаёт и добавляет запись в очередь receiver +0x29C. Это регистрация pending Behaviour, а не немедленная активация нового множителя. Dispatcher активации находится отдельно, начиная с 0x0042EE65.
 
