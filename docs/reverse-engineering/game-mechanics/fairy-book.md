@@ -798,7 +798,7 @@ The details child does more than format the stat labels: on every selected-card 
 
 **Selection replacement order (`0x487EDC`):**
 - If the requested CardId equals child `+0x12C`, the method returns without rebuilding.
-- Otherwise it first calls `0x487BD3`, which destroys any existing objects at `+0x140` and `+0x144` through their virtual destructor slot, resets `+0x12C` to `-1`, clears the row pointer `+0xD8`, and clears the child's primary preview references.
+- Otherwise it first calls `0x487BD3`, which destroys Wings at `+0x144` first, then Body at `+0x140`, through their virtual destructor slots; it then resets `+0x12C` to `-1`, clears the row pointer `+0xD8`, and clears the child's primary preview references.
 - It then stores the new CardId, resolves the FBS01 row via `0x487E1C`, and stores the selected row pointer at `+0xD8`.
 
 **FBS01 mesh and asset path:**
@@ -812,9 +812,9 @@ The details child does more than format the stat labels: on every selected-card 
 - `0x560D88` and `0x560DC5` expose the Body/Wings animation-pool objects; `0x560D8F` and `0x560DCC` expose the Body/Wings model-filename strings.
 - `0x487C1E` forwards the input/update value to both preview instances through `0x560EE3`, then forwards the event to the details child base handler.
 - `0x487C5F` is the details-child frame/render update. It checks that a selected CardId and preview objects exist, then uses the stored row/resource context and the `rootScreen+0x08` context wrapper to update the displayed detail panel.
-- The details-child destructor `0x487B3A` calls `0x487BD3` to destroy both preview instances, then releases the bundle at `+0x148` through `0x560B5C`.
+- The details-child destructor `0x487B3A` calls `0x487BD3` to destroy Wings `+0x144` before Body `+0x140`, then releases the bundle at `+0x148` through `0x560B5C`.
 
-**Ownership/lifecycle consequence:** `+0x148` is a reusable resource bundle owned by the details child; `+0x140/+0x144` are per-selection preview instances. Selection changes destroy the old instances before building new ones. Destroying the details child destroys both instances and the bundle. These are separate from the Book main object's generic child manager at `+0x1C`.
+**Ownership/lifecycle consequence:** `+0x148` is a reusable resource bundle owned by the details child; `+0x140/+0x144` are per-selection preview instances. Selection changes destroy the old instances before building new ones, with Wings destroyed before Body because Wings is attached to Body. Destroying the details child follows the same order before releasing the bundle. These are separate from the Book main object's generic child manager at `+0x1C`.
 
 **Not yet established:** the exact final rendering call that submits the preview instances to the scene; consumers of `HeadBoneID` and `EffectBoneID`; whether all `.aed`/`.dff`/`.ska` assets are opened eagerly or lazily; and the final texture filename-resolution path.
 
