@@ -645,7 +645,7 @@ The order above is a static instruction/call order. It does not by itself establ
 
 ### Confirmed blockers / masking points
 
-- **HP-update gate:** `receiver+0x303 == 0` bypasses both Critical A multiplication and `0x00439643`; the delta is discarded in this path.
+- **HP-update gate:** `receiver+0x303 == 0` bypasses both Critical A multiplication and `0x00439643`; the delta is discarded in this path. This is a confirmed general bypass, but it does **not** fit the user's clarified symptom (HP decreases, while the damage multiplier is absent) if that decrease is produced by this same `0x0042E384` call. In that observed path, `+0x303` must be nonzero and is no longer a leading explanation.
 - **Multiplier value/order:** when the gate is open, the multiplier actually used is the value present in `receiver+0x31C` at `0x0042E4B1`. Static order alone does not prove what that value is at runtime.
 - **Integer truncation:** `0x00535370` truncates toward zero; a fractional bonus may not change the integer delta.
 - **HP clamping:** the generic updater clamps to zero and max HP; distinct incoming deltas can produce the same final HP at either boundary.
@@ -658,7 +658,7 @@ The duration field for Critical A is `5000` and the pending activation threshold
 1. Establish the runtime conditions that call the group routine `0x004CD000`, which clears `+0x303` on the child objects it enumerates, and determine whether the tested fairy is among those objects at the relevant time.
 2. Identify the exact gameplay state/owner represented by `+0x303` for the receiver in the user's scenario.
 3. Trace the active Behaviour state at the instant of `0x0042E4B1`, especially on hits that do **not** register a new Behaviour record.
-4. Determine whether the observed symptom is unchanged-but-nonzero HP loss, no HP change, or saturation at zero; these outcomes point to different stages.
+4. Treat the reported symptom as: HP decreases, but the decrease is not amplified by Critical A. Do not investigate the full HP-update bypass as the primary cause for this observation; first verify that the observed HP decrease is indeed the call through `0x0042E384` → `0x00439643`.
 5. Keep the conditional repeated-Critical-A replacement path from journal §14.98 as one possible way to change `+0x31C` before the read, not as a general explanation until the runtime path is established.
 
-**Status:** the static damage-to-HP dataflow and several distinct gates/masking points are now established. The runtime root cause of the user's Critical A symptom remains open.
+**Status:** the static damage-to-HP dataflow and several distinct gates/masking points are now established. Given the user's clarification that HP decreases but is not amplified, the `+0x303 == 0` full-update bypass is not the primary candidate for the reported symptom on the ordinary hit-result path. The key unresolved point is the multiplier value/dataflow at `0x0042E4B1` and its conversion into the applied integer delta. Runtime root cause remains open.
