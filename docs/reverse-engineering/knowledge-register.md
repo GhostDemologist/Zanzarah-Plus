@@ -961,3 +961,11 @@
 - **Журнал:** [BookFix / original Book, ActorEx useCache flag (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Подтверждено:** Book callsite 0x488517–0x488534 passes zero optional args to 0x560E6A; 0x560E6A forwards zero as 0x55AA17's useCache flag. 0x55AA17 passes flag and model-path key to 0x405AA8. With zero, 0x405AA8 skips 0x405BDD lookup/AddRef and creates a new registry entry through 0x405B2D/0x405C1D. Generic cache reuse is enabled only when the flag is nonzero.
 - **Porting implication:** original Book Body/Wings preview uses independent resource entries; do not assume keyed reuse with existing world ActorEx instances.
+
+### RESEARCH-F-030 — Fairy Book parent ownership, activation and deactivation lifecycle
+
+- **Основной документ:** [Fairy Book: activation/deactivation and parent ownership](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, activation/deactivation lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** parent constructor 0x426835 creates Book at +0x64. Parent dispatcher 0x427100 maps action ID 7 to 0x4272E0, which sets current child +0x38 to the Book and updates manager via 0x44DB8C. Parent cleanup 0x428274 calls 0x4431FA on current child; this dispatches Book vtable slot +0x04 = 0x47087B, which releases +0x180, destroys details child +0x164 and releases +0x198. Parent destructor 0x426DFF calls Book vtable slot +0x08 at 0x426ED4, dispatching 0x470323; Book destructor frees +0x170 and base child manager +0x1C.
+- **Lifecycle:** Book main object persists across deactivation; selection-specific details child/resources are torn down and lazily recreated on next activation; final destruction occurs with parent.
+- **Открыто:** external caller/event for parent cleanup slot 0x428274.
