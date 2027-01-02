@@ -6449,3 +6449,13 @@ The Book local list is not a direct dump of all FBS01 rows. `0x43870E` enumerate
 Therefore raw FBS01 EntityIds 140/141 are not automatically inserted into ordinary player inventory by that reconciliation path. If an InventoryCard entry for one of them is present (e.g. via another producer or modified data), the original grid maps it to row15 and it is outside the hit-test viewport. Do not claim the two placeholder records are normally Book-visible or that their off-screen placement alone proves a user-facing bug.
 
 This narrows the relevance of the no-pagination finding: it is a structural limit for any high CardId entry that reaches rootScreen+0x7C, while the patch-note ordinal>90 case still requires identifying the relevant ID space and inventory-entry producer.
+
+## ActorEx model actor resource observer registration and teardown (2027-01-02)
+
+`0x4136BC` initializes the underlying 0x240-byte model actor and stores the resource pointer at +0x08. It stores observer-list head at +0x23C and calls `0x50CD00` with resource pointer, actor pointer and callback `0x413894`.
+
+`0x50CD00` iterates the intrusive observer list associated with the resource (head at resource+0x08) and invokes the supplied callback for each listener. It is a resource-observer dispatcher, not the global 3D renderer.
+
+`0x413894` resolves the loaded resource through `0x52C200`, acquires resource references through `0x52C150`/`0x52C1C0`, and updates actor resource/animation handles. Destructor `0x413769` calls `0x50CD00` with callback `0x413940` to unregister/release the observer, then releases +0x1C/+0x18 references through `0x52C110` and base wrapper through `0x49F398`.
+
+**Porting implication:** Body/Wings actor destruction must use the original destructor path to unregister the observer before releasing resource wrappers; direct free/copy would risk stale callback nodes. Global 3D draw submission remains unlocated.
