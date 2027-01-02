@@ -969,3 +969,11 @@ Constructor `0x487A22` creates a sprite object at details-child `+0x3C` through 
 `0x4886F6` stores the Book-provided position at details-child `+0x138/+0x13C` and calls `0x5642ED` on `+0x3C`; `0x5642ED` updates that sprite's x/y position through `0x4EA800`. The 3D Body/Wings actor wrappers at details-child `+0x140/+0x144` are separate objects created later through `0x560E6A` and the ActorEx subsystem.
 
 **Implication:** the details preview panel combines a 179×179 UI sprite/frame and separate 3D ActorEx Body/Wings objects. The frame's anchor (`+0x18C/+0x190`) must not be mistaken for the 3D actor's transform or global scene position. The exact asset identity behind `rootScreen+0x08+0x7D4` and the actor-to-frame viewport relationship remain open.
+
+#### Reconciliation with the reported current-HP crash fix
+
+The user-supplied patch note describes a crash when a Fairy has **current health** below 100 HP. The original Book path traced above reads FBS01 property 16 (MHP, maximum/base HP) for the Hit Points rating; it does not use the serialized InventoryFairy `currentMHP` field (`+0x5C`) in this rating calculation.
+
+Therefore the original EXE establishes a separate potential failure: selected Fairy with FBS01 MHP 0–99 (or missing MHP) produces table index -1 and an invalid string-pointer read. It does **not** prove that the reported current-HP crash is the same bug. The patch note may use 'current health' loosely, or it may describe a distinct code path not yet found.
+
+The reported threshold change to 149/150–299/300–449/450–599/600+ also remains unattributed to a specific binary. It should not be described as an implemented BookFix behavior until the patch-note executable and SHA are identified.
