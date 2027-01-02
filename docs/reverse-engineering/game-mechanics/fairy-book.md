@@ -1003,3 +1003,13 @@ Mouse hit-test routine `0x47037D` is called by Book event handler `0x470460`. It
 **BookFix boundary:** the known patch replaces exactly the five-byte block `2B FB 85 C9 5B` at `0x470407` with a JMP to `.zbook+0x57` (`0x682057`). The patch is therefore inserted at the point where the original absolute CardId is finalized and the details-child pointer condition is prepared. The original EXE alone does not reveal what the custom code adds; page offset/extended-ID handling is a candidate purpose, not yet a confirmed description of the patch.
 
 **Implementation constraint derived from original code:** a working paginated grid must coordinate both sides: hit-test must map the visible cell to the intended global CardId, and draw path `0x470547` must map that same CardId to the current page's visible row/column. Changing only the hit-test would select an off-screen or differently drawn card. The original draw path uses absolute CardId with no page offset.
+
+#### ActorEx model actor subscribes to a resource observer list
+
+The underlying model actor created by `0x4099C7`/`0x4136BC` is not only a local data structure; it subscribes to the resource object's observer list:
+- Constructor `0x4136BC` stores the resource pointer at actor `+0x08`, initializes transform/animation fields, and stores the observer-list head at `+0x23C`. It calls `0x50CD00` with the resource pointer, actor pointer, and callback `0x413894` to register a resource-ready/change observer.
+- `0x50CD00` walks the intrusive observer list associated with the resource (head at resource `+0x08`) and invokes the supplied callback for each listener. It is a resource-observer dispatcher, not the Book's 3D draw function.
+- Callback `0x413894` resolves the loaded resource through `0x52C200`, acquires references through `0x52C150`/`0x52C1C0`, and updates the actor's resource/animation handles. This is how the actor reacts when its model resource becomes available or changes.
+- Actor destructor `0x413769` calls `0x50CD00` with callback `0x413940` to unregister/release the observer, then releases animation/resource references at `+0x1C/+0x18` through `0x52C110` and releases its base resource wrapper through `0x49F398`.
+
+**Porting dependency:** destroying or replacing a Book Body/Wings actor must go through the original actor destructor/lifetime path so its resource observer is removed before the resource wrapper is released. Copying the model pointer or freeing the wrapper directly would leave a stale observer in the resource's intrusive list. This observer system is separate from the still-unlocated global 3D render submission.
