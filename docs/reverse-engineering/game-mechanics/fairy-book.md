@@ -352,6 +352,18 @@ The earlier statement that both server `0x4C7F00` and client `0x4CCCE0` rebind c
 
 `0x58ED7E` constructs a distinct root-like model instance: it calls base initializer `0x4226D6`, which initializes typed registry `this+0x7C` through `0x437E32` and five active slots at `this+0xC0` through `0x42F947`, then installs derived vtable `0x5AAE04`. Vtable slot `+0x28` is `0x58EFCF`, a second Fairy-plus-spell/active-slot builder using those fields. `0x4CF6B0` allocates and constructs this model, then passes it to `0x4C99F0`, which stores it at wrapper `+0x08`; `0x4C83D0` and `0x4CD0D0` both use `0x4CF6B0`. This is a separate instance family from the large UI root-screen object (vtable `0x5A5DC0`). The exact pointer identity between this model wrapper and the object dereferenced by `[controller+0x74]+0x08` in `0x4CED10` remains open; matching offsets alone are insufficient to merge them.
 
+#### Capacity of the root-screen InventoryCard collection
+
+The original root-screen constructor initializes its collection at `rootScreen+0x7C` through a shared base constructor:
+
+- Main root-screen constructor `0x41E99D` calls `0x4226D6`; the latter calls `0x437E32` with `ECX = this+0x7C`.
+- At VA `0x437E37`, `0x437E32` pushes the immediate `0x5DC` (1500), then passes option byte `1` to `0x55E604`.
+- `0x55E604` stores the capacity in collection fields `+0x00` and `+0x0C`, allocates two parallel DWORD arrays of `capacity * 4` bytes through allocator wrapper `0x533FDC`, stores their pointers at `+0x10` and `+0x14`, and initializes each entry in the first array to zero and the corresponding entry in the second array to `0xFFFFFFFF`.
+- The collection at rootScreen+0x7C is the InventoryCard collection consumed by the Fairy Book grid and serialized in the save descriptor (see the preceding registry and DAT sections). The value 1500 is therefore the original container capacity, not a demonstrated limit on the number of distinct Fairy definitions in the global database.
+- The same base constructor `0x4226D6` is also called from `0x474834` and `0x58ED7E`. These call sites create other objects using the same `+0x7C` collection layout; their complete runtime ownership and whether they are simultaneously instantiated with the main root screen are not established. A change to the shared immediate in `0x437E32` therefore has a wider constructor scope than the single Book-visible collection.
+
+This is the original-engine basis for [MOD_INVENTORY_CAPACITY](../../modifications/gameplay/inventory-capacity/README.md). The modified value and its candidate coverage belong in that modification's binary patch record, not in this reverse-engineering description.
+
 ## 5. Сетка, выбор и панель подробностей
 
 ### 5.1. Геометрия сетки и штатный hit-test
