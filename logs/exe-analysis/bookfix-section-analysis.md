@@ -6360,3 +6360,11 @@ A vtable-offset review found the previous §Book activation/deactivation wording
 `0x4278E9` is called before action dispatch at `0x4270C7`, in additional parent state transitions (`0x427C2F`, `0x427CDE`, `0x427CE9`, `0x427DE7`, `0x427E35`, `0x427E7F`, `0x427EDC`), from root-screen destructor `0x41ED7F`, and parent destructor `0x426E1E`. The parent destructor later invokes Book deleting destructor `0x470323` through slot `+0x08` at `0x426ED4`.
 
 This supersedes the earlier statement that `0x428274`/`0x4431FA` invoked `0x47087B`. `0x428274` is the parent child-update path.
+
+## Book main object auxiliary UI resources: COL000T and text-state child (2027-01-02)
+
+`Book+0x180` is an activation-scoped sprite object. `0x47065D` creates it through `0x5637DA` with resource name `COL000T` (`0x005CA78C`) and global sprite/resource manager `0x005EF440`; `0x5637DA` resolves the resource and initializes position/state. `0x5639C2` initializes position from layout coordinates. Book update `0x470506` calls `0x56399F`, which converts float coordinates to integers and updates the sprite resource through `0x4EA800`. Deactivation `0x47087B` calls `0x56397B` to release the resource and frees/clears +0x180.
+
+`Book+0x198` is a persistent text-state object initialized by `0x47E70C` with Book child-manager/context and root-screen text context. Its vtable is `0x005A7300`: slot0 `0x47E7A9` draws the current glyph through `0x55D5B1`; slot1 `0x47E75C` updates timer/state. Fields include text context +0x5C, current index +0x24, initial index +0x68, active flag +0x60, timer +0x64. Book deactivation calls `0x47E7D5`, which resets current index/flag/timer; it does not free the object. Final base destructor `0x443163` destroys the Book child manager.
+
+**Lifecycle distinction:** +0x180 COL000T sprite is created/released per activation; +0x198 text-state object persists and is reset; +0x164 details child is destroyed/recreated per activation. These are separate object lifetimes.
