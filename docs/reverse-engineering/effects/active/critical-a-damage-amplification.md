@@ -172,3 +172,14 @@ Independently, the queue consumer `0x0042EE65` also restores the current active 
 This makes a later Behaviour registration a concrete candidate for premature Critical A cancellation, not merely an expiry issue. It remains unproven which later record, if any, is produced in the user's failing gameplay sequence. See investigation log §14.95.
 
 **Important queue distinction:** this restore path clears the current active Behaviour state; it does not, in the examined registration path, delete earlier pending entries from the separate linked list at `combatant+0x29C`. New entries are allocated and appended independently. Repeated Critical A can therefore create repeated gaps between restoration and reactivation, but the static code does not show that it erases queued entries or permanently prevents the Type ID 1 multiplier handler from running. Persistent non-activation would need an additional condition, such as repeated registrations before dispatch or a blocked update gate. See investigation log §14.96.
+
+
+## 10. Почему restore сбрасывает +0x31C
+
+Наличие restore ветки для +0x31C не означает, что в игре существует второй Attack Behaviour, который записывает альтернативный damage multiplier. В исследованных Attack/Critical Behaviour handlers другой писатель этого поля не найден: Type ID 1 (Critical A) устанавливает множитель, а 0x0042E701 восстанавливает сохранённое значение при завершении или замене активного эффекта.
+
+Это часть общего cleanup-протокола Active Behaviour. Общий dispatcher обслуживает и эффекты, изменяющие другие поля combatant: Type ID 2 — movement, Type ID 3 — spell loadup, Type ID 4 — jump ratio, Type ID 5 — associated counters, Type ID 11 — No critical hits; Type IDs 17–21 управляют condition state и связанными полями. Эти эффекты не являются альтернативными способами увеличения урона. См. журнал §§14.60, 14.62–14.63 и knowledge-register EXE-F-034/035.
+
+Support Behaviour — отдельная стадия pipeline. Его modifiers участвуют в формировании/коррекции damage result; Critical A +0x31C применяется позже, в receiver-side HP application внутри 0x0042E384, после формирования signed delta и до вызова 0x00439643. Поэтому Support Behaviour не является конкурирующим writer +0x31C.
+
+Следовательно, restore необходим, чтобы временный множитель предыдущего Critical A не остался в combatant после expiry или замены active Behaviour. Сам факт восстановления не свидетельствует о наличии другого damage multiplier. Открытый вопрос — корректна ли политика замены: повторная регистрация Critical A снимает уже действующий множитель и откладывает повторную активацию на 250 ms вместо простого продления текущего эффекта. Статический код подтверждает эту политику, но её ошибочность требует сопоставления с ожидаемым игровым поведением.
