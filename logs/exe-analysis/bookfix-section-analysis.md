@@ -6336,3 +6336,17 @@ Argument tracing of the Book callsite `0x488517–0x488534` → `0x560E6A` → `
 - Thus Book Body/Wings instances each get fresh registry entries, even if a matching model path is already registered. The global registry still records and manages these entries; only keyed reuse is disabled.
 
 **Porting implication:** preserve `useCache=false` for the original Book preview unless intentionally changing sharing semantics and correctly handling per-instance resource lifetimes.
+
+## Book activation/deactivation and parent-owned lifetime (2027-01-02)
+
+**Parent constructor:** `0x426835` creates Book through `0x46FC48` and stores it at parent+0x64. Other sibling children occupy +0x60/+0x68/+0x6C/+0x70; root-screen host is at +0x74.
+
+**Activation:** parent dispatcher `0x427100` indexes a jump table by incoming action ID. ID 7 reaches `0x4272E0`, loads parent+0x64 (Book), stores it at parent+0x38 as current child, then calls `0x44DB8C` on the parent child manager.
+
+**Deactivation:** parent cleanup method `0x428274` calls `0x4431FA` on current child parent+0x38. `0x4431FA` dispatches vtable slot +0x04; Book vtable `0x005A6ED0` slot +0x04 is `0x47087B`. This proves that parent cleanup invokes Book's cleanup method when Book is current. `0x47087B` releases +0x180, destroys details child +0x164 through `0x487B3A`, and releases auxiliary +0x198. The Book main object remains at parent+0x64; `0x47065D` can recreate +0x164 on next activation.
+
+**Final destruction:** parent destructor `0x426DFF` invokes vtable slot +0x08 on parent+0x64 at `0x426ED4`; Book slot +0x08 is deleting destructor `0x470323`. It frees local list +0x170 and calls base destructor `0x443163`, which destroys Book child manager +0x1C and its ordinary widgets.
+
+**Confirmed lifecycle:** persistent Book main object → activation by action ID 7 → deactivation cleanup of details/resource state → possible later recreation of details child → final Book destructor when parent is destroyed. This resolves the previously unknown invoker of `0x47087B` at the parent-to-child level.
+
+**Open:** external event that invokes parent cleanup slot `0x428274`.
