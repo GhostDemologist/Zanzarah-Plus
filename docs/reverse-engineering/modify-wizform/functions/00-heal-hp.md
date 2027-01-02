@@ -20,4 +20,4 @@ Small, Medium и Big Healing Potion используют соответстве�
 - Точная обработка нулевого/отрицательного параметра и значений выше недостающего HP.
 - Полный контракт результата для всех ветвей.
 
-**Источник:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6–6.2.
+**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [ItemFX README](../../../modifications/items/itemfx/README.md) — только для candidate-specific изменений, если они затрагиваются.
