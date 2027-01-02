@@ -4,7 +4,7 @@
 
 **Основной образец:** оригинальный zanthp.exe, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
 
-**Основной технический источник:** [itemfx-section-analysis.md](../exe-analysis/itemfx-section-analysis.md). Здесь собраны общие сведения; индивидуальные ветви описаны в Child-документах.
+**Источники оригинального механизма:** этот документ и Child-документы. Код, добавленный ItemFX, описан отдельно в [документации модификации](../../modifications/items/itemfx/README.md): [Research](../../modifications/items/itemfx/Research.md) объясняет обработчики, [Patch](../../modifications/items/itemfx/Patch.md) фиксирует бинарные изменения. Прежний смешанный отчёт [itemfx-section-analysis.md](../exe-analysis/itemfx-section-analysis.md) оставлен как навигационный указатель.
 
 ## 1. Назначение и интерфейс
 
@@ -118,7 +118,7 @@ ID 3, 4–6 и 15 в оригинале направляются на общий
 
 ## 9. Источники и границы
 
-- [Статический анализ диспетчера и itemfx](../exe-analysis/itemfx-section-analysis.md).
+- [ItemFX README](../../modifications/items/itemfx/README.md), [Research](../../modifications/items/itemfx/Research.md) и [Patch](../../modifications/items/itemfx/Patch.md) — отдельная модификация ID 1/3/8; оригинальный диспетчер описан в текущем документе.
 - [Resurrection candidate](../exe-analysis/resurrection-candidate-analysis.md) — отдельная модификация порядка исполнения и HP guards.
 - [Функциональное описание модификаций](../../modifications/items/modify-wizform-effects.md) — изменения-кандидаты, не спецификация оригинала.
 - [Архивная исследовательская цепочка](../../../logs/conversation-archive/segments/itemfx-resurrection-research-chain.md).
