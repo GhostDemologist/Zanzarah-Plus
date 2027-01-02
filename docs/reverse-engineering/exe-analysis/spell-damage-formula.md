@@ -692,7 +692,7 @@ In 0x0042E384, the code can call 0x0042E701 before reaching the later damage mul
 1. [receiver+0x314] == 5;
 2. [result+0x08] != 0;
 3. the local flag at [EBP+0x0B] is zero. That flag is set earlier only on the separate Type ID 12 / [result+0x10] branch;
-4. if [receiver+0x280] is non-null, the Type ID 10 lookup must not compare equal to the constant at 0x005A54DC. If +0x280 is null, this lookup is skipped and the restore path is entered directly.
+4. if [receiver+0x280] is non-null, the Type ID 10 lookup result is compared with 0.0 at 0x005A54DC. The lookup call supplies 1.0 as its fallback value, so a missing Type ID 10 entry also passes this nonzero test; an explicit zero result blocks the restore/registration path. If +0x280 is null, this lookup is skipped and the restore path is entered directly.
 
 When these conditions pass:
 - 0x0042E408 calls 0x0042E701, restoring the currently active Behaviour (including Type ID 1's +0x31C multiplier, if Type ID 1 is active);
