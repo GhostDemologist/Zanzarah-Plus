@@ -710,3 +710,19 @@ The new record is queued here; this call does not itself activate its multiplier
 
 This is broader than a hypothesis about reapplying Critical A specifically: the restore is associated with this conditional incoming-Behaviour registration path, and the incoming record need not be Type ID 1. It is therefore a strong, testable candidate for hits that carry/register a Behaviour, but it is not yet a universal explanation for ordinary hits with no Behaviour registration.
 
+#### Refinement: what [result+0x08] represents
+
+The caller at 0x0043A4B6 passes the output structure at [EBX+0x44] to formula 0x004497C5. Before calculation, 0x0042F8AB initializes that structure: +0x08 = 0, +0x0C = -1, +0x10 = 1, and +0x11 = 0.
+
+Inside the formula, BL is initialized to zero at 0x004498B0. It is set to one at 0x0044995C only after the critical-roll comparison branch reaches 0x00449952. At 0x004499B0, the formula checks BL. Only when it is nonzero does it call:
+- 0x004946A5, which checks whether Spell column 13 (Behaviour) exists and returns its value;
+- 0x004946C4, which validates that index against the Critical Hit Behaviour table range and returns the corresponding record pointer (0x005FEA50 + index * 0x2C).
+
+The returned pointer is written to [result+0x08] at 0x004499CC; the raw Behaviour index is written to [result+0x0C] at 0x004499D4. If the critical roll did not pass, or the spell has no valid Critical Hit Behaviour index, the initial zero pointer remains.
+
+Therefore the nonzero [result+0x08] condition in 0x0042E384 is not a generic “new Behaviour exists” flag. It identifies a successful critical-roll result for a spell with a valid Critical Hit Behaviour record. The restore/enqueue path is consequently tied to that case. It does not run merely because an ordinary hit occurs, nor merely because the spell has some Support Behaviour.
+
+The record pointer is taken from the Critical Hit Behaviour table, not the Support Behaviour table. This is independently consistent with the two table accessors: 0x004946C4 uses the 43-entry table at 0x005FEA50; 0x004946F7 uses the 55-entry Support Behaviour table at 0x005FF1B8. The external zzdocs/zzio schema labels Spell column 13 as Behaviour and distinguishes these tables; that is corroborating reference information, not proof of identical internal naming in the original executable.
+
+**Implication for the Critical A hypothesis:** the conditional restore can occur on a successful critical roll when the spell has a valid Critical Hit Behaviour record. If the currently active Behaviour is Critical A (Type ID 1), its multiplier can be restored before this same hit reads +0x31C. This makes repeated critical hits with a Critical Hit Behaviour a much more specific candidate than generic incoming-Behaviour registration. It still does not prove that the user's tested hits meet the conditions or that the active record at +0x2EC is Type ID 1.
+
