@@ -18,10 +18,10 @@
 
 ## Секция .itemfx
 
-<text>File offset: </text>`0x253000`  
-<text>VA: </text>`0x682000`  
-<text>RVA: </text>`0x282000`  
-<text>Payload size: </text>`0x101`
+File offset: `0x253000`  
+VA: `0x682000`  
+RVA: `0x282000`  
+Payload size: `0x101`
 
 ```text
 00682000: 8B 4E 44 85 C9 0F 84 8F 00 00 00 83 79 5C 00 0F
