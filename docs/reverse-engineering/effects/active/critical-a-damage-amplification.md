@@ -34,7 +34,7 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 
 Функция `0x004946C4` трактует property ID `0x0D` как индекс Attack/Critical Hit Behaviour table и проверяет диапазон `0..42` перед вычислением record pointer. Это не Support Behaviour index. Локальный `BL` — флаг успешного critical check: он сбрасывается в 0 в начале расчёта и устанавливается в 1 при успешной ветви random/threshold check; property ID `0x0D` читается только при `BL != 0`.
 
-Регистрация в status list через `0x0042EE23` дополнительно зависит от условий в `0x0042E384 в частности:
+Регистрация в status list через `0x0042EE23` дополнительно зависит от условий в `0x0042E384`, в частности:
 - `receiver+0x314 == 5`;
 - reflect-related local gate, связанный с Support Type ID 12 и `result+0x10`.
 - результата lookup Support Type ID 10, если Support component существует.
@@ -43,7 +43,7 @@ Getter: `0x004946C4`. Таблица: base `0x005FEA50`, stride `0x2C`, 43 за�
 
 ## 3. Дополнительный producer и lifecycle gates
 
-Помимо hit-result path существует второй статический producer: dispatcher `0x004BDF40` направляет discriminator `2` в `0x004BE7D0 та получает Critical A record pointer по индексу `[event+0x24]` через `0x00494896` и добавляет его в status list через `0x0042EE23`. Однако этот dispatcher относится к объектному семейству с embedded strings `Client game created/destroyed` и `Player(...) assigned to this client`. Поэтому данный путь следует считать client-game/player-assignment path, пока не доказано, что он участвует в обычном одиночном бою.
+Помимо hit-result path существует второй статический producer: dispatcher `0x004BDF40` направляет discriminator `2` в `0x004BE7D0`; та получает Critical A record pointer по индексу `[event+0x24]` через `0x00494896` и добавляет его в status list через `0x0042EE23`. Однако этот dispatcher относится к объектному семейству с embedded strings `Client game created/destroyed` и `Player(...) assigned to this client`. Поэтому данный путь следует считать client-game/player-assignment path, пока не доказано, что он участвует в обычном одиночном бою.
 
 Для основного status-list path gates имеют разные lifecycle sources:
 - `receiver+0x303`: enable gate части прямых HP updates; устанавливается в 1 в трёх исследованных setup paths и очищается bulk routine `0x004CD000.
