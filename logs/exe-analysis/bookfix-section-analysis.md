@@ -6502,3 +6502,9 @@ The same vtable slot +0xEC resolves to `0x46C560`. Its body allocates a 0x324-by
 Generic slot+0xEC callsites exist at `0x4076FB`, `0x4091BA`, `0x490013`, but receiver vtable identity is not established. Do not claim these are confirmed calls to inventory manager `0x46C560`.
 
 **Conclusion:** EntityId `<0x4D` is a filter in the automatic FBS01 reconciliation path, not a proven invariant of all InventoryCard creation/loading. Other producers or save data may place high IDs in the Book list; exact high-ID producer remains open.
+
+## Clarification: InventoryCard add method has no EntityId upper bound of its own (2027-01-02)
+
+`0x46D282` calls inventory-manager vtable slot +0x54 (`0x46C16C`) with arguments `(1, CardType, EntityId)`. `0x46C16C` checks the first argument is positive, but its body contains no visible comparison of the EntityId argument against `0x4D` or another upper bound. The `<0x4D` test is performed by `0x46D282` before the call.
+
+Thus the 77-ID limit is specifically a rule of this automatic reconciliation path, not a validation intrinsic to the InventoryCard creation method. A separate caller that invokes `0x46C16C` directly could in principle request a higher EntityId; no such high-ID caller has yet been proven.
