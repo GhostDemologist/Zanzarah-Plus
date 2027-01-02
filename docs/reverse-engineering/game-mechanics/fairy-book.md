@@ -948,7 +948,7 @@ The main Book grid and the selected-card details child use CardId, not a local l
 - Constructor `0x46FC48` initializes grid origin `Book+0x184/+0x188` from root-screen context dimensions `width=[rootScreen+0x08]+0x910`, `height=[rootScreen+0x08]+0x914`, using the original 640×480 reference constants:
   - `Book+0x184 = width/2 - 320 + 226` (equivalently `width/2 - 94`).
   - `Book+0x188 = height/2 - 240 + 66` (equivalently `height/2 - 174`).
-- The separate details-child position is `Book+0x18C = width/2 - 320 + 21` and `Book+0x190 = 0`. Layout method `0x47065D` passes these to `0x4886F6`, which stores them in details child `+0x138/+0x13C` and forwards them to `0x5642ED`.
+- The separate details-frame sprite position is `Book+0x18C = width/2 - 320 + 21` and `Book+0x190 = 0`. Layout method `0x47065D` passes these to `0x4886F6`, which stores them in details child `+0x138/+0x13C` and forwards them to `0x5642ED` on the sprite at details-child `+0x3C`. These coordinates do not directly set the 3D Body/Wings actor transform.
 - Grid uses 9 columns and 45-pixel cells. `0x470547` reads each card's FBS01 CardId (property 3), computes `column=CardId%9`, `row=CardId/9`, then draws at `x=originX+column*45`, `y=originY+row*45`.
 - The mouse hit-test in `0x47037D` uses the same origin and cell size. Its viewport bounds are `originX..originX+405` (9×45) and `originY..originY+426` (the extra 21 pixels are present in the hit-test constant; their exact UI purpose is not yet identified). It converts the mouse position into `CardId=column+row*9`.
 
@@ -961,3 +961,11 @@ The main Book grid and the selected-card details child use CardId, not a local l
 **Correction to earlier terminology:** Book `+0x194` and details-child `+0x12C` are selected CardId keys, not local list indices. The list position is used only to iterate inventory entries; selection and FBS01 row resolution are keyed by CardId.
 
 **Layout consequence:** the original Book uses fixed 45-pixel cells and a 9-column grid whose origin is shifted from the screen center using 640×480 reference offsets. The `COL000T` sprite is centered independently using its own dimensions. The details preview has a separate screen-relative anchor. These are distinct layout systems and should not be collapsed into one global scaling formula.
+
+#### Details-child preview frame is a separate 179×179 sprite
+
+Constructor `0x487A22` creates a sprite object at details-child `+0x3C` through `0x5641F7`. It passes the resource/context pointer at `rootScreen+0x08+0x7D4` and dimensions `0xB3×0xB3` (179×179). `0x5641F7` initializes the sprite's resource handle, dimensions, UV/position state and rendering fields.
+
+`0x4886F6` stores the Book-provided position at details-child `+0x138/+0x13C` and calls `0x5642ED` on `+0x3C`; `0x5642ED` updates that sprite's x/y position through `0x4EA800`. The 3D Body/Wings actor wrappers at details-child `+0x140/+0x144` are separate objects created later through `0x560E6A` and the ActorEx subsystem.
+
+**Implication:** the details preview panel combines a 179×179 UI sprite/frame and separate 3D ActorEx Body/Wings objects. The frame's anchor (`+0x18C/+0x190`) must not be mistaken for the 3D actor's transform or global scene position. The exact asset identity behind `rootScreen+0x08+0x7D4` and the actor-to-frame viewport relationship remain open.
