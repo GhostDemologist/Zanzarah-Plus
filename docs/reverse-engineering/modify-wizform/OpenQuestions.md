@@ -56,7 +56,8 @@
 
 Основные источники:
 - [modifyWizform/Main.md](Main.md) — оригинальная архитектура и диспетчер;
-- [ItemFX README](../../modifications/items/itemfx/README.md), [Research](../../modifications/items/itemfx/Research.md) и [Patch](../../modifications/items/itemfx/Patch.md) — отдельный candidate ID 1/3/8;
+- [FIX_ITEM_EXP_LIMIT](../../modifications/items/fix-item-exp-limit/README.md) — объединённая bug fix ID 1/8;
+- [ADD_ITEM_EXP_EFFECT](../../modifications/items/add-item-exp-effect/README.md) — самостоятельная новая модификация ID 3;
 - [resurrection-candidate-analysis.md](../exe-analysis/resurrection-candidate-analysis.md);
 - [itemfx-resurrection-research-chain.md](../../../logs/conversation-archive/segments/itemfx-resurrection-research-chain.md);
 - [TEST-F-002 и TEST-F-003](../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
