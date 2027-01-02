@@ -970,3 +970,11 @@
 - **Correction:** 0x428274 → 0x4431FA dispatches slot +0x04, which for Book is update 0x470506, not cleanup.
 - **Lifecycle:** Book main object persists across deactivation; selection-specific details child/resources are torn down and lazily recreated on next activation; final destruction occurs with parent.
 - **Статус:** active-child deactivation callsites statically mapped; outermost trigger semantics for every 0x4278E9 caller remain partially open.
+
+### RESEARCH-F-031 — Book COL000T sprite and persistent text-state object lifecycles
+
+- **Основной документ:** [Fairy Book: Book main object COL000T sprite and persistent text-state child](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, auxiliary UI resource lifetimes (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** Book+0x180 is an activation-scoped COL000T sprite created by 0x5637DA using global resource manager 0x005EF440, positioned by 0x5639C2/0x56399F, and released by 0x56397B during 0x47087B cleanup. Book+0x198 is a persistent text-state object initialized by 0x47E70C; vtable 0x005A7300 slots 0/1 draw/update through 0x47E7A9/0x47E75C; deactivation 0x47E7D5 resets its state but does not free it. Final Book base destructor destroys its child manager.
+- **Lifecycle:** +0x180 sprite per activation; +0x198 text-state persists and resets; +0x164 details child is destroyed/recreated per activation.
+- **Открыто:** exact semantic/text content of the +0x198 object and full child-manager registration path.
