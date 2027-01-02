@@ -662,3 +662,51 @@ The duration field for Critical A is `5000` and the pending activation threshold
 5. Keep the conditional repeated-Critical-A replacement path from journal §14.98 as one possible way to change `+0x31C` before the read, not as a general explanation until the runtime path is established.
 
 **Status:** the static damage-to-HP dataflow and several distinct gates/masking points are now established. Given the user's clarification that HP decreases but is not amplified, the `+0x303 == 0` full-update bypass is not the primary candidate for the reported symptom on the ordinary hit-result path. The key unresolved point is the multiplier value/dataflow at `0x0042E4B1` and its conversion into the applied integer delta. Runtime root cause remains open.
+
+### 22.11. Behaviour replacement can restore Critical A before the current hit is multiplied
+
+A further static pass through 0x0042E384, 0x0042E701, 0x0042EE23, and the Behaviour dispatcher identifies a conditional path that can explain why a hit reduces HP but receives no Critical A amplification.
+
+#### What 0x0042E701 restores
+
+The function first checks receiver+0x2EC, the pointer to the currently active Behaviour. If it is non-null, it dispatches by the active record's Type ID ([record+0x04]). For Type ID 1, its restore case is:
+
+    0042E729  fld   dword ptr [esi+0x2F8]
+    0042E72F  fstp  dword ptr [esi+0x31C]
+
+The corresponding Type ID 1 activation case in the dispatcher beginning at 0x0042EE65 saves the previous multiplier and multiplies it by the active record's value:
+
+    0042EEE0  fld   dword ptr [esi+0x31C]
+    0042EEF2  fstp  dword ptr [esi+0x2F8]
+    0042EEF8  fld   dword ptr [ecx+0x1C]
+    0042EEFB  fld   dword ptr [eax]
+    0042EEFD  fmulp st(1), st
+    0042EEFF  fstp  dword ptr [eax]
+
+Here ESI is the receiver, ECX points to the active Behaviour record, and EAX points to receiver+0x31C. Thus Type ID 1 activation applies the Behaviour value multiplicatively, while 0x0042E701 restores the saved pre-activation value. The general initializers at 0x0042D0A5, 0x0042D243, 0x0042D3B9, and 0x0042D402 initialize +0x31C to 1.0.
+
+#### Conditional restore in the hit-result function
+
+In 0x0042E384, the code can call 0x0042E701 before reaching the later damage multiplication at 0x0042E4B1. The relevant static conditions are:
+
+1. [receiver+0x314] == 5;
+2. [result+0x08] != 0;
+3. the local flag at [EBP+0x0B] is zero. That flag is set earlier only on the separate Type ID 12 / [result+0x10] branch;
+4. if [receiver+0x280] is non-null, the Type ID 10 lookup must not compare equal to the constant at 0x005A54DC. If +0x280 is null, this lookup is skipped and the restore path is entered directly.
+
+When these conditions pass:
+- 0x0042E408 calls 0x0042E701, restoring the currently active Behaviour (including Type ID 1's +0x31C multiplier, if Type ID 1 is active);
+- the code then prepares the incoming Behaviour record and calls 0x0042EE23 at 0x0042E449;
+- 0x0042EE23 allocates/appends a pending Behaviour entry to the receiver's queue at +0x29C;
+- only after this registration block does execution proceed to the damage-delta handling and, if +0x303 is nonzero, read +0x31C at 0x0042E4B1.
+
+The new record is queued here; this call does not itself activate its multiplier. Queue processing/activation is performed by the separate dispatcher beginning at 0x0042EE65.
+
+#### What this establishes—and what it does not
+
+**Confirmed statically:** on the conditional registration path above, the old active Behaviour is restored before the same invocation reaches the current hit's +0x31C read. If the active Behaviour was Critical A (Type ID 1), the multiplier used for this hit can therefore be the restored baseline (normally 1.0), even though Critical A had been active before this hit. The incoming Behaviour is only queued at this point.
+
+**Not established:** whether the user's observed hits satisfy these conditions; whether the Type ID 10 lookup passes its comparison in those cases; whether the active record at +0x2EC is Critical A; and whether the hit follows this non-Type-ID-12 branch. No runtime register or memory capture is available in this static pass.
+
+This is broader than a hypothesis about reapplying Critical A specifically: the restore is associated with this conditional incoming-Behaviour registration path, and the incoming record need not be Type ID 1. It is therefore a strong, testable candidate for hits that carry/register a Behaviour, but it is not yet a universal explanation for ordinary hits with no Behaviour registration.
+
