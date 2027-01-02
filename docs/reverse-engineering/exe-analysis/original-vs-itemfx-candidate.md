@@ -113,7 +113,7 @@
 - Нельзя приписывать все изменения в `.text` одному патчу без дизассемблирования каждого участка и проверки ссылок.
 - Нельзя автоматически считать изменения `.rdata` настройками разрешения: для этого нужна проверка обращающегося к данным кода.
 - Увеличение `.rsrc` в основном объясняется добавленными стандартными PE-ресурсами иконки и версии, а не изменениями игровой логики; детали приведены ниже.
-- Секция `.itemfx` и три адреса её обработчиков разобраны: таблица диспетчера `modifyWizform` перенаправляет состояния 1, 3 и 8 на `0x6820B0`, `0x682000` и `0x6820E0`. Детали реализации приведены в [ItemFX README](../../modifications/items/itemfx/README.md), [Research](../../modifications/items/itemfx/Research.md) и [Patch](../../modifications/items/itemfx/Patch.md); исходный диспетчер — в [modifyWizform/Main.md](../modify-wizform/Main.md). Игровые результаты этих изменений ещё требуют тестирования.
+- Секция `.itemfx` и три адреса её обработчиков разобраны: таблица диспетчера `modifyWizform` перенаправляет состояния 1, 3 и 8 на `0x6820B0`, `0x682000` и `0x6820E0`. Детали реализации разделены на две функциональные модификации: [FIX_ITEM_EXP_LIMIT](../../modifications/items/fix-item-exp-limit/README.md) охватывает ID 1/8, а [ADD_ITEM_EXP_EFFECT](../../modifications/items/add-item-exp-effect/README.md) — новый ID 3. Их Research и Patch находятся в соответствующих папках; исходный диспетчер — в [modifyWizform/Main.md](../modify-wizform/Main.md). Игровые результаты требуют тестирования.
 - Нельзя переносить file offset из кандидата в оригинальный EXE без проверки соответствия секций и таблицы PE.
 
 ## Следующие исследования
@@ -127,6 +127,6 @@
 ## Связанные документы
 
 - [Идентификация EXE-образцов](executable-samples.md)
-- [ItemFX Research](../../modifications/items/itemfx/Research.md) и [ItemFX Patch](../../modifications/items/itemfx/Patch.md)
+- [FIX_ITEM_EXP_LIMIT Research/Patch](../../modifications/items/fix-item-exp-limit/README.md) и [ADD_ITEM_EXP_EFFECT Research/Patch](../../modifications/items/add-item-exp-effect/README.md)
 - [актуальную сводку fixed-resolution patch (§5.5)](current-executable-inventory.md#55-исторический-fixed-resolution-patch-в-itemfx-candidate) и [архивную копию прежнего отчёта](../../archive/obsolete/resolution-patch-in-itemfx-candidate.md)
 - [Функциональная спецификация modifyWizform](../../modifications/items/modify-wizform-effects.md)
