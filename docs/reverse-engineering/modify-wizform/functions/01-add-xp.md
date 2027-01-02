@@ -17,7 +17,7 @@
 
 ## Изменения-кандидаты (не оригинал)
 
-В itemfx candidate wrapper сохраняет исходный ID 1 при EXP ниже 15000 и пропускает его при EXP не ниже 15000. В отдельном resurrection candidate для ID 1 добавлена проверка HP. Эти изменения описаны в [функциональной спецификации](../../../modifications/items/modify-wizform-effects.md).
+В ItemFX candidate wrapper сохраняет исходный ID 1 при EXP ниже 15000 и пропускает его при EXP не ниже 15000; отдельный Resurrection candidate добавляет для ID 1 проверку HP. Текущая документация: [ItemFX README](../../../modifications/items/itemfx/README.md), [Research](../../../modifications/items/itemfx/Research.md) и [Resurrection candidate](../../exe-analysis/resurrection-candidate-analysis.md).
 
 ## Не установлено
 
@@ -25,4 +25,4 @@
 - Обработка мёртвой Fairy в оригинале.
 - Соответствие игровых тестов точным EXE SHA и сценариям.
 
-**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6, 8.3; [TEST-F-002](../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
+**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [ItemFX Research](../../../modifications/items/itemfx/Research.md); [TEST-F-002](../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
