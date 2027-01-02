@@ -977,3 +977,16 @@ The user-supplied patch note describes a crash when a Fairy has **current health
 Therefore the original EXE establishes a separate potential failure: selected Fairy with FBS01 MHP 0–99 (or missing MHP) produces table index -1 and an invalid string-pointer read. It does **not** prove that the reported current-HP crash is the same bug. The patch note may use 'current health' loosely, or it may describe a distinct code path not yet found.
 
 The reported threshold change to 149/150–299/300–449/450–599/600+ also remains unattributed to a specific binary. It should not be described as an implemented BookFix behavior until the patch-note executable and SHA are identified.
+
+#### Original Book has no CardId pagination or scroll offset
+
+Static review of the complete Book object layout and its event/draw methods finds no page-number or scroll-offset field:
+- The parent allocates the Book object as `0x19C` bytes. Its final fields are selected CardId `+0x194` and persistent text-state pointer `+0x198`; there is no page index after them.
+- Grid origin `+0x184/+0x188` is initialized in the Book constructor. Within the Book methods, these fields are read by `0x47037D` (hit test) and `0x470547` (draw); no later write updates them for scrolling or page changes.
+- `0x470547` iterates the entire local inventory-card list and draws each entry at absolute `CardId/9` and `CardId%9` coordinates. There is no page offset or visible-page filter.
+- `0x47037D` hit-tests only the fixed rectangle `originX..originX+405` and `originY..originY+426`, then converts the pointer directly to absolute CardId. There is no wheel/scroll/page adjustment in this path.
+- Book event handler `0x470460` handles the child widget IDs `0x6100–0x6103` and one additional event branch, then calls `0x47037D`; it contains no pagination or scroll state update.
+
+**Confirmed original limitation:** CardId `90` maps to row 10 (`90/9`) and begins 450 pixels from the grid origin, outside the 426-pixel hit-test height. It therefore cannot be selected through the original grid hit-test. CardIds `81–89` map to the final row beginning at 405 pixels, so only 21 pixels of that row fall within the hit-test rectangle; the exact visual clipping/intent of this partial row remains unclear.
+
+This supports the general need for a pagination/extended-grid modification when CardIds exceed the original viewport, but it does not prove that the patch note's 'ordinal numbers above 90' means CardId values above 90. Fairy ordinal and FBS01 CardId must remain distinct until their mapping is verified.
