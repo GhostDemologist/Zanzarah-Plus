@@ -30,7 +30,7 @@
 
 - [README](item-resurrection-flow/README.md) — назначение, ограничения и прогресс.
 - [Research](item-resurrection-flow/Research.md) — алгоритм candidate и взаимодействие с оригинальным кодом.
-- [Patch](item-resurrection-flow/Patch.md) — известные перенаправления; точный section header и payload пока не восстановлены.
+- [Patch](item-resurrection-flow/Patch.md) — полный бинарный рецепт: PE header/section header, все перенаправления и payload `.aifix`, проверенные относительно точной 1366x768 базы.
 - [Технический анализ candidate](../../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) — первичный статический отчёт.
 
 ## Связь реализаций
