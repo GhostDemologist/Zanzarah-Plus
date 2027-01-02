@@ -856,3 +856,23 @@ Further tracing of the resource bundle parser (`0x560905` → `0x560BFE`) resolv
 - The Book routine constructs a temporary string from the Textures/ActorsEx root, but the current call trace does not show that string passed to the Body/Wings instance constructors. The `.bmp` constant at `0x005C8380` has no reference from this Book detail path (its observed use is elsewhere at `0x00432BB3`). Withdraw the earlier attribution of `.bmp` as a confirmed extension used by this Book routine; texture filename resolution remains open.
 
 **What is now established:** the Fairy Book's selected-card preview is a composite ActorEx built from an `.aed` descriptor, one Body `.dff`, one Wings `.dff`, separate Body/Wings `.ska` animation pools, and an explicit Wings-to-Body bone attachment. The roles of `HeadBoneID` and `EffectBoneID`, and the final texture lookup/render submission, remain open.
+
+#### ActorEx preview instances: global resource registry and model attachment
+
+The Body/Wings instances are not passive UI data. `0x560E6A` wraps each in the engine's actor-object subsystem and creates an underlying model actor.
+
+**Instance construction (`0x560E6A`):**
+- Allocates a wrapper with vtable `0x005A99A8` and calls `0x55AA17` with actor type argument `5`, the model path, the relevant Body/Wings animation-pool pointer, and zeroed optional arguments.
+- `0x55AA17` creates an actor wrapper (`vtable 0x005A9870`) and calls `0x405C6E` to obtain a lazily initialized global registry at `0x005EF430`. It then calls `0x405AA8` to find or create the keyed actor/resource object and stores the returned reference in wrapper `+0x18`.
+- The global registry is created once by `0x405C6E` through `0x405A26`; its internal collection is initialized with capacity `0x258` (600). `0x405AA8` performs keyed lookup/reuse or creates and registers a new entry. `0x405CB1` is the global cleanup path that destroys the registry and clears `0x005EF430`.
+- `0x4099C7` creates the underlying model actor object (`0x240` bytes) and calls `0x4136BC` with the model path and animation-pool data; `0x4139A2` then initializes its animation/selection state. The model actor pointer is stored in wrapper `+0x34`.
+
+**Animation update and attachment:**
+- Wrapper update `0x560EE3` forwards elapsed time to the underlying actor through `0x4137B3`, then advances/updates animation state through `0x413B80`.
+- `0x560F44` attaches the Wings wrapper to the Body wrapper. It receives the bundle's `AttachWingsToBone` value from `0x40717C` and calls `0x413A6B` on the Body actor.
+- `0x413A6B` appends an attachment record to the Body actor's linked attachment list at `+0x23C`; its helper resolves the supplied bone ID and links the child actor to that bone. Thus `AttachWingsToBone` is not merely parsed metadata: the Book preview consumes it to attach Wings to Body.
+- Wrapper destructor `0x560ED3` delegates to `0x55AB0D`, which releases the underlying actor/resource references; the details-child teardown destroys both wrappers before releasing the ActorEx bundle.
+
+**Porting dependency:** a DLL port cannot reproduce the Fairy Book preview by drawing a static icon or by parsing FBS01 alone. The original path depends on the existing global ActorEx registry (`0x005EF430`), actor wrapper (`0x55AA17`), model actor construction (`0x4099C7`/`0x4136BC`), animation setup/update (`0x4139A2`, `0x4137B3`, `0x413B80`) and bone attachment (`0x413A6B`). These engine subsystems must be reused or faithfully interfaced with; creating duplicate global caches or bypassing the scene/model object lifetime would risk broken resource reuse and dangling attachments.
+
+**Still open:** the exact global render/update call that draws these actors; the precise identity/semantics of registry entries returned by `0x405AA8`; whether the texture-root temporary participates in a side effect; and the consumers of `HeadBoneID` and `EffectBoneID`.
