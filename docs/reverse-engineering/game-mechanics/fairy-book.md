@@ -920,3 +920,22 @@ The parent UI container and the Book object have distinct lifetimes. The active-
 - Book vtable slot `+0x08` is deleting destructor `0x470323`, which frees local display list `+0x170` and calls base destructor `0x443163`; the latter destroys the Book generic child manager at `+0x1C` and its ordinary child widgets.
 
 **Lifecycle conclusion:** Book is a persistent child object of the parent menu container. Action ID 7 selects it as current child; deactivation/selection transitions call `0x47087B` to tear down selection-specific details/resources; a later activation can recreate the details child; final parent destruction invokes `0x470323` and frees the Book object and its generic child widgets.
+
+#### Book main object: COL000T sprite and persistent text-state child
+
+The main Book object has two auxiliary UI objects with different lifetimes:
+
+**`+0x180`: COL000T sprite resource**
+- Layout/activation method `0x47065D` creates a sprite object with `0x5637DA`, passing resource name `COL000T` (string at `0x005CA78C`) and the global sprite/resource manager at `0x005EF440`.
+- `0x5637DA` resolves the resource through the shared resource manager and stores the loaded resource handle plus position/state fields in the sprite object.
+- `0x47065D` initializes its position using `0x5639C2` and layout coordinates derived from the root-screen context.
+- Book update method `0x470506` calls `0x56399F` on `+0x180`; this converts the stored float coordinates to integer coordinates and updates the sprite resource through `0x4EA800`.
+- Deactivation cleanup `0x47087B` calls `0x56397B` to release the underlying resource, then frees the sprite object and clears `+0x180`. The sprite is therefore activation-scoped, unlike the persistent Book object.
+
+**`+0x198`: persistent text-state child**
+- The Book constructor initializes this object through `0x47E70C`, using the Book child manager/context at `+0x1C` and the root-screen text context. The object has vtable `0x005A7300`.
+- Vtable slot 0 (`0x47E7A9`) emits the current text glyph through `0x55D5B1`; slot 1 (`0x47E75C`) updates its timer/state. It stores text-context pointer at `+0x5C`, current glyph/resource index at `+0x24`, initial index at `+0x68`, active flag at `+0x60`, and timer at `+0x64`.
+- Book deactivation method `0x47087B` calls `0x47E7D5` on `+0x198`. This is a state reset: it restores current index from `+0x68`, clears active flag `+0x60`, and resets timer `+0x64` to `-1.0`. It does not free the object.
+- Final Book destruction reaches base destructor `0x443163`, which destroys the Book child manager and its registered UI children. The `+0x198` text-state object is therefore retained across deactivation and reset for later activation.
+
+**Lifetime split:** `+0x180` is loaded and released on each Book activation/deactivation; `+0x198` persists with the Book main object and is reset on deactivation; details child `+0x164` is also activation-scoped and recreated lazily. These lifetimes must not be conflated in a DLL port.
