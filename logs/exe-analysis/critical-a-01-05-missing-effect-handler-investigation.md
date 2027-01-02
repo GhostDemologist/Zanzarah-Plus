@@ -3959,3 +3959,41 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 **Подтверждено:** три прямых call sites 0x0042E384; внутренний вызов переставляет два combatant arguments; он активируется веткой Support Type ID 12 и result flag +0x10; вторичный HP update вновь проходит через +0x303 / +0x31C logic.
 
 **Не установлено:** игровая семантика result flag +0x10 и flag +0x301 по всем возможным caller scenarios; фактические runtime значения коэффициента Type ID 12 и multiplier второго combatant в момент отражённого/secondary hit.
+
+
+## 14.86. Attack Type ID 13 включает второй hit-result вызов с перестановкой сторон
+
+Проверен смысл внешнего второго вызова 0x0042E384 по адресу 0x0043A5AE.
+
+- Внешний result handler около 0x0043A4D0 сначала вызывает 0x0042E384 с ECX = исходный receiver object (ESI), а third argument = object из [EBX].
+- После возврата проверяет byte [ESI+0x301].
+- Если flag ненулевой, вызывает 0x0042E384 повторно, теперь ECX = [EBX], а third argument = исходный ESI. То есть стороны меняются местами.
+- В Apply Behaviour jump table 0x0042F2DC индекс Type ID 13 (zero-based index 12) указывает на 0x0042F222. Этот handler устанавливает [combatant+0x301] = 1.
+- Restore dispatcher 0x0042E701 для Type ID 13 очищает [combatant+0x301] по адресу 0x0042E787.
+
+Это связывает flag +0x301 с Active/Attack Behaviour Type ID 13. В отличие от внутреннего Support Type ID 12 secondary path, Type ID 13 не запускает второй вызов внутри 0x0042E384: второй вызов инициируется внешним caller после завершения первого hit-result application.
+
+### Следствие для HP multiplier
+
+Второй вызов снова проходит через 0x0042E384. Поэтому для второго receiver выполняются его собственные условия:
+- проверка receiver+0x303;
+- загрузка receiver+0x31C;
+- умножение вычисленной HP delta;
+- передача integer delta в 0x00439643.
+
+Таким образом, Attack Type ID 13 source-side reapplication не обходит Critical A multiplier на втором receiver. Если на объекте, который становится receiver во втором вызове, активен Type ID 1 multiplier и +0x303 открыт, этот multiplier применяется к повторно направленному damage result.
+
+Это не следует смешивать с Support Type ID 12: оба механизма используют 0x0042E384 для secondary HP application, но запускаются разными gates и разными уровнями caller.
+
+### Дополнительная проверка HP gate +0x303
+
+Прямой поиск записей в .text для combatant +0x303 показал:
+- combatant constructors/initializers 0x0042D079, 0x0042D217 и 0x0042D38D устанавливают flag в 1;
+- group iteration method 0x004CD000 (store по 0x004CD03C) устанавливает flag в 0 для каждого child combatant;
+- в просмотренных прямых ссылках иных записей +0x303 не обнаружено.
+
+Это уточняет, что +0x303 — отдельный group-level HP-update enable gate. Он не является частью Critical A state itself. Его сброс способен отключить HP update целиком, тогда как +0x304 управляет status-list update/dispatch и при disable вызывает restore активного Behaviour.
+
+**Подтверждено:** Type ID 13 apply handler устанавливает +0x301; restore handler очищает его; внешний caller использует этот flag для второго 0x0042E384 call с перестановкой сторон; второй receiver снова проходит собственные +0x303/+0x31C checks; прямые +0x303 writes найдены в трёх initializers и одном group loop.
+
+**Не установлено:** какие игровые события запускают group loop 0x004CD000 и когда он очищает +0x303 относительно конкретного входящего удара; нет доказательства, что этот gate объясняет пользовательский Critical A symptom.
