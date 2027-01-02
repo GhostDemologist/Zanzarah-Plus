@@ -6471,3 +6471,11 @@ The remaining 20 bytes in the `0xDC` allocation are locals at `EBP-0x14..EBP-0x0
 **Distinct limits:** the fixed grid viewport makes CardId 90+ off-screen/unselectable; the separate 200-byte duplicate bitmap creates a memory-safety issue at CardId 200+. Raw FBS01 EntityIds 140/141 are within the bitmap but outside the viewport.
 
 **Porting requirement:** use a dynamic set/bitset or validate CardId before duplicate suppression; do not reproduce the unchecked fixed stack array.
+
+## Book grid icons and overlays use UI glyph atlases (2027-01-02)
+
+`0x470547` passes each Fairy CardId as a glyph code to `0x55D5B1` with context `rootScreen+0x08+0x1100` and computed x/y. The helper draws from the text/icon context resource table; the grid does not instantiate a separate sprite or 3D model per Fairy.
+
+If inventory-card entry `+0x10` is nonzero, the method draws glyph `0x10` through context `rootScreen+0x08+0x14C0` at the card position. If Book selected CardId `+0x194` matches, it draws glyph `0` through context `rootScreen+0x08+0x1010`, offset by (-2,-2).
+
+**Porting implication:** retain the icon-atlas contexts and CardId→glyph mapping (or replace them intentionally). The 3D ActorEx model is a separate selected-details preview, not the grid icon.
