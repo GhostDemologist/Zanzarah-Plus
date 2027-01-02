@@ -986,3 +986,10 @@
 - **Подтверждено:** grid origin +0x184=width/2-94 and +0x188=height/2-174 from 640×480 reference; 9 columns, 45px cells; hit-test width 405 and height 426. Details anchor +0x18C=width/2-299, +0x190=0 passed through 0x4886F6 to child +0x138/+0x13C. Book local list +0x170 contains inventory-card pointers with CardId WORD at entry+0x06. Mouse handler 0x47037D computes CardId, searches the list, and calls 0x487EDC; details child +0x12C and Book +0x194 store CardId, and FBS01 row is resolved by property 3.
 - **Correction:** +0x12C/+0x194 are CardId keys, not local list indices.
 - **Открыто:** reason for 21px vertical hit-test margin; exact UI role of +0x18C/+0x190 details anchor; actual CardId range/order in the current FBS01 dataset.
+
+### RESEARCH-F-033 — Details preview frame sprite is separate from 3D ActorEx models
+
+- **Основной документ:** [Fairy Book: details-child preview frame](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, 179×179 preview frame sprite (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** details-child constructor 0x487A22 creates sprite +0x3C through 0x5641F7 using rootScreen+0x08+0x7D4 and dimensions 0xB3×0xB3 (179×179). Book +0x18C/+0x190 are passed by 0x4886F6 to 0x5642ED, positioning this sprite through 0x4EA800. Body/Wings 3D wrappers +0x140/+0x144 are separate ActorEx objects created through 0x560E6A.
+- **Открыто:** identity of resource at context+0x7D4; exact viewport/transform relationship between the frame sprite and 3D ActorEx models.
