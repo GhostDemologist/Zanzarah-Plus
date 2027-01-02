@@ -1048,3 +1048,10 @@
 - **Подтверждено:** 0x470547 reserves 0xDC stack bytes but zeroes 0x32 DWORDs (200 bytes). It indexes this bitmap directly with FBS01 CardId high WORD, without bounds checks, both on read and write. CardId 0–199 are within bitmap; 200–219 alias local variables; 220+ reaches saved frame data/return address.
 - **Следствие:** original Book has two independent limits: CardId 90+ is outside the fixed viewport; CardId 200+ causes out-of-bounds stack access. FBS01 EntityIds 140/141 are within bitmap but off-screen.
 - **Porting requirement:** dynamic duplicate set/bitset or explicit bounds validation.
+
+### RESEARCH-F-041 — Book grid uses CardId glyphs and atlas overlays
+
+- **Основной документ:** [Fairy Book: grid cards are glyphs from UI icon atlases](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, grid glyph atlas rendering (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** 0x470547 passes CardId as glyph code to 0x55D5B1 using rootScreen+0x08+0x1100. Inventory entry +0x10 flag draws glyph 0 through? Specifically glyph 0x10 using context +0x14C0. Selected CardId match draws glyph 0 using context +0x1010 at offset (-2,-2).
+- **Porting dependency:** original grid cards are UI atlas glyphs; 3D ActorEx model is only the selected-details preview.
