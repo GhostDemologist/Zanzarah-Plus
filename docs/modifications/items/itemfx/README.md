@@ -62,4 +62,4 @@ ItemFX не включает предварительное выполнение
 ## Связанные материалы
 
 - [Resurrection candidate](../../../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) — отдельная модификация с предварительным ID 16 и HP guard.
-- [История исследования ItemFX и Resurrection](../../../logs/conversation-archive/segments/itemfx-resurrection-research-chain.md).
+- [История исследования ItemFX и Resurrection](../../../../logs/conversation-archive/segments/itemfx-resurrection-research-chain.md).
