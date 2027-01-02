@@ -6209,3 +6209,26 @@ The previous note associated host+0xB08 with `0x428617`/`0x429251`/`0x42928F` be
 **Confirmed:** main Book object, local list, details child, generic child manager and details-child nested objects have distinct ownership paths. Book layout lazily creates the details child; selection changes are forwarded to it; destructor/cleanup responsibilities are separate.
 
 **Open:** which framework event invokes `0x47087B`; whether it always precedes Book deletion; exact ownership of Fairy model preview and detailed child fields; low-HP crash and Health-rating threshold claim attribution.
+
+## Original Book Hit Points rating and MHP lower-bound failure (2027-01-02)
+
+**Sample:** original `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+### Selection and row lookup
+- `0x470460` routes input to `0x47037D`. `0x47037D` computes the card under the cursor; when the local selection changes it calls `0x487EDC` on details child `Book+0x164`.
+- `0x487EDC` stores the selected index at child+0x12C and calls `0x487E1C` to resolve the FBS01 row by CardId (property index 3).
+- `0x470547` draws inventory cards and active markers but does not read MHP. The rating is calculated only for the selected/hovered Fairy.
+
+### Original EXE calculation
+- `0x487EDC` calls `0x4929B7`, which reads property index `0x10` (fallback 5 if absent). Other stat accessors read indices `0x13`, `0x14`, `0x15`.
+- The value is clamped to 500, divided by 100 using signed integer division, then decremented by 1 to index the five-entry pointer table at `0x005CAE98`.
+- The table entries render one, two, three, four or five filled `{1017}` markers, with the remaining positions `{1018}`. Effective bands are MHP 100–199, 200–299, 300–399, 400–499, and 500+.
+- For MHP 0–99, quotient=0 and index=-1. The read accesses `0x005CAE94`, whose DWORD is `0x00006425`. `0x535070` copies from its source C-string pointer, so this value is dereferenced as a low-address string pointer. This is a statically demonstrated invalid-pointer path and a strong access-violation candidate. Missing property 0x10 also returns fallback 5 and yields index -1.
+
+### Qualification and external cross-check
+
+The source is FBS01 MHP (maximum/base Hit Points), not current runtime HP. The path runs when a card is selected/hovered; mere inventory presence is not sufficient based on the identified call graph.
+
+Independent zzio reference (not proof of original implementation): `zzio/db/FairyRow.cs` maps cell 16 to `MHP`; `zzre/game/systems/ui/ScrBookMenu.cs` labels UID `0x3D26ACB1` as Hit Points and computes `Math.Min(500, MHP)/100`; `zzre/game/uibuilder/UIBuilder.cs:GetLightsIndicator` creates `value` filled and `5-value` empty markers. This differs from the original EXE's minus-one formula.
+
+**Open:** actual MHP values in the user's FBS01 data; attribution of the separate 149/150–299/300–449/450–599/600+ threshold claim; runtime exception evidence; other rating paths with similar lower-bound assumptions.
