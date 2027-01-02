@@ -133,10 +133,11 @@ Thus the confirmed ordinary spell-hit path does use the Critical A multiplier, w
 
 ## 7. Critical decision and independent application gates
 
-The main attack calculation 0x004497C5 uses Support Behaviour Type ID 6 in its critical threshold calculation. Its local BL starts at zero and becomes one only on the successful random/threshold branch. Only then does the function retrieve the critical-related records through 0x004946A5 / 0x004946C4, store pointers in the hit-result structure (result+0x08 and result+0x0C), and set [result+0x11] = 1.
+The main attack calculation 0x004497C5 uses Support Behaviour Type ID 6 in its critical threshold calculation. Its local BL starts at zero and becomes one only on the successful random/threshold branch. Only then does the function read the property 0x0D index through 0x004946A5. If that index is nonzero, 0x004946C4 returns the Critical A record pointer and stores it in result+0x08; the numeric index itself is stored separately in result+0x0C. The function then sets [result+0x11] = 1. The marker is therefore not proof that a Critical A record pointer was selected: index zero leaves result+0x08 without a selected record.
 
 The fields in this result structure must not be conflated:
-- [result+0x08] is the Behaviour record pointer subsequently consumed by the status-registration path;
+- [result+0x08] is the Critical A Behaviour record pointer subsequently consumed by the status-registration path (when a nonzero index produced one);
+- [result+0x0C] is the numeric property 0x0D index, not a second pointer;
 - [result+0x11] is the byte marker set by the successful critical branch;
 - [result+0x10] is a separate byte read by the Reflect branch in 0x0042E384.
 
