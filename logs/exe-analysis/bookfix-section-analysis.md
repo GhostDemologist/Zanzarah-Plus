@@ -6508,3 +6508,47 @@ Generic slot+0xEC callsites exist at `0x4076FB`, `0x4091BA`, `0x490013`, but rec
 `0x46D282` calls inventory-manager vtable slot +0x54 (`0x46C16C`) with arguments `(1, CardType, EntityId)`. `0x46C16C` checks the first argument is positive, but its body contains no visible comparison of the EntityId argument against `0x4D` or another upper bound. The `<0x4D` test is performed by `0x46D282` before the call.
 
 Thus the 77-ID limit is specifically a rule of this automatic reconciliation path, not a validation intrinsic to the InventoryCard creation method. A separate caller that invokes `0x46C16C` directly could in principle request a higher EntityId; no such high-ID caller has yet been proven.
+
+## BookFix candidate: complete paging hook behavior and original-buffer interaction (2027-01-02)
+
+**Candidate:** `zanthp.1366x768_book_fix.exe`, SHA-256 `f5436fa87ec10c1b30a904730f5af0dfc35ae37772c81c568ddedd426503a23c`.
+**Direct base:** `zanthp.1366x768.exe`, SHA-256 `b80e017cda0ab750453dfc5471aebb3b755cf4187526fd0d1f44a7974cc21456`.
+**Original vanilla:** `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+Candidate-vs-base byte comparison isolates 9 `.text` ranges (51 changed bytes): eight JMP hooks and one resource pointer operand. `.rdata`, `.data`, `.data1` are byte-identical to the 1366 baseline. Candidate adds `.zbook` (FO 0x253000, VA 0x682000, size 0x1000). The eight hooks and operand match the existing BookFix spec table.
+
+### Hook dataflow
+
+1. `0x470407 → 0x682057`: original hit-test `0x47037D` has already computed local grid coordinates. Hook rejects localCell >=81, then adds `pageIndex*81` to form global CardId and preserves the original details-child null condition before returning to `0x47040C`.
+2. `0x4704FB → 0x682800`: event handler intercepts pointer input. Arrow hitbox is x `0..405`, y `405..450` relative to grid origin; left button x `0..45`, right button x `360..405`. It changes global page index only if within configured range; otherwise it calls original hit-test.
+3. `0x470514 → 0x682400`: page-image update. If current page differs from cache key `0x682640`, constructs filename `col%03u t.bmp` (actual pattern `col001t.bmp` with the 3 digits mutated), loads the corresponding page sprite, centers it, swaps Book+0x180 and releases the previous wrapper.
+4. `0x470526 → 0x682910`: lazy-creates/repositions DND001T left and DND002T right arrow sprites. They are at originX/originX+360, originY+405. Left visibility is `pageIndex>0`; right visibility is `pageIndex+1<Pages`.
+5. `0x47059A → 0x682000 → 0x682200`: extracts global EntityId from CardId; computes `page=EntityId/81`, skips cards not on current page, then sets `EDI=EntityId%81` for local grid position and duplicate suppression.
+6. `0x4705ED → 0x682024 → 0x68222D`: writes duplicate bitmap at localCell, then restores global EntityId (`page*81+localCell`) as glyph code for original `0x55D5B1` rendering.
+7. `0x47061D → 0x682040`: reconstructs global EntityId and compares it to Book+0x194, preserving selection marker across pages.
+8. `0x4706B4 → 0x682A90`: reads config and stores page-specific sprite at Book+0x180; returns to original layout continuation.
+9. Operand at `0x47068E` changes page image descriptor pointer from original `COL000T` string to mutable `.zbook` descriptor at `0x682620`.
+
+### Original 200-byte bitmap interaction
+
+Original `0x470547` reserves 0xDC stack bytes but zeroes exactly 0x32 DWORD = 200 bytes for duplicate suppression. Global CardId is used directly as the byte index without validation; 200+ aliases locals/frame state. BookFix does not enlarge the bitmap: it indexes it with localCell 0..80 after the page filter. Thus this part of the patch removes the global-CardId out-of-bounds access for all representable CardIds, subject to the hooks executing as intended.
+
+### Config and assets
+
+- Process-global page index: `0x6823FC`; current page is zero-based.
+- Process-global page count: `0x682F00`; default 5, INI `[FairyBook] Pages`, clamp 1..999.
+- Last loaded page cache: `0x682640`.
+- Global arrow wrapper slots: `0x682F04` and `0x682F08`; lazily created and reused.
+- Page image descriptor at `0x682600` points to mutable filename `col001t.bmp`; page number is `pageIndex+1`, padded to three digits.
+- Arrow descriptors `0x682D00`/`0x682D18` resolve to `dnd001t.bmp`/`dnd002t.bmp`.
+- INI path is constructed beside the current executable using `GetModuleFileNameA`; `GetPrivateProfileIntA` is resolved dynamically from kernel32. Missing INI uses default 5.
+- Config clamp 999 exceeds the useful range of the original 16-bit EntityId: page 809 is partial (65529–65535); page 810+ cannot address any CardId.
+- A block at `0x6820F6` contains a hardcoded comparison against 5, but it is after an unconditional JMP and has no branch/call references. Active page navigation/arrow visibility uses `0x682F00`; do not treat the dead block as an active six-page cap.
+
+### Scope limits proven by candidate-vs-base diff
+
+Candidate does not modify `0x46D282`/`0x46C16C`/`0x46C560`, so the automatic FBS01 reconciliation filter `EntityId<0x4D` remains. High-ID cards must already be present in the InventoryCard collection through another producer or loaded state.
+
+Candidate also leaves the Book MHP path `0x487EDC → 0x4929B7`, formula `min(MHP,500)/100-1`, and table `0x005CAE98` unchanged. It does not implement the known MHP<100 negative-index fix or the reported new Health-rating thresholds. The patch-note statement about current runtime HP below 100 remains unattributed to this candidate.
+
+**Status:** static implementation of pagination and grid safety is reconstructed; runtime behavior, missing asset handling, multiple Book instances, and arrow wrapper shutdown ownership remain untested/open.
