@@ -4075,3 +4075,58 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 Не восстановлены все 120 пар `Type/Behaviour` исходного FBS03: сохранённый аудит содержит агрегаты (120 строк, Type 0/1 — 60/60, Behaviour 0–54, 42 различных значения), но не полную построчную таблицу. Поэтому нельзя сейчас вывести частоты каждого Behaviour index, перечень конкретных Spell rows или доказать связь пользовательских Effect variable 0x22/0x24/0x26/0x27 с одноимёнными runtime indices только по числовому совпадению.
 
 **Статус:** исправление документационного противоречия; новых утверждений о runtime gameplay не добавлено. Приоритет источников: прямые getter traces и актуальный FBS schema section 4 выше устаревшего вывода §14.89.
+
+
+## 14.91. Разделение основного hit path и альтернативных HP-update paths
+
+Повторно просмотрены полные callsites 0x0042E384 и 0x00439643 в оригинальном zanthp.exe (SHA-256 из заголовка). Цель этапа — отделить расчёт обычного spell hit от применения временного Critical A multiplier и не переносить выводы одного пути на все изменения HP.
+
+### Основной spell-hit path
+
+Внешний обработчик 0x0043A4B6 выбирает combatant receiver из таблицы участников (0x0043A4E2–0x0043A4F3), вызывает базовый расчёт 0x004497C5 (0x0043A505), затем вызывает 0x0042E384 с ECX = ESI, где ESI — выбранный receiver (0x0043A596–0x0043A599).
+
+Внутри 0x0042E384:
+- ESI сохраняет receiver/this;
+- при выполнении registration gates запись добавляется в очередь именно этого ESI через 0x0042EE23 (0x0042E406–0x0042E449);
+- позднее queue consumer 0x0042EE65 также работает с тем же combatant this; Type ID 1 handler меняет его [ESI+0x31C];
+- при HP application тот же 0x0042E384 читает [ESI+0x31C] на 0x0042E4B1, если [ESI+0x303] != 0.
+
+**Вывод:** в основном hit path статическая object identity подтверждена на уровне передачи указателя и поля: Critical A registration/dispatch и последующее чтение +0x31C относятся к одному combatant object. Это закрывает прежний вопрос о возможном несовпадении объектов в данном пути. Runtime instance, timing и фактические значения полей этим не доказаны.
+
+### Ветви внутри 0x0042E384
+
+0x0042E384 не является только Critical A branch. Это общий result/HP application handler:
+- сначала обрабатывает Support Type ID 12 reflect gate;
+- отдельно обрабатывает регистрацию timed Behaviour record;
+- затем корректирует signed result delta;
+- проверяет receiver+0x303;
+- при открытом gate умножает delta на receiver+0x31C и вызывает 0x00439643.
+
+Следовательно, Critical A не выбирает отдельную базовую формулу в 0x004497C5. Его multiplier применяется на downstream application stage. При отражённом/вторичном вызове 0x0042E384 получает другой receiver pointer; тогда читается multiplier именно этого нового receiver. Внешний повторный вызов для Attack Type ID 13 также меняет стороны, но является отдельным caller-level механизмом.
+
+### Прямые вызовы generic HP updater 0x00439643
+
+По прямым CALL ссылкам в .text найдены следующие callsites, которые не входят в основной 0x0042E384 application sequence:
+
+- 0x00423856 — отдельный caller; семантика combatant/HP delta требует дальнейшей атрибуции.
+- 0x0042ECFF — caller из routine 0x0042ECAC; вычисляет signed HP delta и проверяет combatant+0x303.
+- 0x0042ED43 — caller из 0x0042ED0C; timed accumulator path, применяет сохранённый delta при истечении счётчика и проверяет +0x303.
+- 0x0042EDF9 и 0x0042EE12 — caller из 0x0042EDAC; condition-specific periodic damage path, проверяет +0x303.
+- 0x0042EFDA — Active/Attack Behaviour handler path; прямой HP update без чтения +0x31C в этом callsite.
+- 0x0042F6E3 — helper 0x0042F6CA, который получает combatant и проверяет +0x303 перед generic HP update.
+- 0x00439593 — вызов из соседней HP-component routine; требует отдельной классификации.
+- 0x00473652, 0x004CCEA4, 0x004CD309, 0x004CF1E2 — дополнительные callers вне основного spell-hit callsite; не следует автоматически считать их входящим spell damage.
+
+0x00439643 сам не читает +0x31C: он только применяет переданный integer delta к HP component. Поэтому прямые callers обходят Critical A multiplier, если не выполняют собственную caller-side корректировку. Наличие таких callers не является доказательством бага: сначала нужно определить, какие из них соответствуют тому типу урона, который по игровому описанию должен усиливаться Critical A.
+
+### Раздельные направления дальнейшего исследования
+
+1. **Base spell damage:** 0x0043A4B6 → 0x004497C5; проверить расчёт signed delta и выбор receiver/source.
+2. **Critical A lifecycle:** critical decision → property ID 0x0D / Attack getter → registration → queue timing → Type ID 1 handler → expiry/restore. Здесь проверяются доступность и длительность +0x31C.
+3. **Main hit application:** 0x0042E384 → +0x303 gate → +0x31C multiplication → conversion → 0x00439643. Здесь проверяется, действительно ли следующий hit использует активный multiplier.
+4. **Alternative HP paths:** классифицировать прямых callers 0x00439643 и установить, какие из них должны учитывать Critical A по ожидаемой игровой семантике.
+5. **Secondary/reflect paths:** отдельно проверить receiver swap/re-entry и определить, multiplier какого combatant применяется на каждом повторном вызове.
+
+**Подтверждено:** основной hit path использует один и тот же receiver object для Critical A registration/dispatch и последующего чтения +0x31C; 0x004497C5 и downstream multiplier application — разные стадии; 0x00439643 имеет несколько независимых callers, часть которых не проходит через +0x31C application.
+
+**Открыто:** runtime activation/timing; точная семантика части прямых HP callers; соответствие наблюдаемого в игре вида урона конкретному caller; причина, по которой ожидаемый Critical A bonus не проявляется.
