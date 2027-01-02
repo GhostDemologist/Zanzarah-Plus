@@ -913,6 +913,7 @@
 - **Внешняя corroboration only:** zzio/db/FairyRow.cs maps cell 16 to MHP; zzre/game/systems/ui/ScrBookMenu.cs maps UID 0x3D26ACB1 to Hit Points; UIBuilder.GetLightsIndicator uses a different no-minus-one formula.
 - **Уточнение:** original path reads FBS01 MHP (maximum/base HP), not current runtime HP, and is reached on selected/hovered card; mere inventory presence is not enough from the identified call graph.
 - **Открыто:** real FBS01 MHP values; attribution of 149/150/300/450/600 thresholds; runtime crash evidence; other rating lower-bound bugs.
+- **Точное место преобразования:** `0x4929B7` возвращает MHP в EAX; `0x487F6E` сохраняет quotient в EBX; `DEC EBX` по `0x487F70` создаёт индекс `-1` для MHP 0–99; table lookup выполняется по `0x487FA3`. Статический кандидат патча использует 14-byte NOP gap `0x4B4622–0x4B462F`, replay displaced call `0x48CF42` и возвращается на `0x487F76`. Runtime ещё не проверен; см. подробности в основном документе.
 
 ### RESEARCH-F-024 — Fairy Book FBS01 rating field map and UID discrepancy
 
