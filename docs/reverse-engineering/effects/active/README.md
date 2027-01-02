@@ -12,6 +12,8 @@
 - [Attack Type ID 13 — дополнительное применение damage к owner/source](secondary-damage-application.md): dispatcher flag `receiver+0x301` и повторный вызов hit application.
 - [State transitions, Type IDs 17–21](state-transitions.md): component masks, cleanup и Support gates.
 
+- [Сводная карта Behaviour index → Type ID → consumer](../../exe-analysis/spell-behaviour-tables.md), §9. Она разграничивает индексы Attack table, internal Type IDs и Support Type IDs; связь с FBS03 Spell rows помечена отдельно как незакрытая.
+
 ## Источники
 
 - [Полная таблица записей и constructor arguments](../../exe-analysis/spell-behaviour-tables.md), §4.
