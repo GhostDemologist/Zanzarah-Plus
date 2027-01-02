@@ -24,4 +24,4 @@
 - Поведение на граничных значениях EXP.
 - Привязка TEST-F-002 к конкретному EXE SHA.
 
-**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [ItemFX README](../../../modifications/items/itemfx/README.md) и [Research](../../../modifications/items/itemfx/Research.md); [TEST-F-002](../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
+**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [FIX_ITEM_EXP_LIMIT README](../../../modifications/items/fix-item-exp-limit/README.md) и [Research](../../../modifications/items/fix-item-exp-limit/Research.md); [TEST-F-002](../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
