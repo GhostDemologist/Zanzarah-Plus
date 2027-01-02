@@ -928,5 +928,14 @@
 - **Журнал:** [BookFix / original Book, selected preview asset lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Образец:** оригинальный zanthp.exe, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
 - **Подтверждено:** selection replacement 0x487EDC destroys prior instances +0x140/+0x144 via 0x487BD3 before resolving new FBS01 row; Mesh property 0 is used in path composition; resource bundle +0x148 is created by 0x560856 and cleaned by 0x560905; two associated instances are created by 0x560E6A and attached through 0x40717C/0x560F44; input/update reaches them through 0x487C1E/0x560EE3; details-child destructor 0x487B3A tears down instances and bundle.
-- **Path constants:** `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff`, `.aed`, `.bmp`.
+- **Path constants:** `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.aed`, `.dff`, `.ska`.
 - **Открыто:** precise visual roles of the two instances; exact extension-to-path mapping; lazy/eager asset opening; final render submission.
+
+### RESEARCH-F-026 — ActorExDescriptionFile: Body/Wings model and animation lifecycle
+
+- **Основной документ:** [Fairy Book: ActorExDescriptionFile Body/Wings model and animation lifecycle](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, ActorExDescriptionFile parser (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Образец:** оригинальный zanthp.exe, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Подтверждено:** Mesh property 0 resolves `.aed` ActorExDescriptionFile. Parser 0x560905 reads ModelFilename_Body/Wings, AnimationPoolID_Body/Wings, AnimationFilename_Body/Wings, AttachWingsToBone, HeadBoneID, EffectBoneID, EOS. Finalizer 0x560BFE builds Body animation pool +0x524 and Wings pool +0xA40 from `.ska` files. 0x487EDC creates Body instance +0x140 and Wings instance +0x144 from respective `.dff` paths/pools; 0x560F44 attaches Wings to Body at AttachWingsToBone via 0x413A6B.
+- **Path correction:** `.bmp` is not confirmed as part of the Book details path; texture root is built but its consumption remains unresolved.
+- **Открыто:** HeadBoneID/EffectBoneID consumers; texture resolution; final rendering call; semantic use of the temporary texture-root string.
