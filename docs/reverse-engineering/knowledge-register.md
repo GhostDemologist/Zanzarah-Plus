@@ -80,7 +80,7 @@
 
 - **Статус:** подтверждено — статическое сравнение и контекст оригинальной функции.
 - **Результат:** в оригинале инструкция по VA `0x0044B526` использует immediate `0x46` (70); в clear candidate изменён байт FO `0x4B527` на `0x50` (80). Это BaseDamage для FBS Damage index 2, а не произвольная константа.
-- **Основной документ:** [spell-data-mapping.md](exe-analysis/spell-data-mapping.md), [clear-candidate-analysis.md](exe-analysis/clear-candidate-analysis.md).
+- **Основной документ:** [spell-data-mapping.md](exe-analysis/spell-data-mapping.md), [спецификация FIX_SPELL_DAMAGE3](../modifications/spells/fix-spell-damage3.md).
 
 
 ### EXE-F-008 — SMALL_ENEMY_ICONS: draw path, CardId index and five-slot initialization
