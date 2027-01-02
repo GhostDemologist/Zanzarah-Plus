@@ -4160,3 +4160,65 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 **Подтверждено:** полный прямой CALL-site список для `0x00439643` в `.text`; периодические/timed damage paths `0x0042ECAC`, `0x0042ED0C`, `0x0042EDAC` не читают `+0x31C`; Type ID 6 direct damage — отдельная Behaviour ветвь; несколько других callers являются HP refill/setup-like paths.
 
 **Открыто:** точная семантика helper callers `0x00449A5C` / `0x0049D198`, group adjustment callers `0x0041F5E8` / `0x004AECD4`, collision/interaction caller `0x004CF1E2`; и главное — какой именно вид входящего урона наблюдался в игровом тесте Critical A.
+
+
+## 14.93. Critical decision, hit-result fields, Reflect gate и независимый HP-update gate
+
+Повторно разобраны оригинальные инструкции в 0x0043A4B6, 0x004497C5, 0x0042E384, 0x0043A82B, а также setup/clear paths поля +0x303.
+
+### A. Critical decision внутри 0x004497C5
+
+В основном hit caller 0x0043A4B6 выбранный receiver сохраняется в ESI; функция передаёт его в 0x004497C5 при расчёте результата. В 0x004497C5:
+
+- локальный BL обнуляется (0x004498B0);
+- выполняются обычные damage modifiers и critical threshold calculation;
+- успешная ветвь сравнения random value с рассчитанным threshold устанавливает BL = 1 (0x0044995C);
+- только при BL != 0 выполняется critical-result branch: читаются записи через 0x004946A5 / 0x004946C4, а указатели сохраняются в output structure [result+0x08] и [result+0x0C];
+- в той же ветви устанавливается byte [result+0x11] = 1 (0x004499DC).
+
+В critical threshold calculation запрашиваются Support Behaviour Type IDs 5, 1 и 6 через 0x0043A82B; Type ID 6 участвует в critical check. После успешного critical check запрашиваются Type IDs 7 и 8, которые участвуют в outgoing/received critical-damage modifiers. Эти три роли не следует смешивать с Active Critical A Type ID 1.
+
+**Вывод:** успешный critical check и выбор Critical A record — разные стадии, но статически связаны через BL и output structure. [result+0x11] — отдельный установленный byte marker успешного critical branch; указатель Critical A передаётся отдельно через [result+0x08].
+
+### B. Передача результата в 0x0042E384
+
+0x0043A4B6 после расчёта вызывает 0x0042E384 с ECX = ESI (тот же receiver) и указателем на output structure EBX+0x44. Внутри 0x0042E384 поле [result+0x08] используется как pointer на Behaviour record и может быть помещено в status queue через 0x0042EE23 при выполнении registration gates.
+
+Важное различие полей результата:
+- [result+0x08] — pointer на запись, полученную в critical-result branch;
+- [result+0x11] — byte marker, устанавливаемый при успешном critical check;
+- [result+0x10] — отдельный byte, читаемый Reflect-related ветвью 0x0042E384. Это не тот же байт, что critical marker +0x11.
+
+### C. Reflect gate не является Critical A check
+
+В начале 0x0042E384 вызывается Support lookup 0x0043A82B с Type ID 0x0C (12), то есть Support Reflect. Если значение отличается от default constant и [result+0x10] != 0, выставляется локальный Reflect flag.
+
+Этот flag:
+- блокирует обычную регистрацию Behaviour record в status queue;
+- направляет выполнение через отдельную ветвь, которая рекурсивно вызывает 0x0042E384 для другого combatant/source context.
+
+Следовательно, Type ID 12 / [result+0x10] относятся к отражению урона. Не интерпретировать их как critical-success flag; последний находится в [result+0x11].
+
+### D. Отдельный Support gate при регистрации
+
+Перед добавлением записи в очередь 0x0042E384 также проверяет Support Behaviour Type ID 0x0A (10) у receiver. Если lookup возвращает сравниваемое default value, переход к регистрации пропускается. Это отдельный registration gate, не часть random critical check в 0x004497C5.
+
+Точная игровая семантика этого gate должна оставаться привязанной к исследованию Support Type ID 10; не выводить из одной этой проверки, что уже рассчитанный обычный critical damage отменяется. Доказано только влияние на ветвь регистрации записи в status queue.
+
+### E. +0x303 — отдельный gate применения HP delta
+
+В 0x0042E384 поле [receiver+0x303] проверяется после ветви регистрации/Reflect processing. Если byte равен нулю, вызов 0x00439643 пропускается; если ненулевой, delta умножается на [receiver+0x31C] и передаётся HP updater.
+
+В исследованном EXE byte +0x303 инициализируется значением 1 в трёх combatant setup paths (0x0042D079, 0x0042D217, 0x0042D38D). Bulk method 0x004CD000 проходит по child objects group и записывает 0 в [child+0x303] (0x004CD03C). Это подтверждает, что gate может быть снят group-level lifecycle routine, но пока не устанавливает конкретное игровое состояние/момент, в котором это происходит во время проверяемого попадания.
+
+**Не делать причинный вывод:** статически доказано, что +0x303 == 0 блокирует прямое HP application в 0x0042E384; не доказано, что именно этот gate закрыт в пользовательском тесте Critical A.
+
+### F. Разделение стадий после этой трассировки
+
+1. Critical decision: random/threshold branch в 0x004497C5, BL = 1.
+2. Critical record selection: [result+0x08] и [result+0x0C], marker [result+0x11].
+3. Status registration: 0x0042E384 → 0x0042EE23, с отдельными gates +0x314, Reflect Type 12 / [result+0x10], Support Type 10.
+4. Effect activation: queue consumer 0x0042EE65, Type ID 1 handler, изменение +0x31C.
+5. Damage application: 0x0042E384 проверяет +0x303, затем умножает delta на +0x31C.
+
+Ни одна из этих статических связей сама по себе не устанавливает, какая стадия нарушена в runtime bug. Следующие статические направления: установить точную роль output [result+0x0C], восстановить lifecycle caller 0x004CD000 и проверить, какие реальные боевые state paths могут снять +0x303 до обычного hit application.
