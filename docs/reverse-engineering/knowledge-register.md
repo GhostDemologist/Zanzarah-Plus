@@ -965,7 +965,8 @@
 ### RESEARCH-F-030 — Fairy Book parent ownership, activation and deactivation lifecycle
 
 - **Основной документ:** [Fairy Book: activation/deactivation and parent ownership](game-mechanics/fairy-book.md), раздел 9.
-- **Журнал:** [BookFix / original Book, activation/deactivation lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
-- **Подтверждено:** parent constructor 0x426835 creates Book at +0x64. Parent dispatcher 0x427100 maps action ID 7 to 0x4272E0, which sets current child +0x38 to the Book and updates manager via 0x44DB8C. Parent cleanup 0x428274 calls 0x4431FA on current child; this dispatches Book vtable slot +0x04 = 0x47087B, which releases +0x180, destroys details child +0x164 and releases +0x198. Parent destructor 0x426DFF calls Book vtable slot +0x08 at 0x426ED4, dispatching 0x470323; Book destructor frees +0x170 and base child manager +0x1C.
+- **Журнал:** [BookFix / original Book, corrected activation/deactivation lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** parent constructor 0x426835 creates Book at +0x64. Parent dispatcher 0x427100 maps action ID 7 to 0x4272E0, which sets current child +0x38 to Book. Deactivation helper 0x4278E9 calls active-child vtable slot +0x10; for Book this is 0x47087B, which releases +0x180, destroys details child +0x164 and releases +0x198. It is called before action dispatch at 0x4270C7 and from multiple state-transition paths, plus root-screen/parent teardown. Parent destructor 0x426DFF calls Book vtable slot +0x08 at 0x426ED4, dispatching 0x470323; Book destructor frees +0x170 and base child manager +0x1C.
+- **Correction:** 0x428274 → 0x4431FA dispatches slot +0x04, which for Book is update 0x470506, not cleanup.
 - **Lifecycle:** Book main object persists across deactivation; selection-specific details child/resources are torn down and lazily recreated on next activation; final destruction occurs with parent.
-- **Открыто:** external caller/event for parent cleanup slot 0x428274.
+- **Статус:** active-child deactivation callsites statically mapped; outermost trigger semantics for every 0x4278E9 caller remain partially open.
