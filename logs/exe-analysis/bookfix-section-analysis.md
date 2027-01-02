@@ -6490,3 +6490,15 @@ Full disassembly of details-child cleanup helper `0x487BD3` establishes strict d
 Because `0x560F44` attaches Wings to Body via the configured bone, Wings is destroyed before its parent Body. The same helper is used on selection change and from details-child destructor `0x487B3A`.
 
 **Porting requirement:** preserve child-before-parent destruction; do not destroy Body while Wings remains attached.
+
+## InventoryCard producer paths: EntityId<0x4D filter is reconciliation-specific (2027-01-02)
+
+Inventory manager subobject uses vtable `0x005A6CF0` at containing object+0xB4; methods recover the containing object with `this-0xA8` and use InventoryCard collection at base+0x7C.
+
+`0x46D282` enumerates FBS01 rows, checks CardId presence in base+0x7C, and for missing entries filters EntityId `<0x4D` before calling vtable slot +0x54 (`0x46C16C`) to create an InventoryCard.
+
+The same vtable slot +0xEC resolves to `0x46C560`. Its body allocates a 0x324-byte InventoryCard-like object and inserts it into the same +0x7C collection through `0x439960`; no `<0x4D` bound is visible in this method.
+
+Generic slot+0xEC callsites exist at `0x4076FB`, `0x4091BA`, `0x490013`, but receiver vtable identity is not established. Do not claim these are confirmed calls to inventory manager `0x46C560`.
+
+**Conclusion:** EntityId `<0x4D` is a filter in the automatic FBS01 reconciliation path, not a proven invariant of all InventoryCard creation/loading. Other producers or save data may place high IDs in the Book list; exact high-ID producer remains open.
