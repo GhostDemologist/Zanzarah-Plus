@@ -2,7 +2,7 @@
 
 > **Назначение:** сохранить хронологию обнаружения дефекта перехода 59→60, проверки исходной функции пересчёта EXP в уровень и появления двухчастного XP60-патча. Это журнал происхождения выводов, а не техническая спецификация патча.
 >
-> **Граница:** речь идёт об исправлении ограничения оригинальной игры (максимум 60 уровней и 15000 EXP). Это не повышение cap до 100 и не общая модификация кривых опыта. Техническое описание машинного кода находится в [отчёте XP60 candidate](../../../docs/reverse-engineering/exe-analysis/xp60-fix-candidate-analysis.md); исходные механики и ограничения — в [сводке уровней и EXP](../../../docs/reverse-engineering/game-mechanics/level-xp-and-fairy-roster.md).
+> **Граница:** речь идёт об исправлении ограничения оригинальной игры (максимум 60 уровней и 15000 EXP). Это не повышение cap до 100 и не общая модификация кривых опыта. Техническое описание машинного кода находится в [отчёте XP60 candidate](../../../docs/modifications/progression/fix-fairy-level-60-implementation.md); исходные механики и ограничения — в [сводке уровней и EXP](../../../docs/reverse-engineering/game-mechanics/level-xp-and-fairy-roster.md).
 
 ## 1. Источники и происхождение
 
@@ -116,7 +116,7 @@ L = \operatorname{trunc}\left(60 \cdot \frac{XP^p}{15000^p}\right),
 
 ## 5. Связанные материалы
 
-- [Технический анализ XP60 candidate](../../../docs/reverse-engineering/exe-analysis/xp60-fix-candidate-analysis.md) — байты, адреса, переходы, call-sites и границы патча.
+- [Технический анализ XP60 candidate](../../../docs/modifications/progression/fix-fairy-level-60-implementation.md) — байты, адреса, переходы, call-sites и границы патча.
 - [Уровни, EXP и состав фей](../../../docs/reverse-engineering/game-mechanics/level-xp-and-fairy-roster.md) — исходные ограничения, пользовательские наблюдения и различие между пересчётом уровня и расчётом следующего порога.
 - [Сегментация «Zanzarah 1»](zanzarah-1-segmentation.md) — общий контекст беседы, включая соседнее исследование скриптовых эффектов и ItemFX.
 - [Аудит каталога модификаций](coverage-audit.md) — состояние полноты тематических журналов по всему каталогу.
