@@ -6250,3 +6250,29 @@ External zzio schema corroboration: `zzio/db/FairyRow.cs` maps cells 15–21 to 
 **UID discrepancy:** original code at `0x4880A1` uses label UID `0x82D2BCB1` for the fourth rating; zzio `ScrBookMenu.cs` lists `0xB6CA5A11` as its fourth `UIDStatNames` UID (`Special`). The first three UIDs match, but the fourth does not. Preserve the original constant and leave its exact text semantics unresolved.
 
 **Status:** original FBS01 field-index usage for the Book detail panel is statically mapped for fields 15–21. Runtime values and the semantics of the fourth label remain open.
+
+## Selected Fairy preview asset loading and object lifecycle (2027-01-02)
+
+**Sample:** original `zanthp.exe`, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+
+### Selection replacement
+- `0x487EDC` returns early if the local selection index is unchanged. Otherwise it calls `0x487BD3` before resolving the new row.
+- `0x487BD3` destroys prior preview instances at details-child `+0x140/+0x144` through virtual destructor calls, resets `+0x12C=-1`, clears row pointer `+0xD8`, and clears primary references.
+- New index is stored at `+0x12C`; `0x487E1C` resolves the FBS01 row and the pointer is stored at `+0xD8`.
+
+### Asset resolution
+- FBS01 property 0 (Mesh), read through `0x492920`, is used to compose resource paths.
+- Original path constants used in the selected-card routine include `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff`, `.aed`, `.bmp`; format string at `0x005C69FC` is `%s%s%s`.
+- Composed paths pass through file/resource wrapper constructor `0x41893C`; related open/read routines include `0x418B44` and `0x4189BC/0x418Cxx`. Wrapper has two path strings and file-handle state.
+- Resource bundle at details-child `+0x148` is constructed by `0x560856`; cleanup `0x560905` releases its internal resource pointers at `+0x524` and `+0xA40`.
+
+### Preview objects and ownership
+- `0x487EDC` creates two associated preview instances at details-child `+0x140/+0x144` through `0x560E6A`, then attaches them to the bundle through `0x40717C/0x560F44`.
+- `0x560D88/0x560DC5` expose the two bundle resource pointers; `0x560D8F/0x560DCC` expose its path strings.
+- `0x487C1E` forwards input/update value to both instances through `0x560EE3`.
+- `0x487C5F` is the details-child frame/render update and uses selected index, row pointer, and context wrapper.
+- `0x487B3A` destructor calls `0x487BD3` to destroy both instances and releases bundle `+0x148` through `0x560B5C`.
+
+**Confirmed:** resource bundle and two per-selection instances have separate lifetimes; old instances are destroyed before a new selection is loaded; all three are owned by the details child, not the Book generic child manager.
+
+**Open:** exact semantic class names/visual roles of the two instances; exact mapping of each composed path to `.dff/.aed/.bmp`; eager vs lazy asset opening; final scene submission/render call.
