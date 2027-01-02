@@ -6232,3 +6232,21 @@ The source is FBS01 MHP (maximum/base Hit Points), not current runtime HP. The p
 Independent zzio reference (not proof of original implementation): `zzio/db/FairyRow.cs` maps cell 16 to `MHP`; `zzre/game/systems/ui/ScrBookMenu.cs` labels UID `0x3D26ACB1` as Hit Points and computes `Math.Min(500, MHP)/100`; `zzre/game/uibuilder/UIBuilder.cs:GetLightsIndicator` creates `value` filled and `5-value` empty markers. This differs from the original EXE's minus-one formula.
 
 **Open:** actual MHP values in the user's FBS01 data; attribution of the separate 149/150–299/300–449/450–599/600+ threshold claim; runtime exception evidence; other rating paths with similar lower-bound assumptions.
+
+## Fairy Book stat field map and zzio UID discrepancy (2027-01-02)
+
+Further disassembly of `0x487EDC` and the field accessors identifies the four rating inputs:
+- `0x4929B7` → FBS01 property 16 (MHP), fallback 5.
+- `0x492AC8` → property 19 (MovSpeed), fallback 0.
+- `0x492AE7` → property 20 (JumpPower), fallback 0.
+- `0x492B06` → property 21 (CriticalHit), fallback 0.
+- `0x492A63` → property 15 (Info).
+- `0x492A88` / `0x492AA8` → properties 17 / 18 (EvolCId / EvolVar).
+
+The enum-style values are used directly as indices into the five-entry marker table; absent fields default to 0. MHP alone uses `min(MHP,500)/100 - 1`, with missing-property fallback 5, explaining the specific negative-index path in §14.108.
+
+External zzio schema corroboration: `zzio/db/FairyRow.cs` maps cells 15–21 to Info, MHP, EvolCId, EvolVar, MovSpeed, JumpPower, CriticalHit. The original EXE uses these numeric indices.
+
+**UID discrepancy:** original code at `0x4880A1` uses label UID `0x82D2BCB1` for the fourth rating; zzio `ScrBookMenu.cs` lists `0xB6CA5A11` as its fourth `UIDStatNames` UID (`Special`). The first three UIDs match, but the fourth does not. Preserve the original constant and leave its exact text semantics unresolved.
+
+**Status:** original FBS01 field-index usage for the Book detail panel is statically mapped for fields 15–21. Runtime values and the semantics of the fourth label remain open.
