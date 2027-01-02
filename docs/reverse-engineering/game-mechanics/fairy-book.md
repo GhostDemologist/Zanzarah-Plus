@@ -876,3 +876,14 @@ The Body/Wings instances are not passive UI data. `0x560E6A` wraps each in the e
 **Porting dependency:** a DLL port cannot reproduce the Fairy Book preview by drawing a static icon or by parsing FBS01 alone. The original path depends on the existing global ActorEx registry (`0x005EF430`), actor wrapper (`0x55AA17`), model actor construction (`0x4099C7`/`0x4136BC`), animation setup/update (`0x4139A2`, `0x4137B3`, `0x413B80`) and bone attachment (`0x413A6B`). These engine subsystems must be reused or faithfully interfaced with; creating duplicate global caches or bypassing the scene/model object lifetime would risk broken resource reuse and dangling attachments.
 
 **Still open:** the exact global render/update call that draws these actors; the precise identity/semantics of registry entries returned by `0x405AA8`; whether the texture-root temporary participates in a side effect; and the consumers of `HeadBoneID` and `EffectBoneID`.
+
+#### Preview update versus Book text rendering
+
+The remaining Book details methods separate animation updates from text drawing:
+- Book input/event method `0x470460` forwards the event structure to details child `0x487C1E` before processing Book-level event IDs.
+- `0x487C1E` reads the delta-time float from event `+0x0C`. If Body instance `+0x140` exists, it calls `0x560EE3`; if Wings instance `+0x144` exists, it calls `0x560EE3` for that instance too. It then forwards the event to base handler `0x565907`. Thus Body and Wings animation updates are driven by the Book/details event stream, not by the text-render method.
+- `0x560EE3` forwards delta time to the underlying actor's `0x4137B3` and `0x413B80` animation/update functions.
+- Book update method `0x470506` calls `0x487C5F` on the details child. `0x487C5F` draws the stat labels/values and text blocks through `0x55D5B1` and `0x55D656`, using text contexts under `rootScreen+0x08` at offsets `+0x1100` and `+0x1580`, plus the child layout fields `+0x138/+0x13C`.
+- `0x55D5B1` draws a glyph from the text resource table at the supplied coordinates; `0x55D656` processes formatted text tokens (including `{t...}` tokens) and emits glyphs. These are 2D text helpers, not the Body/Wings model renderer.
+
+**Consequence:** the Book's details child has two coordinated but separate outputs: a 3D ActorEx Body/Wings preview, updated with the event delta-time through `0x487C1E`, and a 2D stats/evolution text panel, drawn by `0x487C5F`. The actual global 3D draw submission is still outside the Book methods and remains to be located.
