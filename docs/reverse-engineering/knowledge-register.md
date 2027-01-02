@@ -885,3 +885,12 @@
 - **Подтверждено:** Critical A descriptor +0x18=1, +0x20=5000; обычный timer deadline хранится в +0x2F4. Update routine 0x0042DC18 обрабатывает queue и active Behaviour timer только при +0x314==5 и +0x304!=0. Cleanup routine 0x0042E1DA сбрасывает +0x304.
 - **Следствие:** Critical A может быть сброшен до попадания через state transition, cleanup или timer expiry, даже если само попадание не вызывает conditional Critical Hit Behaviour restore.
 - **Открыто:** игровая семантика фаз 2/3; другие прямые записи +0x31C вне restore handler; runtime state history до пользовательского попадания.
+
+### RESEARCH-F-021 — точный receiver host manager binding и коррекция +0xA54
+
+- **Основной документ:** [Fairy Book: rootScreen host and manager lifecycle](game-mechanics/fairy-book.md), раздел 9, subsection “Host manager subobject identity resolved”.
+- **Журнал:** [BookFix / original Book, host manager receiver identity (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Образец:** оригинальный zanthp.exe, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Подтверждено:** host at rootScreen+0x188 is constructed by 0x462F61; host+0x0C stores rootScreen; host+0xB08 is initialized null; embedded subobject at host+0xB4 has vtable 0x005A6CF0. For subobject=host+0xB4, subobject-0xA8=rootScreen and subobject+0xA54=host+0xB08. Vtable slot +0x2C dispatches 0x46B2E4, which performs conditional unbind then publish through 0x421792/0x421775. 0x463E44 rebinds host+0xB08 from rootScreen+0x294 when null; 0x4689B7 consumes it; 0x463FFE and state-4 transition clear it.
+- **Correction:** 0x428617/0x429251/0x42928F operate on a separate object with vtable 0x005A5ED8, not the Book host subobject at host+0xB4. Their own +0xA54 field must not be conflated with host+0xB08.
+- **Открыто:** first single-player/UI publication path for rootScreen+0x294 across all transitions; separate 0x005A5ED8 object-family semantics; remaining direct writes to host+0xB08.
