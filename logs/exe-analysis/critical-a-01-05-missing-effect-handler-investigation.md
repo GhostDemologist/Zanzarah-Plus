@@ -4066,7 +4066,7 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 - `0x004946F7` также читает Spell column 13, проверяет индекс относительно 55 и разрешает запись Support Behaviour.
 - Следовательно, FBS03 Behaviour — общий индексный столбец; две независимые runtime-таблицы выбираются разными getter/call paths. Index — не Type ID: выбранная запись содержит собственный DWORD `record+0x04`.
 - В прямом hit-result path успешный critical check (`BL != 0`) ведёт к чтению property ID `0x0D` и вызову Attack getter `0x004946C4`. Это не отменяет того, что Support getter использует тот же FBS03 column 13 в собственных callers.
-- Схема FBS03 указывает Type 0/1 как attack/support, но приписывать выбор getter конкретной Spell row без проверки caller-а/row-level данных нельзя.
+- Внешняя схема zzdocs/zzio описывает FBS03 Type 0/1 как attack/support. Это не самостоятельное доказательство того, что оригинальный EXE выбирает getter именно по этому полю: конкретную caller-ветвь нужно трассировать отдельно. Приписывать выбор getter отдельной Spell row без такой проверки нельзя.
 
 ### Что это исправляет и что остаётся открытым
 
