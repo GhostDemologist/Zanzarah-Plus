@@ -6318,3 +6318,11 @@ Likewise, bundle `+0x524` and `+0xA40` are specifically the Body and Wings anima
 **Porting implication:** original preview depends on the global ActorEx registry, actor wrapper, model actor construction, animation state/update and bone attachment systems. It is not self-contained UI rendering; a DLL port should reuse the engine subsystems rather than duplicate the cache or bypass object ownership.
 
 **Open:** global render/update call that draws actors; exact semantic identity of registry entries; texture-root temporary use; HeadBoneID/EffectBoneID consumers.
+
+## Book details event/update and 2D text-render split (2027-01-02)
+
+`0x470460` forwards the event structure to details child `0x487C1E` before Book-level event dispatch. `0x487C1E` reads delta-time float at event `+0x0C`, calls `0x560EE3` for Body instance `+0x140` and Wings instance `+0x144` if present, then forwards to base event handler `0x565907`. `0x560EE3` updates the underlying actor via `0x4137B3` and `0x413B80`.
+
+`0x470506` calls details-child method `0x487C5F`. This method draws stat/evolution text through `0x55D5B1` and `0x55D656`, using text contexts at `rootScreen+0x08+0x1100` and `+0x1580`, plus child layout fields +0x138/+0x13C. `0x55D5B1` is glyph drawing; `0x55D656` processes formatted text tokens and emits glyphs. Neither is the 3D model renderer.
+
+**Confirmed split:** ActorEx Body/Wings are updated through the event delta-time path; the Book details panel's text is drawn through separate 2D text helpers. The final global 3D render submission remains outside the Book detail methods and is still open.
