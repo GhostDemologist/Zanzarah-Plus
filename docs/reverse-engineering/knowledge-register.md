@@ -862,3 +862,15 @@
 - **Гипотеза:** повторное critical hit событие с одним из индексов 0x01–0x05 при активном Critical A может вызвать restore до расчёта урона и временно вернуть +0x31C к исходному значению.
 - **Не установлено:** конкретный Spell.Behaviour index и runtime state на пользовательском попадании.
 
+
+
+### RESEARCH-F-019 — Critical A queue: отложенная активация после conditional restore
+
+- **Основной документ:** [Формула урона и Behaviour queue, §§22.11–22.14](exe-analysis/spell-damage-formula.md).
+- **Журнал:** [Critical A, §14.104](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md#14104-отложенная-активация-behaviour-и-сценарии-сохранения-critical-a).
+- **Образец:** оригинальный zanthp.exe, SHA-256 1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc.
+- **Статус:** очередь и scheduled activation подтверждены статически; влияние на конкретный игровой симптом остаётся гипотезой.
+- **Подтверждено:** 0x0042EE23 создаёт queue entry с descriptor pointer +0x08, scheduled time +0x10 = hit time + 250 ms и исходным hit time +0x14; entry добавляется в linked queue receiver+0x29C. Consumer 0x0042EE65 вызывается из update routine 0x0042DC18 только при [receiver+0x314]==5 и [receiver+0x304]!=0. При активации он восстанавливает старый Behaviour, назначает новый descriptor в +0x2EC и dispatches его Type ID. Type ID 1 activation сохраняет baseline +0x31C в +0x2F8 и умножает +0x31C на descriptor +0x1C.
+- **Следствие:** conditional restore на повторном критическом попадании может создать временное окно без Critical A, но queued Critical A способен включить multiplier снова. 250 ms — минимальный scheduled threshold, а не гарантия фактического времени активации, поскольку update gates могут задержать consumer.
+- **Сценарии без restore:** нет валидного [result+0x08]; [receiver+0x314]!=5; Type ID 12 local flag set; либо при ненулевом receiver+0x280 Type ID 10 lookup явно равен нулю.
+- **Открыто:** фактическая частота update; состояние +0x304/+0x314 в тесте; поведение нескольких pending descriptors; другие reset/replace/expiry paths; runtime multiplier на 0x0042E4B1.
