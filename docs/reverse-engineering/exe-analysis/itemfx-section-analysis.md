@@ -1,24 +1,24 @@
-# ItemFX — указатель на профильные документы
+# Исторический ItemFX candidate — указатель на профильные документы
 
-Этот файл ранее объединял исследование оригинального диспетчера `modifyWizform` и статический анализ ItemFX candidate. После разделения документации он больше не является источником технических сведений.
+Этот файл ранее объединял исследование оригинального диспетчера `modifyWizform` и статический анализ EXE candidate, содержащего три обработчика. После функционального разделения он больше не является источником технических сведений.
 
 ## Оригинальный механизм
 
-Описание оригинального диспетчера, его таблицы ID 0–18, контекста вызова, исходных обработчиков и семантики результатов перенесено в [modifyWizform/Main.md](../modify-wizform/Main.md) и профильные Child-документы.
+Оригинальный диспетчер, его таблица ID 0–18 и исходные обработчики описаны в [modifyWizform/Main.md](../modify-wizform/Main.md) и профильных Child-документах.
 
-## Реализация ItemFX
+## Функциональные модификации candidate
 
-Код модификации ID 1, 3 и 8 описан в:
-- [ItemFX README](../../modifications/items/itemfx/README.md) — назначение, общий прогресс и совместимость.
-- [ItemFX Research](../../modifications/items/itemfx/Research.md) — логика и обоснование кода модификации.
-- [ItemFX Patch](../../modifications/items/itemfx/Patch.md) — бинарные изменения.
+Исторический candidate включал две разные модификации:
+
+- [FIX_ITEM_EXP_LIMIT](../../modifications/items/fix-item-exp-limit/README.md) — единая bug fix для ID 1 и ID 8; её обоснование и байты находятся в [Research](../../modifications/items/fix-item-exp-limit/Research.md) и [Patch](../../modifications/items/fix-item-exp-limit/Patch.md).
+- [ADD_ITEM_EXP_EFFECT](../../modifications/items/add-item-exp-effect/README.md) — новый эффект ID 3; его обоснование и байты находятся в [Research](../../modifications/items/add-item-exp-effect/Research.md) и [Patch](../../modifications/items/add-item-exp-effect/Patch.md).
+
+Общий исторический EXE candidate не является основанием объединять эти изменения в одну функциональную модификацию.
 
 ## Смежная модификация
 
-Предварительный вызов ID 16 и HP guard исследуются отдельно в [resurrection-candidate-analysis.md](resurrection-candidate-analysis.md). Это отдельный кандидат; его обработчики не являются частью ItemFX.
+Предварительный вызов ID 16 и HP guard исследуются отдельно в [resurrection-candidate-analysis.md](resurrection-candidate-analysis.md).
 
 ## История
 
 Подробная история получения результатов сохранена в Git history прежней версии этого отчёта и в [архивной исследовательской цепочке](../../../logs/conversation-archive/segments/itemfx-resurrection-research-chain.md).
-
-Адреса и байтовые значения из старой версии отчёта теперь имеют основные источники в документах выше. Этот файл сохранён для совместимости со старыми ссылками.
