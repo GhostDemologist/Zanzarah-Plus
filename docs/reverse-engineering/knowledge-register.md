@@ -1053,5 +1053,5 @@
 
 - **Основной документ:** [Fairy Book: grid cards are glyphs from UI icon atlases](game-mechanics/fairy-book.md), раздел 9.
 - **Журнал:** [BookFix / original Book, grid glyph atlas rendering (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
-- **Подтверждено:** 0x470547 passes CardId as glyph code to 0x55D5B1 using rootScreen+0x08+0x1100. Inventory entry +0x10 flag draws glyph 0 through? Specifically glyph 0x10 using context +0x14C0. Selected CardId match draws glyph 0 using context +0x1010 at offset (-2,-2).
+- **Подтверждено:** 0x470547 passes CardId as glyph code to 0x55D5B1 using rootScreen+0x08+0x1100. Inventory entry +0x10 flag draws glyph 0x10 using context +0x14C0. Selected CardId match draws glyph 0 using context +0x1010 at offset (-2,-2).
 - **Porting dependency:** original grid cards are UI atlas glyphs; 3D ActorEx model is only the selected-details preview.
