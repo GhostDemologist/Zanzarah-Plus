@@ -3997,3 +3997,35 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 **Подтверждено:** Type ID 13 apply handler устанавливает +0x301; restore handler очищает его; внешний caller использует этот flag для второго 0x0042E384 call с перестановкой сторон; второй receiver снова проходит собственные +0x303/+0x31C checks; прямые +0x303 writes найдены в трёх initializers и одном group loop.
 
 **Не установлено:** какие игровые события запускают group loop 0x004CD000 и когда он очищает +0x303 относительно конкретного входящего удара; нет доказательства, что этот gate объясняет пользовательский Critical A symptom.
+
+
+## 14.87. Сводная карта Behaviour index → Type ID → consumer
+
+По уже имеющимся статическим результатам собрана единая карта обеих runtime-таблиц в docs/reverse-engineering/exe-analysis/spell-behaviour-tables.md, §9.
+
+### Подтверждённая структура
+
+- Attack/Critical Hit table: 43 records, indices 0x00–0x2A, getter 0x004946C4.
+- Support table: 55 records, indices 0x00–0x36, getter 0x004946F7.
+- В обеих таблицах record+0x04 — internal Type ID, но одинаковые числовые Type IDs в двух таблицах означают разные consumers и механики.
+- Сводная карта включает index groups, Type IDs, подтверждённые consumer actions и HP/damage relevance для обеих таблиц.
+
+### Наиболее важные разграничения для damage/HP research
+
+- Attack Type ID 1 / indices 0x01–0x05: временный receiver-side multiplier +0x31C, Critical A.
+- Support Type ID 1 / indices 0x01–0x04: ordinary target-side damage reduction внутри 0x004497C5.
+- Support Type ID 5 / indices 0x05–0x09: source-side active-spell damage multiplier в основной формуле.
+- Support Type ID 6 / indices 0x19–0x1D: critical-check threshold factor.
+- Support Type ID 7 / indices 0x0A–0x0E: source-side critical damage bonus.
+- Support Type ID 8 / indices 0x0F–0x13: target-side critical damage reduction.
+- Attack Type ID 6 / indices 0x06–0x0A: direct fixed HP damage through 0x00439643, without +0x31C at that callsite.
+- Support Type ID 11 / index 0x2E: source-side HP restoration.
+- Support Type ID 12 / index 0x2F: reflected signed damage path.
+- Attack Type ID 13 / index 0x27: separate conditional second hit application to source.
+- Attack Type IDs 17–21 / indices 0x20–0x24: Poison/Burn/Curse/Freeze/Silence state transitions; Support Type ID 19 is the effective common condition gate, while Type IDs 14–18 return values are discarded in those handlers.
+
+### Граница вывода
+
+Карта подтверждает index → Type ID → consumer mapping по runtime initializers и исследованным handlers. Она не закрывает FBS03 Spell row / Effect variable → Behaviour index mapping: для этого нужна конкретная raw Spell row и её column 13. Совпадение числовых идентификаторов не является доказательством.
+
+**Статус:** документационная консолидация подтверждённых результатов. Новых runtime claims или гипотез о связи конкретных заклинаний не добавлено.
