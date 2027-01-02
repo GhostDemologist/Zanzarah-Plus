@@ -894,3 +894,12 @@
 - **Подтверждено:** host at rootScreen+0x188 is constructed by 0x462F61; host+0x0C stores rootScreen; host+0xB08 is initialized null; embedded subobject at host+0xB4 has vtable 0x005A6CF0. For subobject=host+0xB4, subobject-0xA8=rootScreen and subobject+0xA54=host+0xB08. Vtable slot +0x2C dispatches 0x46B2E4, which performs conditional unbind then publish through 0x421792/0x421775. 0x463E44 rebinds host+0xB08 from rootScreen+0x294 when null; 0x4689B7 consumes it; 0x463FFE and state-4 transition clear it.
 - **Correction:** 0x428617/0x429251/0x42928F operate on a separate object with vtable 0x005A5ED8, not the Book host subobject at host+0xB4. Their own +0xA54 field must not be conflated with host+0xB08.
 - **Открыто:** first single-player/UI publication path for rootScreen+0x294 across all transitions; separate 0x005A5ED8 object-family semantics; remaining direct writes to host+0xB08.
+
+### RESEARCH-F-022 — оригинальная Fairy Book: lifecycle main object и details child
+
+- **Основной документ:** [Fairy Book: object lifecycle and details-child ownership](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Образец:** оригинальный zanthp.exe, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Подтверждено:** 0x46FC48 constructs Book and base child manager +0x1C; local display list +0x170 is distinct; layout 0x47065D lazily creates details child +0x164 through 0x487A22 and rebuilds local list from rootScreen+0x7C through 0x43870E. Selection update 0x47037D forwards to child 0x487EDC; input/update methods 0x470460/0x470506 delegate to details child and generic child manager. Cleanup 0x47087B releases +0x180/+0x164/+0x198; deleting destructor 0x470323 frees local list and base destructor 0x443163 destroys child manager +0x1C and its children.
+- **Details child:** 0x487A22 allocates a 0xB90-byte object, stores rootScreen +0xD4, derives resource pointers from contextWrapper regions +0x1340/+0x1280, initializes nested pointers +0x140/+0x144/+0x148; destructor 0x487B3A tears them down; layout setter 0x4886F6 stores dimensions +0x138/+0x13C.
+- **Открыто:** event that calls 0x47087B; exact preview-model ownership and child field semantics; attribution of low-HP crash/Health-rating patch-note claims.
