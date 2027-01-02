@@ -6404,3 +6404,16 @@ Thus two statements must remain separate:
 2. **Unverified patch-note claim:** crash when current runtime HP <100. It may be imprecise wording for MHP, or a separate currentHP-dependent path not yet located. No evidence currently equates it with the MHP rating defect.
 
 The reported threshold change 149/150–299/300–449/450–599/600+ remains unattributed to an executable because the patch note did not identify a filename/SHA. Do not treat it as implemented behavior or as proof of the MHP bug fix until the candidate binary is identified and compared.
+
+## Original Book fixed CardId grid: no pagination or scroll offset (2027-01-02)
+
+Review of Book object allocation, constructor writes, event handler `0x470460`, hit-test `0x47037D` and draw loop `0x470547` finds no pagination/page state:
+- Book allocation size is `0x19C`; final fields are selected CardId `+0x194` and text-state pointer `+0x198`. No page index follows.
+- Grid origin `+0x184/+0x188` is initialized by constructor; within Book methods it is read for hit-test/draw but not updated by scrolling.
+- `0x470547` iterates all local inventory-card pointers and draws at absolute `row=CardId/9`, `col=CardId%9`, 9 columns ×45px, with no page offset/filter.
+- `0x47037D` hit-tests fixed bounds 405×426 and maps directly to absolute CardId; no wheel/scroll/page transform.
+- `0x470460` handles widget event IDs 0x6100–0x6103 plus one additional event branch, then invokes hit-test; no pagination update.
+
+CardId 90 maps to row 10 and starts 450px from origin, outside the 426px hit-test height; it cannot be selected through the original grid. CardIds 81–89 start at 405px, leaving only 21px within the hit-test rectangle; purpose/visual clipping of this partial row remains open.
+
+**Conclusion:** original Book has a fixed CardId-positioned grid and no pagination. This is consistent with a later extension being needed for CardIds beyond the original viewport, but the patch note says 'ordinal numbers above 90'; Fairy ordinal and CardId are not yet proven identical.
