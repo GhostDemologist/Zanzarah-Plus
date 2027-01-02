@@ -1055,3 +1055,11 @@
 - **Журнал:** [BookFix / original Book, grid glyph atlas rendering (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Подтверждено:** 0x470547 passes CardId as glyph code to 0x55D5B1 using rootScreen+0x08+0x1100. Inventory entry +0x10 flag draws glyph 0x10 using context +0x14C0. Selected CardId match draws glyph 0 using context +0x1010 at offset (-2,-2).
 - **Porting dependency:** original grid cards are UI atlas glyphs; 3D ActorEx model is only the selected-details preview.
+
+### RESEARCH-F-042 — ActorEx preview teardown destroys Wings before Body
+
+- **Основной документ:** [Fairy Book: ActorEx preview lifecycle](game-mechanics/fairy-book.md), §§8–9.
+- **Журнал:** [BookFix / original Book, Wings-before-Body teardown (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** details-child cleanup 0x487BD3 destroys wrapper +0x144 (Wings) first, then +0x140 (Body), clears both pointers, resets selected CardId +0x12C and FBS01 row pointer +0xD8. It is used on selection changes and details-child destruction.
+- **Причина:** 0x560F44 attaches Wings to Body through AttachWingsToBone; child must be detached/destroyed before parent.
+- **Porting requirement:** preserve Wings-before-Body teardown order.
