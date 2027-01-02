@@ -4617,3 +4617,37 @@ Generic HP updater не читает `combatant+0x31C`; применение Cri
 - **Не подтверждено:** runtime critical-roll outcome конкретных пользовательских попаданий; наличие Behaviour у тестового Spell; active Behaviour pointer/type в receiver+0x2EC; фактическое значение +0x31C на 0x0042E4B1.
 - **Следующий приоритет:** выяснить, были ли тестовые удары критическими и имел ли используемый Spell валидный Behavior index в column 13. Затем проверить, совпадает ли active Behaviour Type ID с 1 перед restore.
 
+## 14.103. Оригинальный EXE: дескрипторы Critical A 0x01–0x05 имеют Type ID 1 и множители ×1.2–×2.0
+
+### Инициализация таблицы
+
+В оригинальном EXE таблица Critical Hit Behaviour инициализируется кодом вокруг 0x00499C20–0x0049AC9F. Конструктор записи — 0x00499B7E. Он сохраняет:
+- первый аргумент в record +0x04 — Type ID;
+- пятый аргумент в record +0x1C — float coefficient;
+- шестой аргумент в record +0x20 — duration.
+
+Записи находятся по адресу 0x005FEA50 + index * 0x2C. Для индексов 0x01–0x05 в initializer видны следующие адреса, Type ID и значения:
+
+| Index | Record VA | Type ID | +0x1C multiplier | +0x20 duration |
+|---:|---:|---:|---:|---:|
+| 0x01 | 0x005FEA7C | 1 | 1.2 | 5000 |
+| 0x02 | 0x005FEAA8 | 1 | 1.4 | 5000 |
+| 0x03 | 0x005FEAD4 | 1 | 1.6 | 5000 |
+| 0x04 | 0x005FEB00 | 1 | 1.8 | 5000 |
+| 0x05 | 0x005FEB2C | 1 | 2.0 | 5000 |
+
+### Значение для расследования
+
+Это прямое подтверждение из initializer оригинального EXE, а не перенос описаний из zzio или пользовательской таблицы. Все пять Critical A descriptors используют Type ID 1; поле +0x1C содержит ровно тот коэффициент, который activation handler Type ID 1 умножает на receiver+0x31C. Duration во всех пяти записях равен 5000.
+
+В сочетании с §14.102 это замыкает статическую часть цепочки:
+1. Critical roll проходит;
+2. формула получает валидный Critical Hit Behaviour descriptor из Spell.Behaviour;
+3. для индексов 0x01–0x05 это Type ID 1;
+4. hit-result path может восстановить активный Type ID 1 до применения урона;
+5. новый descriptor ставится в очередь, а его коэффициент применяется при активации Behaviour.
+
+**Гипотеза:** если проверяемый Spell имеет Critical A index 0x01–0x05 и повторный critical roll происходит при уже активном Critical A, restore может сбрасывать текущий multiplier перед расчётом урона каждого такого критического попадания. Это объясняет, почему критические попадания могут не получать ожидаемое усиление от ранее активного Critical A.
+
+**Не подтверждено:** фактический Spell.Behaviour index в пользовательском тесте, active record pointer/type на входе в restore, и runtime value receiver+0x31C на 0x0042E4B1.
+
