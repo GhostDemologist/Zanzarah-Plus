@@ -17,7 +17,7 @@
 
 ## Изменения-кандидаты (не оригинал)
 
-В ItemFX candidate wrapper сохраняет исходный ID 1 при EXP ниже 15000 и пропускает его при EXP не ниже 15000; отдельный Resurrection candidate добавляет для ID 1 проверку HP. Текущая документация: [ItemFX README](../../../modifications/items/itemfx/README.md), [Research](../../../modifications/items/itemfx/Research.md) и [Resurrection candidate](../../exe-analysis/resurrection-candidate-analysis.md).
+В ItemFX candidate wrapper сохраняет исходный ID 1 при EXP ниже 15000 и пропускает его при EXP не ниже 15000; отдельный Resurrection candidate добавляет для ID 1 проверку HP. Текущая документация: [FIX_ITEM_EXP_LIMIT](../../../modifications/items/fix-item-exp-limit/README.md) (ID 1 и ID 8 — одна bug fix) и [Resurrection candidate](../../exe-analysis/resurrection-candidate-analysis.md). Новый эффект ID 3 описан отдельно в [ADD_ITEM_EXP_EFFECT](../../../modifications/items/add-item-exp-effect/README.md).
 
 ## Не установлено
 
@@ -25,4 +25,4 @@
 - Обработка мёртвой Fairy в оригинале.
 - Соответствие игровых тестов точным EXE SHA и сценариям.
 
-**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [ItemFX Research](../../../modifications/items/itemfx/Research.md); [TEST-F-002](../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
+**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [FIX_ITEM_EXP_LIMIT Research](../../../modifications/items/fix-item-exp-limit/Research.md); [TEST-F-002](../../knowledge-register.md#test-f-002--поведение-modifywizform--item-scripts).
