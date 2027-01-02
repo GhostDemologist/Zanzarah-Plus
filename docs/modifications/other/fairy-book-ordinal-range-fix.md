@@ -87,3 +87,10 @@
 - Исходные механизмы Fairy Book (идентификаторы, registry, hit-test и selection) остаются в [исследовании оригинальной Fairy Book](../../reverse-engineering/game-mechanics/fairy-book.md).
 
 Патч зависит от контекста ZBook и не должен описываться как самостоятельное исправление оригинальной книги в её штатном диапазоне.
+
+
+## 6. Связь с оригинальным 200-byte duplicate bitmap
+
+В оригинальном draw loop `0x470547` CardId напрямую индексирует 200-byte stack bitmap (200 байт обнуляются через `rep stosd`; `CardId>=200` выходит за его границы). В ZBook-контексте handler по FO `0x253200`/VA `0x682200` сначала фильтрует глобальный EntityId по текущей странице и заменяет его на `localCell=EntityId%81` (`0..80`). Следующий hook использует этот localCell для duplicate bitmap, а глобальный EntityId восстанавливается отдельно для glyph rendering.
+
+Это объясняет, почему 73-byte handler не просто делит диапазон на страницы: вместе с соседним hook он не допускает использования большого глобального EntityId как stack-buffer index. Сам 73-byte handler не является самостоятельной пагинацией без page state, hit-test offset, draw/selection hooks и page navigation из полного `.zbook`.
