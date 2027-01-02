@@ -4130,3 +4130,33 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 **Подтверждено:** основной hit path использует один и тот же receiver object для Critical A registration/dispatch и последующего чтения +0x31C; 0x004497C5 и downstream multiplier application — разные стадии; 0x00439643 имеет несколько независимых callers, часть которых не проходит через +0x31C application.
 
 **Открыто:** runtime activation/timing; точная семантика части прямых HP callers; соответствие наблюдаемого в игре вида урона конкретному caller; причина, по которой ожидаемый Critical A bonus не проявляется.
+
+
+## 14.92. Атрибуция прямых callers 0x00439643: не все являются spell damage
+
+Повторно просканированы rel32 CALL references в `.text` оригинального `zanthp.exe` (SHA-256: `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`). Получен полный набор прямых callsites `0x00439643`:
+
+`0x00423856`, `0x0042E4C7`, `0x0042ECFF`, `0x0042ED43`, `0x0042EDF9`, `0x0042EE12`, `0x0042EFDA`, `0x0042F6E3`, `0x00439593`, `0x00473652`, `0x004CCEA4`, `0x004CD309`, `0x004CF1E2`.
+
+Это 13 прямых CALL sites; `0x0042E4C7` — вызов из основного `0x0042E384` path. Остальные 12 нельзя считать единым классом входящего урона.
+
+### Классы, установленные по caller context
+
+- **Periodic / timed condition damage:** `0x0042ECFF` из `0x0042ECAC` формирует отрицательную HP delta и проверяет combatant `+0x303`; `0x0042ED43` из `0x0042ED0C` применяет накопленную delta после истечения timer field `+0x308`; `0x0042EDF9` и `0x0042EE12` из `0x0042EDAC` применяют фиксированную отрицательную delta после накопления времени в `+0x320`, с проверкой component type и `+0x303`. Это реальные отдельные HP paths, не проходящие через Critical A `+0x31C` multiplication. Следует отдельно установить, входят ли periodic condition ticks в игровое обещание Critical A «получает больше урона».
+- **Active/Attack Behaviour direct damage:** `0x0042EFDA` находится внутри dispatcher `0x0042EE65`, в отдельной ветви Behaviour Type ID 6. Она формирует отрицательную delta из `record+0x1C` и напрямую вызывает `0x00439643`. Это не Critical A Type ID 1 (индексы `0x01–0x05`), а другой Attack Behaviour action. Не использовать этот callsite как доказательство того, что обычный spell hit обходит Critical A.
+- **Guarded HP helper:** `0x0042F6E3` находится в helper `0x0042F6CA`: он получает combatant, проверяет наличие HP component и `+0x303`, затем передаёт caller-supplied delta в `0x00439643`. Callers helper-а — `0x00449A5C` и `0x0049D198`; их игровая семантика требует отдельной атрибуции.
+- **Group/child adjustment:** `0x00423856` находится в child-list iteration routine `0x004237E5`, которая проходит дочерние объекты группы, проверяет их HP относительно переданного порога и при определённых условиях вызывает HP updater. Это не основной spell-hit callsite; назначение внешних callers `0x0041F5E8` и `0x004AECD4` ещё требует проверки.
+- **HP component refill / initialization-like paths:** `0x00439593` вызывается из `0x00439589`, который передаёт в HP updater значение `component+0x60` (maximum HP); это путь установки/восстановления HP component, а не обычный incoming damage. `0x00473652` в state routine вычисляет `maxHP-currentHP` и передаёт положительную разницу, то есть восстанавливает HP. `0x004CCEA4` и `0x004CD309` также вычисляют разницу между целевым HP и текущим HP в более крупной setup/transition routine; не классифицировать их как incoming spell damage без анализа caller state.
+- **Unclassified caller:** `0x004CF1E2` расположен в collision/interaction-like routine: после проверки геометрического расстояния и получения combatant из group array вычисляет положительную HP delta на основе значения `0x00439A2F` и констант, затем обновляет HP. Это не выглядит как обычный spell hit; точное игровое назначение пока не установлено.
+
+### Следствие для Critical A
+
+1. Наличие прямых callers `0x00439643` само по себе не доказывает, что основной входящий spell damage обходит Critical A: подтверждённый основной hit caller использует `0x0042E384`, где `+0x31C` применяется до HP updater.
+2. Periodic/timed condition damage — наиболее релевантный отдельный класс для вопроса о широте действия Critical A. Его callsites действительно не применяют `+0x31C`; однако соответствие этих ticks пользовательскому смыслу «весь получаемый урон» остаётся семантическим вопросом, а не выводом из названия функции.
+3. Type ID 6 direct damage — отдельный атакующий Behaviour, а не Critical A; он не может служить доказательством неправильной ветви обычного hit application.
+4. HP refill/setup callers следует исключить из списка кандидатов на причину бага, если не будет обнаружено, что они используются в наблюдаемом сценарии.
+5. Для дальнейшей локализации приоритетнее проследить caller `0x0042E384` и все его pre/post gates, а затем отдельно сравнить обычный spell hit с periodic damage, если пользовательский тест включает ticks.
+
+**Подтверждено:** полный прямой CALL-site список для `0x00439643` в `.text`; периодические/timed damage paths `0x0042ECAC`, `0x0042ED0C`, `0x0042EDAC` не читают `+0x31C`; Type ID 6 direct damage — отдельная Behaviour ветвь; несколько других callers являются HP refill/setup-like paths.
+
+**Открыто:** точная семантика helper callers `0x00449A5C` / `0x0049D198`, group adjustment callers `0x0041F5E8` / `0x004AECD4`, collision/interaction caller `0x004CF1E2`; и главное — какой именно вид входящего урона наблюдался в игровом тесте Critical A.
