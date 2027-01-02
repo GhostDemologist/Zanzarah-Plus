@@ -4050,3 +4050,31 @@ The field `record+0x24` is not read by the inspected Critical A registration (`0
 Подробная таблица и все оговорки добавлены в spell-behaviour-tables.md, §9.5.
 
 **Статус:** crosswalk effect description → Behaviour index → Type ID поддержан workbook index map и runtime EXE table. Конкретная Spell row → column 13 → runtime Behaviour selection не доказана без raw FBS03 row.
+
+
+## 14.89. Уточнение доказательности связи FBS03 column 13 с Behaviour tables
+
+Повторно проверены актуальные формулировки в `spell-behaviour-tables.md` и `knowledge-register.md` на фоне вопроса, не относится ли FBS03 Behaviour к чему-то иному, а не к ID обработчика.
+
+### Подтверждённая цепочка Attack / Critical Hit
+
+По ранее выполненной трассировке оригинального `zanthp.exe`:
+- `0x004946A5` проверяет значение Spell column 13 и возвращает индекс Critical A;
+- `0x004946C4` по этому индексу вычисляет адрес записи Attack/Critical Hit Behaviour;
+- основной расчёт записывает указатель на эту запись в `[result+0x08]`;
+- последующий боевой путь может передать указатель в status/behaviour queue, где dispatcher читает `record+0x04` как внутренний Type ID.
+
+Это подтверждает, что в данном Attack/Critical Hit path значение из Spell column 13 используется как индекс runtime-таблицы Critical A. Оно не является Type ID и тем более не является напрямую номером функции-обработчика. Type ID — поле уже выбранной runtime-записи, по которому dispatcher выбирает ветвь обработки.
+
+### Что не следует обобщать
+
+Наличие Support getter `0x004946F7`, который разрешает индекс в Support Behaviour table при проверке диапазона <55, не доказывает само по себе, что его аргумент поступает из того же Spell column 13. В частности, helper `0x0043A82B` получает Support record через контекстный объект/component и затем сравнивает `record+0x04` с запрошенным Type ID; это lookup по типу для конкретного контекста, а не доказательство происхождения первоначального индекса Support record из FBS03 column 13.
+
+### Исправленная модель терминов
+
+- **FBS03 Spell column 13:** поле ресурса, чья роль непосредственно подтверждена как источник Critical A index в рассмотренном Attack/Critical Hit path. Полную универсальную семантику для всех заклинаний/обоих Behaviour namespaces ещё нужно доказать.
+- **Behaviour table index:** индекс runtime-записи в конкретной таблице (Attack/Critical Hit либо Support); не ID обработчика.
+- **Behaviour Type ID:** DWORD `record+0x04`, выбирающий внутреннюю ветвь dispatcher-а для уже переданной записи.
+- **Handler/consumer:** реальный код EXE, выполняющий действия соответствующего Type ID.
+
+**Статус:** исправлена чрезмерно широкая формулировка о том, что один и тот же FBS column 13 непосредственно выбирает обе таблицы. Для Critical A связь подтверждена; для Support index provenance и mapping к конкретным FBS03 строкам остаются открытыми. Новых утверждений о структуре raw FBS03 не добавлено.
