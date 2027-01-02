@@ -587,3 +587,26 @@ This secondary branch is gated by a nonzero Support lookup Type ID 12 and result
 **Implication:** the Support Type ID 12 secondary/reflect path reuses the same HP application function rather than bypassing it. Critical A can therefore affect the secondary HP update on whichever combatant is the receiver of that second invocation. This does not mean the first combatant's Critical A multiplier is applied to damage reflected onto the other combatant; the receiver object changes in the inner call.
 
 The exact gameplay semantics of result flag +0x10 and the external +0x301 caller branch remain open. Detailed pointer-role and branch evidence is recorded in journal §14.85.
+
+
+## 22.9. Attack Type ID 13 secondary call and the independent +0x303 gate
+
+The external result handler around 0x0043A4D0 calls 0x0042E384 for the first receiver. Afterward it checks receiver+0x301; if nonzero, it calls 0x0042E384 again with the two combatant arguments swapped.
+
+The apply jump table at 0x0042F2DC maps Type ID 13 (zero-based index 12) to handler 0x0042F222, which sets combatant+0x301 to 1. The restore dispatcher 0x0042E701 clears this flag at 0x0042E787. This establishes +0x301 as the trigger for the external second hit-result call associated with Attack Behaviour Type ID 13.
+
+The second invocation is not a direct HP updater bypass. It re-enters 0x0042E384, so the new receiver's own +0x303 gate and +0x31C multiplier are checked and applied. Critical A can therefore affect the second/source-side reapplication when the object receiving that second call has an active multiplier and HP updates enabled.
+
+This path is distinct from the internal Support Type ID 12 secondary path described in §22.8: both re-enter 0x0042E384 with the other combatant as receiver, but their triggering conditions differ.
+
+### Explicit writers of combatant +0x303
+
+The direct .text reference audit found these explicit stores:
+- 0x0042D079, 0x0042D217 and 0x0042D38D set +0x303 to 1 in combatant initialization paths.
+- 0x004CD03C clears +0x303 for each child while the group iteration routine beginning at 0x004CD000 walks its child list.
+
+No other direct +0x303 stores were found in the scanned .text. This is an explicit direct-reference result, not proof against indirect alias writes.
+
+**Implication:** +0x303 is a separate HP-update enable gate, not a Critical A status field. Its group-level clear can suppress HP updates entirely, while +0x304 controls status-list updates/dispatch and causes active Behaviour restoration when disabled. The gameplay transition and timing that invoke 0x004CD000 remain open.
+
+Detailed evidence is recorded in journal §14.86.
