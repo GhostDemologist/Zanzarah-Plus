@@ -863,7 +863,7 @@ The Body/Wings instances are not passive UI data. `0x560E6A` wraps each in the e
 
 **Instance construction (`0x560E6A`):**
 - Allocates a wrapper with vtable `0x005A99A8` and calls `0x55AA17` with actor type argument `5`, the model path, the relevant Body/Wings animation-pool pointer, and zeroed optional arguments.
-- `0x55AA17` creates an actor wrapper (`vtable 0x005A9870`) and calls `0x405C6E` to obtain a lazily initialized global registry at `0x005EF430`. It then calls `0x405AA8` to find or create the keyed actor/resource object and stores the returned reference in wrapper `+0x18`.
+- `0x55AA17` creates an actor wrapper (`vtable 0x005A9870`) and calls `0x405C6E` to obtain a lazily initialized global registry at `0x005EF430`. It then calls `0x405AA8` with the model path as key and stores the returned reference in wrapper `+0x18`. The generic helper can search/reuse an existing entry when its flag is nonzero; the Book's `0x560E6A` call passes zero, so the Book preview skips the lookup and creates a fresh entry for each Body/Wings instance.
 - The global registry is created once by `0x405C6E` through `0x405A26`; its internal collection is initialized with capacity `0x258` (600). `0x405AA8` performs keyed lookup/reuse or creates and registers a new entry. `0x405CB1` is the global cleanup path that destroys the registry and clears `0x005EF430`.
 - `0x4099C7` creates the underlying model actor object (`0x240` bytes) and calls `0x4136BC` with the model path and animation-pool data; `0x4139A2` then initializes its animation/selection state. The model actor pointer is stored in wrapper `+0x34`.
 
@@ -887,3 +887,13 @@ The remaining Book details methods separate animation updates from text drawing:
 - `0x55D5B1` draws a glyph from the text resource table at the supplied coordinates; `0x55D656` processes formatted text tokens (including `{t...}` tokens) and emits glyphs. These are 2D text helpers, not the Body/Wings model renderer.
 
 **Consequence:** the Book's details child has two coordinated but separate outputs: a 3D ActorEx Body/Wings preview, updated with the event delta-time through `0x487C1E`, and a 2D stats/evolution text panel, drawn by `0x487C5F`. The actual global 3D draw submission is still outside the Book methods and remains to be located.
+
+#### Book preview explicitly bypasses the ActorEx resource-cache lookup
+
+Argument tracing through the Book callsite at `0x488517–0x488534` resolves the cache flag:
+- The Book pushes four zero optional arguments, then the Body/Wings animation-pool pointer and model-path string before calling `0x560E6A`.
+- `0x560E6A` forwards the model path to `0x55AA17` as its resource key and forwards its fourth argument as the `useCache` flag. In the Book callsite this argument is zero.
+- `0x55AA17` passes that zero flag and the model-path key to `0x405AA8`. `0x405AA8` checks the flag; only a nonzero flag enters `0x405BDD` lookup and the existing-entry AddRef path (`0x50D050`). With the Book's zero flag it skips lookup, creates a new resource entry through `0x405B2D`/`0x405C1D`, and registers it in the global collection.
+- Therefore each new Body/Wings preview instance creates its own resource entry even if another entry with the same model path already exists. The global registry still owns/records the entries and manages their lifetime; the Book simply opts out of keyed reuse.
+
+**DLL-port implication:** do not assume the original Book preview shares/reuses an existing world ActorEx resource merely because the global registry supports caching. The Book's observed call passes `useCache=false`; a port should preserve this isolation unless deliberately changing behavior and handling independent resource/attachment lifetimes.
