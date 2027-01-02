@@ -927,7 +927,7 @@
 - **Основной документ:** [Fairy Book: selected Fairy preview asset path and nested-object lifecycle](game-mechanics/fairy-book.md), раздел 9.
 - **Журнал:** [BookFix / original Book, selected preview asset lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Образец:** оригинальный zanthp.exe, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
-- **Подтверждено:** selection replacement 0x487EDC destroys prior instances +0x140/+0x144 via 0x487BD3 before resolving new FBS01 row; Mesh property 0 is used in path composition; resource bundle +0x148 is created by 0x560856 and cleaned by 0x560905; two associated instances are created by 0x560E6A and attached through 0x40717C/0x560F44; input/update reaches them through 0x487C1E/0x560EE3; details-child destructor 0x487B3A tears down instances and bundle.
+- **Подтверждено:** selection replacement 0x487EDC destroys prior instances +0x140/+0x144 via 0x487BD3 before resolving new FBS01 row; Mesh property 0 is used in path composition; resource bundle +0x148 is created by 0x560856; 0x560905 parses/refreshes ActorEx data and 0x560B5C destroys the Body/Wings animation pools; two associated instances are created by 0x560E6A and attached through 0x40717C/0x560F44; input/update reaches them through 0x487C1E/0x560EE3; details-child destructor 0x487B3A tears down instances and bundle.
 - **Path constants:** `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.aed`, `.dff`, `.ska`.
 - **Открыто:** precise visual roles of the two instances; exact extension-to-path mapping; lazy/eager asset opening; final render submission.
 
