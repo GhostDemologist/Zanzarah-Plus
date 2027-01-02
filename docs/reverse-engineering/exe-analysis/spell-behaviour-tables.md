@@ -307,3 +307,42 @@ Support indices `0x0A–0x0E` и `0x0F–0x13` имеют одинаковую �
 5. проследить consumer path и его gates/counter behavior.
 
 Совпадение номера Spell Effect variable с Behaviour index или Type ID не является доказательством. Для Soul Thief, Instant spell burst и других спорных случаев связь остаётся открытой до проверки raw FBS03 row.
+
+
+### 9.5. Crosswalk с пользовательской картой индексов эффектов
+
+Проверен файл проекта Library spell_behavior_index_map.xlsx. Его лист Read me указывает:
+- пользовательские описания взяты из Tablitsa_effektov_zaklinaniy.xlsx / Лист1;
+- внутренняя нумерация взята из Zanzarah Knowledge Base / Spells (fb0x03);
+- Critical A содержит индексы 0x00–0x2A (43 записи);
+- Support P содержит индексы 0x01–0x36 (54 записи).
+
+Следовательно, этот workbook даёт рабочий crosswalk между пользовательским описанием эффекта и индексом записи. Его индексы можно сопоставлять с теми же индексами runtime Behaviour table, после чего читать подтверждённый EXE Type ID из record+0x04. Но workbook сам предупреждает, что это карта индексов/названий, а не доказательство адресов обработчиков. Он не содержит raw FBS03 bytes и не показывает полную Spell row с её column 13 для каждого заклинания. Поэтому он не доказывает, какое конкретное заклинание выбирает данный index в runtime.
+
+#### Практический результат сопоставления
+
+- Critical A indices 0x01–0x05 из workbook совпадают с Attack table indices 0x01–0x05; все пять runtime records имеют Attack Type ID 1. Это даёт согласованный crosswalk «Critical A 20–100% more damage» → Attack index 1–5 → Type ID 1 → receiver multiplier +0x31C.
+- Critical A indices 0x06–0x0A совпадают с Attack Type ID 6 group. При этом index 0x09 остаётся конфликтным по величине: пользовательская таблица указывает 40 HP, а EXE constructor/embedded string — 30 HP.
+- Support indices 0x01–0x04 → Support Type ID 1 (damage reduction); 0x05–0x09 → Type ID 5 (damage per hit); 0x0A–0x0E → Type ID 7 (critical damage dealt); 0x0F–0x13 → Type ID 8 (critical damage received). Для последних пяти runtime arithmetic подтверждает reduction, несмотря на EXE embedded strings, повторяющие формулировку про increased critical damage.
+- Support indices 0x19–0x1D → Type ID 6 (critical-check threshold factor); indices 0x28–0x2C → Type ID 9 (HP restoration); index 0x2D → Type ID 10 (Critical A registration gate); index 0x2E → Type ID 11 (source HP restoration); index 0x2F → Type ID 12 (Reflect); index 0x30 → Type ID 13 (movement/jump resource path).
+
+#### Расхождение в status-immunity labels
+
+Пользовательский workbook подписывает Support indices 0x31–0x35 как immunity в последовательности Poison, Burn, Curse, Freeze, Silence. Runtime EXE table имеет другую последовательность embedded strings и Type IDs:
+
+| Support index | Workbook label | Runtime Type ID | EXE embedded string |
+|---:|---|---:|---|
+| 0x31 | Can't be poison | 14 | Can't be poison |
+| 0x32 | Can't burn | 16 | Can't be frozen |
+| 0x33 | Can't be curse | 17 | Can't be silent |
+| 0x34 | Can't be frozen | 18 | Can't be curse |
+| 0x35 | Can't be silent | 15 | Can't burn |
+| 0x36 | No conditions | 19 | No conditions |
+
+Это не только различие названий: Active status handlers запрашивают Support Type IDs 14/15/18/16/17 для Poison/Burn/Curse/Freeze/Silence соответственно, а в исследованном consumer path возвращаемые значения этих пяти lookup-ов отбрасываются. Реальным общим gate является Support Type ID 19. См. effects/passive/state-transition-gates.md.
+
+Другие workbook/EXE discrepancies, которые необходимо сохранять как отдельные unresolved items:
+- Support movement indices 0x1E–0x22: workbook descriptions = +15/+30/+60/+80/+100%; runtime record multipliers = 1.15/1.30/1.45/1.60/1.75, а embedded strings = +15/+30/+45/+60/+75%.
+- Critical A index 0x09: workbook = 40 HP; runtime constructor/string = 30 HP.
+
+**Статус crosswalk:** совпадение индексов workbook и runtime record indices даёт обоснованное рабочее соответствие «описание эффекта → Behaviour index → Type ID». Это не заменяет проверку конкретной FBS03 Spell row / column 13 и не доказывает runtime assignment отдельного заклинания.
