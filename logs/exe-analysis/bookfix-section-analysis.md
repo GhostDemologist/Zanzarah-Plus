@@ -6425,3 +6425,9 @@ The existing raw FBS01 sample analysis in `fairy-book.md` §4.3 records 79 Fairy
 This ties the no-pagination limitation to actual records in the sample: the two high-ID fairies cannot be selected/displayed through the original Book's standard grid path. The user patch note's statement about supporting ordinals above 90 and adding pagination is consistent with this failure mode. The exact equivalence of the patch-note term 'ordinal' with FBS01/CardId.EntityId is highly plausible but still not directly proven by the patch-note artifact.
 
 External cross-check only: pinned `zzio/primitives/CardId.cs` at commit `16a1aa90e818e8b568727f7480d5835c22b5ad35` defines `EntityId` as bits 16–31; `zzio/db/FairyRow.cs` maps FBS01 cell 3 to CardId; `zzre/game/systems/ui/ScrBookMenu.cs` orders Fairy rows by `CardId.EntityId`. The original EXE independently confirms use of the high WORD of packed CardId in the Book grid; zzio is corroboration, not proof of identical implementation.
+
+## Correction: do not conflate script ordinals 149/150 with CardId.EntityIds 140/141 (2027-01-02)
+
+The raw FBS01 sample has Fairy `CardId.EntityId` values 0–76, 140 and 141. A separate user inventory report records script ordinals 149/150. The current roster analysis (`level-xp-and-fairy-roster.md`, §§4–6) explicitly says their mapping is unknown and they may belong to different ID spaces.
+
+Therefore the Book grid limitation is confirmed for CardId.EntityIds 140/141, but the BookFix note's phrase 'ordinal numbers above 90' must not be assigned to that same field without evidence. The note may refer to script ordinals; pagination may be designed around a transformed ID or a different roster index. This remains open until the patch artifact or conversion path is identified.
