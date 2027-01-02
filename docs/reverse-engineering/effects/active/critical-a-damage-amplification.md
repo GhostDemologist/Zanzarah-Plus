@@ -120,6 +120,12 @@ The earlier candidates `0x0047F94E`, `0x0047FF87` and `0x00480864` are unrelated
 
 ## 4.3. Main-hit coverage versus direct HP-update callers
 
-The generic HP updater `0x00439643` does not read `+0x31C`. The main spell hit path applies the multiplier in its caller at `0x0042E4B1` before invoking the updater. Other direct callers, including periodic/timed condition damage and Attack Type ID 6 fixed damage paths, do not read `+0x31C` at their callsites and therefore bypass Critical A unless another caller-side adjustment is present.
+The generic HP updater `0x00439643` does not read `+0x31C`. The main spell hit path applies the multiplier in its caller at `0x0042E4B1` before invoking the updater.
 
-This distinction must be preserved when testing or documenting the expected scope of “more damage at the enemy”: main spell hit damage and all other HP changes are not the same code path.
+The other direct callers are not one homogeneous class. Static caller-context review separates:
+- periodic/timed condition damage (`0x0042ECFF`, `0x0042ED43`, `0x0042EDF9`, `0x0042EE12`), which bypasses `+0x31C`;
+- Attack Behaviour Type ID 6 direct damage (`0x0042EFDA`), which is a different Behaviour action, not Critical A Type ID 1;
+- HP refill/setup and state-transition paths (`0x00439593`, `0x00473652`, `0x004CCEA4`, `0x004CD309`), which must not be treated as incoming spell damage;
+- helper/group/interaction callers (`0x00423856`, `0x0042F6E3`, `0x004CF1E2`) whose full gameplay scope is not yet established.
+
+Thus the confirmed ordinary spell-hit path does use the Critical A multiplier, while some periodic/timed HP damage paths do not. Whether those ticks are intended to count as “damage received” under Critical A remains a gameplay-semantics question. Do not infer a Critical A bug merely from the existence of direct calls to the generic HP updater; see journal §§14.91–14.92.
