@@ -1040,3 +1040,11 @@
 - **Подтверждено:** model actor constructor 0x4136BC registers with resource observer dispatcher 0x50CD00 using callback 0x413894 and observer list at resource+0x08. Callback resolves/acquires resource references via 0x52C200/0x52C150/0x52C1C0. Destructor 0x413769 unregisters with callback 0x413940, releases +0x1C/+0x18 references via 0x52C110, and base wrapper via 0x49F398.
 - **Porting requirement:** use original actor destruction/observer-unregister path; do not free actor/resource wrappers directly while observer nodes remain linked.
 - **Открыто:** global 3D render submission path; exact resource lifecycle across global ActorEx registry and observer manager.
+
+### RESEARCH-F-040 — Original Book grid has unchecked 200-byte CardId bitmap
+
+- **Основной документ:** [Fairy Book: unchecked CardId duplicate bitmap](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, 200-byte grid bitmap bound (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** 0x470547 reserves 0xDC stack bytes but zeroes 0x32 DWORDs (200 bytes). It indexes this bitmap directly with FBS01 CardId high WORD, without bounds checks, both on read and write. CardId 0–199 are within bitmap; 200–219 alias local variables; 220+ reaches saved frame data/return address.
+- **Следствие:** original Book has two independent limits: CardId 90+ is outside the fixed viewport; CardId 200+ causes out-of-bounds stack access. FBS01 EntityIds 140/141 are within bitmap but off-screen.
+- **Porting requirement:** dynamic duplicate set/bitset or explicit bounds validation.
