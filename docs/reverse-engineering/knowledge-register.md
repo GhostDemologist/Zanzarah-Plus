@@ -947,3 +947,10 @@
 - **Подтверждено:** 0x560E6A creates Body/Wings wrappers and calls 0x55AA17; 0x55AA17 obtains global registry 0x005EF430 via 0x405C6E and retrieves/creates keyed actor/resource through 0x405AA8. 0x4099C7 creates underlying model actor using 0x4136BC; 0x4139A2 initializes animation. 0x560EE3 updates through 0x4137B3/0x413B80. 0x560F44 passes AttachWingsToBone to 0x413A6B, which appends an attachment record and links Wings to Body at the bone ID. Wrapper destruction 0x560ED3 → 0x55AB0D releases underlying references.
 - **Porting dependency:** original preview requires existing ActorEx registry, model actor, animation update and bone-attachment subsystems; FBS01 parsing and UI widgets alone are insufficient.
 - **Открыто:** global render/update call; exact registry-entry semantics; HeadBoneID/EffectBoneID consumers; texture path resolution.
+
+### RESEARCH-F-028 — Book details ActorEx update and text-render separation
+
+- **Основной документ:** [Fairy Book: preview update versus Book text rendering](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, event/update and text-render split (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** 0x470460 forwards event to 0x487C1E; child reads delta-time float at event+0x0C and updates Body/Wings wrappers through 0x560EE3 → 0x4137B3/0x413B80. Book update 0x470506 calls 0x487C5F, which draws stat/evolution text through 0x55D5B1/0x55D656 using text contexts rootScreen+0x08+0x1100/+0x1580. These are separate 3D ActorEx update and 2D text-render paths.
+- **Открыто:** global 3D draw submission/render loop; exact event type cadence and delta-time units.
