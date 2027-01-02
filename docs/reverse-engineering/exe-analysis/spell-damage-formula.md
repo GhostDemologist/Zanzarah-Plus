@@ -747,3 +747,37 @@ This is direct static evidence from the original executable's descriptor initial
 
 Combined with §§22.11–22.12, the mechanism is now clear at the static level: a successful critical roll with a valid Critical Hit Behaviour index 0x01–0x05 supplies a Type ID 1 descriptor; the hit-result function can restore the currently active Type ID 1 Behaviour before applying the current hit's damage, then enqueue the new descriptor. This explains how repeated critical hits can repeatedly restore the previous Critical A multiplier before the damage calculation. It remains a runtime hypothesis for the user's specific test until the relevant active record and +0x31C value are observed in-game.
 
+
+
+### 22.14. Очередь Behaviour: отложенная активация после hit-result
+
+Статический анализ 0x0042EE23, 0x0042EE65, 0x0042F7D5 и update path 0x0042DC18 уточняет, что происходит с Behaviour, поставленным в очередь в §22.11.
+
+**Постановка в очередь (0x0042E43E–0x0042E449 → 0x0042EE23):**
+- Перед вызовом формируются три аргумента: descriptor pointer, timestamp now + 0xFA и исходный now. 0xFA = 250 ms.
+- 0x0042EE23 выделяет запись размером 0x18 байт. В ней сохраняются descriptor pointer по +0x08, scheduled activation time по +0x10 и исходное время попадания по +0x14.
+- Запись добавляется в хвост двусвязной очереди, встроенной по receiver+0x29C (helper 0x0042F7D5). Это не немедленная активация Behaviour.
+
+**Потребление очереди (0x0042EE65):**
+- Единственный найденный callsite — 0x0042DC43 внутри update routine 0x0042DC18.
+- Этот update path вызывает очередь только при [receiver+0x314] == 5 и [receiver+0x304] != 0. Если любой из этих gates закрыт, вызов 0x0042EE65 пропускается и отложенная активация на этом update не происходит.
+- Dispatcher сравнивает переданное текущее время с entry+0x10. Запись становится пригодной к активации, когда now >= scheduledTime, а entry+0x08 содержит ненулевой descriptor pointer. По коду он просматривает связанный список, а не требует, чтобы первая запись уже созрела.
+- При активации dispatcher сначала вызывает 0x0042E701 для восстановления предыдущего активного Behaviour, затем записывает новый descriptor pointer в receiver+0x2EC и переходит к handler по Type ID.
+- Для Type ID 1 handler по 0x0042EEE0–0x0042EEFF сохраняет текущее receiver+0x31C в receiver+0x2F8, затем умножает +0x31C на descriptor +0x1C. Таким образом, после наступления scheduled time новый Critical A действительно может снова включить multiplier.
+
+**Сценарии для Critical A:**
+
+| Состояние при попадании / update | Статическое следствие |
+|---|---|
+| Нет валидного [result+0x08] (нет успешного critical roll с действительной Critical Hit Behaviour) | Условный restore/enqueue в 0x0042E384 не выполняется. Уже активный Critical A не сбрасывается этой веткой. |
+| [receiver+0x314] != 5 | Restore/enqueue не выполняется; обычное чтение +0x31C в hit-result остаётся возможным. |
+| Type ID 12 secondary path выставил локальный флаг [EBP+0x0B] | Restore/enqueue пропускается. Это отдельная ветвь, не эквивалентная обычному критическому попаданию. |
+| receiver+0x280 != 0 и Support Type ID 10 lookup возвращает явный 0.0 | Restore/enqueue блокируется. Отсутствующая запись при fallback 1.0 сама по себе не блокирует путь. |
+| Все условия регистрации выполнены, активного Behaviour нет | 0x0042E701 не имеет активной записи для восстановления; новый descriptor ставится в очередь на now+250 ms. |
+| Все условия выполнены, активен Critical A (Type ID 1) | Предыдущий +0x31C восстанавливается до чтения multiplier для текущего попадания; новый Critical A ставится в очередь и может активироваться после 250 ms, когда update gates открыты. |
+| Очередь достигла scheduled time, но +0x304 выключен или +0x314 != 5 | Dispatcher не вызывается на этом update; активация откладывается до update, на котором оба gates разрешают обработку. |
+| После активации нового Critical A проходит следующее попадание без новой Behaviour-регистрации | Эта ветка сама по себе не сбрасывает multiplier; он может оставаться активным до следующей замены/restore/истечения поведения. |
+
+**Ключевое уточнение:** повторное критическое попадание с валидной Critical Hit Behaviour способно сбросить текущий Critical A перед собственным расчётом урона, но после этого новая запись не теряется: она ожидает scheduled time и затем активируется через update dispatcher. Поэтому статический код предсказывает не постоянное отключение, а потенциальные окна без multiplier — как минимум на повторно регистрирующем попадании и до фактической активации очередной записи. Длительность окна может превышать 250 ms, если update gates закрыты или update не обрабатывает очередь.
+
+**Не установлено:** какие gates и descriptor indices фактически встречаются в игровом тесте; с какой частотой вызывается update; успевает ли новая запись активироваться до следующего попадания; какой Behaviour заменяет активный Critical A; наблюдаемый runtime multiplier в 0x0042E4B1. Это статическая модель, не runtime доказательство причины полного отсутствия эффекта.
