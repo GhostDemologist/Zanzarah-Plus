@@ -17,4 +17,4 @@
 - Ограничение максимальной маной и поведение при полной мане.
 - Побочные эффекты и код результата обработчика.
 
-**Источники:** [itemfx-section-analysis.md](../../exe-analysis/itemfx-section-analysis.md), §§6, 6.2; [resurrection-candidate-analysis.md](../../exe-analysis/resurrection-candidate-analysis.md).
+**Источники:** [modifyWizform/Main.md](../Main.md), §§3, 5–6; [resurrection-candidate-analysis.md](../../exe-analysis/resurrection-candidate-analysis.md).
