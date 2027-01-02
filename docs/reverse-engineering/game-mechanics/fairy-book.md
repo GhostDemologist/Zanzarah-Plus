@@ -1025,3 +1025,13 @@ Draw routine `0x470547` allocates `0xDC` bytes of stack space, then zeroes exact
 **Confirmed memory-safety boundary:** the original draw loop assumes CardId is below 200. This is independent of the visible-grid limit: CardId 90+ may be off-screen due fixed viewport, while CardId 200+ additionally causes an unchecked stack-buffer access. CardIds 140/141 from the raw FBS01 sample are within the 200-byte bitmap but outside the visible grid; they do not trigger this particular buffer overflow.
 
 **Porting requirement:** a replacement grid must use a dynamically sized set/bitset or explicitly validate CardId before duplicate suppression. Do not copy the original fixed stack bitmap without preserving its bounds.
+
+#### Grid cards are glyphs from UI icon atlases
+
+The Book grid does not instantiate one sprite/model object per Fairy card. In `0x470547`, the card's CardId is passed as the glyph code to `0x55D5B1` with the text/icon context at `rootScreen+0x08+0x1100` and the computed grid coordinates. `0x55D5B1` draws a glyph from the context's resource table.
+
+Two overlays are drawn through the same helper:
+- If inventory-card entry `+0x10` is nonzero, glyph `0x10` is drawn using context `rootScreen+0x08+0x14C0` at the card position.
+- If Book selected CardId `+0x194` equals this CardId, glyph `0` is drawn using context `rootScreen+0x08+0x1010`, offset by `(-2,-2)` pixels.
+
+**Porting dependency:** reproduce the original UI icon-atlas contexts and glyph rendering (or provide a deliberate replacement atlas with the same CardId mapping). A per-Fairy 3D model thumbnail is not the original grid-card rendering path; the 3D ActorEx model is used only in the separate details preview.
