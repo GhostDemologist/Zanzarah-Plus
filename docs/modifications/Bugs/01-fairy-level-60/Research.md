@@ -119,7 +119,7 @@ jmp  0x492BA9
 
 ### Источники и связи
 
-- [Функциональная спецификация FIX_FAIRY_LEVEL_60](../../progression/fix-fairy-level-60.md).
+- [Функциональная спецификация FIX_FAIRY_LEVEL_60](README.md).
 - [Исходная функция EXP → уровень и её контексты вызова](../../../reverse-engineering/game-mechanics/level-xp-and-fairy-roster.md).
 - [Сводное сравнение Clear candidate](../../candidates/clear-exe-profile.md).
 - [Идентификация EXE-образцов](../../../reverse-engineering/exe-analysis/executable-samples.md).
