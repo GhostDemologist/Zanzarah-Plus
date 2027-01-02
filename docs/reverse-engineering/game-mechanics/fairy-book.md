@@ -791,3 +791,29 @@ All four rating categories reuse the five-entry marker table at `0x005CAE98`. Th
 **UID discrepancy against zzio:** the original EXE uses label UID `0x82D2BCB1` for the fourth rating at `0x4880A1`; `zzre/game/systems/ui/ScrBookMenu.cs` currently lists `0xB6CA5A11` for its fourth `UIDStatNames` entry (`Special`). The first three stat UIDs align with the corresponding zzio comments, but the fourth does not. Do not silently substitute the zzio UID when documenting the original EXE.
 
 **FBS01 schema cross-check:** `zzio/db/FairyRow.cs` maps indices 15–21 as `Info`, `MHP`, `EvolCId`, `EvolVar`, `MovSpeed`, `JumpPower`, and `CriticalHit`. The original EXE's accessors use the same numeric indices for these fields. This is a strong schema cross-check, while remaining an external reimplementation reference rather than proof of identical code.
+
+#### Selected Fairy preview: asset path and nested-object lifecycle
+
+The details child does more than format the stat labels: on every selected-card change it rebuilds a resource bundle and two associated preview instances from the selected FBS01 row.
+
+**Selection replacement order (`0x487EDC`):**
+- If the requested local index equals child `+0x12C`, the method returns without rebuilding.
+- Otherwise it first calls `0x487BD3`, which destroys any existing objects at `+0x140` and `+0x144` through their virtual destructor slot, resets `+0x12C` to `-1`, clears the row pointer `+0xD8`, and clears the child's primary preview references.
+- It then stores the new selected index, resolves the FBS01 row via `0x487E1C`, and stores the selected row pointer at `+0xD8`.
+
+**FBS01 mesh and asset path:**
+- `0x492920` returns FBS01 property 0 (Mesh). The selected-card path uses this value to compose asset paths.
+- The original EXE contains and uses these path components in this routine: `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff`, `.aed`, and `.bmp`; the format string at `0x005C69FC` is `%s%s%s`.
+- The composed paths are passed through the file/resource wrapper constructor `0x41893C`; the wrapper's open/read helpers include `0x418B44` and its related `0x4189BC/0x418Cxx` routines. The wrapper maintains two path strings and file-handle state.
+- The details child owns a resource bundle at `+0x148`, constructed by `0x560856`. Its cleanup method `0x560905` releases the two internal resource pointers at bundle `+0x524` and `+0xA40`, then resets the bundle's internal state.
+
+**Preview instances:**
+- After preparing the resource bundle, `0x487EDC` creates two associated objects and stores them at details-child `+0x140` and `+0x144`. Their creation path includes `0x560E6A`; they are attached to the bundle through `0x40717C/0x560F44`.
+- `0x560D88` and `0x560DC5` expose the bundle's two internal resource pointers; `0x560D8F` and `0x560DCC` expose its two internal path strings.
+- `0x487C1E` forwards the input/update value to both preview instances through `0x560EE3`, then forwards the event to the details child base handler.
+- `0x487C5F` is the details-child frame/render update. It checks that the selected index and preview objects exist, then uses the stored row/resource context and the `rootScreen+0x08` context wrapper to update the displayed detail panel.
+- The details-child destructor `0x487B3A` calls `0x487BD3` to destroy both preview instances, then releases the bundle at `+0x148` through `0x560B5C`.
+
+**Ownership/lifecycle consequence:** `+0x148` is a reusable resource bundle owned by the details child; `+0x140/+0x144` are per-selection preview instances. Selection changes destroy the old instances before building new ones. Destroying the details child destroys both instances and the bundle. These are separate from the Book main object's generic child manager at `+0x1C`.
+
+**Not yet established:** exact semantic class names and visual roles of the two preview instances; the precise mapping of each generated path to `.dff`, `.aed`, and `.bmp` file roles; whether all assets are opened eagerly or lazily; and the exact rendering call that submits the preview instances to the scene.
