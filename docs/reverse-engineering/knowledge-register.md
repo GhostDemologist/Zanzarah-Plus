@@ -921,3 +921,12 @@
 - **Подтверждено статически:** 0x487EDC reads properties 15 (Info), 16 (MHP), 19 (MovSpeed), 20 (JumpPower), 21 (CriticalHit), and 17/18 (evolution fields) through corresponding accessors. Only MHP uses the `value/100 - 1` table-index transform and fallback 5; the enum-style ratings default to 0 and index the five-marker table directly.
 - **Внешняя corroboration:** zzio/db/FairyRow.cs maps cells 15–21 to the same field names. Original EXE's fourth stat label UID is 0x82D2BCB1, while zzio ScrBookMenu.cs uses 0xB6CA5A11; the difference remains unresolved.
 - **Открыто:** fourth label's original text semantics; valid data ranges for enum-style properties; actual FBS01 row values.
+
+### RESEARCH-F-025 — Fairy Book selected preview asset and nested-object lifecycle
+
+- **Основной документ:** [Fairy Book: selected Fairy preview asset path and nested-object lifecycle](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, selected preview asset lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Образец:** оригинальный zanthp.exe, SHA-256 `1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc`.
+- **Подтверждено:** selection replacement 0x487EDC destroys prior instances +0x140/+0x144 via 0x487BD3 before resolving new FBS01 row; Mesh property 0 is used in path composition; resource bundle +0x148 is created by 0x560856 and cleaned by 0x560905; two associated instances are created by 0x560E6A and attached through 0x40717C/0x560F44; input/update reaches them through 0x487C1E/0x560EE3; details-child destructor 0x487B3A tears down instances and bundle.
+- **Path constants:** `..\Resources\Models\ActorsEx\`, `..\Resources\Textures\ActorsEx\`, `.dff`, `.aed`, `.bmp`.
+- **Открыто:** precise visual roles of the two instances; exact extension-to-path mapping; lazy/eager asset opening; final render submission.
