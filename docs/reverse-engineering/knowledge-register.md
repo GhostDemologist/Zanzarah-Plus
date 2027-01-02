@@ -874,3 +874,14 @@
 - **Следствие:** conditional restore на повторном критическом попадании может создать временное окно без Critical A, но queued Critical A способен включить multiplier снова. 250 ms — минимальный scheduled threshold, а не гарантия фактического времени активации, поскольку update gates могут задержать consumer.
 - **Сценарии без restore:** нет валидного [result+0x08]; [receiver+0x314]!=5; Type ID 12 local flag set; либо при ненулевом receiver+0x280 Type ID 10 lookup явно равен нулю.
 - **Открыто:** фактическая частота update; состояние +0x304/+0x314 в тесте; поведение нескольких pending descriptors; другие reset/replace/expiry paths; runtime multiplier на 0x0042E4B1.
+
+### RESEARCH-F-020 — шесть прямых путей восстановления активного Behaviour
+
+- **Основной документ:** [Формула урона и Behaviour lifecycle, §§22.14–22.15](exe-analysis/spell-damage-formula.md).
+- **Журнал:** [Critical A, §14.105](../../logs/exe-analysis/critical-a-01-05-missing-effect-handler-investigation.md#14105-все-прямые-пути-вызова-behaviour-restore-handler).
+- **Образец:** оригинальный zanthp.exe, SHA-256 1e90cb72ab83c88c74bf3488d9c9e56dd9fd18abf6e66c4fe98f375b9f6e2cdc.
+- **Статус:** все прямые callsites 0x0042E701 найдены статическим поиском; runtime причинность не установлена.
+- **Callsites:** 0x0042E408 (conditional incoming Behaviour); 0x0042EEBE (queued Behaviour activation); 0x0042E69A (active Behaviour expiry/update); 0x0042DD6E и 0x0042DF84 (state transitions); 0x0042E1EF (cleanup).
+- **Подтверждено:** Critical A descriptor +0x18=1, +0x20=5000; обычный timer deadline хранится в +0x2F4. Update routine 0x0042DC18 обрабатывает queue и active Behaviour timer только при +0x314==5 и +0x304!=0. Cleanup routine 0x0042E1DA сбрасывает +0x304.
+- **Следствие:** Critical A может быть сброшен до попадания через state transition, cleanup или timer expiry, даже если само попадание не вызывает conditional Critical Hit Behaviour restore.
+- **Открыто:** игровая семантика фаз 2/3; другие прямые записи +0x31C вне restore handler; runtime state history до пользовательского попадания.
