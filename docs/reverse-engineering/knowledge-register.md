@@ -939,3 +939,11 @@
 - **Подтверждено:** Mesh property 0 resolves `.aed` ActorExDescriptionFile. Parser 0x560905 reads ModelFilename_Body/Wings, AnimationPoolID_Body/Wings, AnimationFilename_Body/Wings, AttachWingsToBone, HeadBoneID, EffectBoneID, EOS. Finalizer 0x560BFE builds Body animation pool +0x524 and Wings pool +0xA40 from `.ska` files. 0x487EDC creates Body instance +0x140 and Wings instance +0x144 from respective `.dff` paths/pools; 0x560F44 attaches Wings to Body at AttachWingsToBone via 0x413A6B.
 - **Path correction:** `.bmp` is not confirmed as part of the Book details path; texture root is built but its consumption remains unresolved.
 - **Открыто:** HeadBoneID/EffectBoneID consumers; texture resolution; final rendering call; semantic use of the temporary texture-root string.
+
+### RESEARCH-F-027 — ActorEx preview depends on global model registry and bone attachment subsystem
+
+- **Основной документ:** [Fairy Book: ActorEx preview instances and global resource registry](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, ActorEx instance and registry lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** 0x560E6A creates Body/Wings wrappers and calls 0x55AA17; 0x55AA17 obtains global registry 0x005EF430 via 0x405C6E and retrieves/creates keyed actor/resource through 0x405AA8. 0x4099C7 creates underlying model actor using 0x4136BC; 0x4139A2 initializes animation. 0x560EE3 updates through 0x4137B3/0x413B80. 0x560F44 passes AttachWingsToBone to 0x413A6B, which appends an attachment record and links Wings to Body at the bone ID. Wrapper destruction 0x560ED3 → 0x55AB0D releases underlying references.
+- **Porting dependency:** original preview requires existing ActorEx registry, model actor, animation update and bone-attachment subsystems; FBS01 parsing and UI widgets alone are insufficient.
+- **Открыто:** global render/update call; exact registry-entry semantics; HeadBoneID/EffectBoneID consumers; texture path resolution.
