@@ -897,3 +897,25 @@ Argument tracing through the Book callsite at `0x488517–0x488534` resolves the
 - Therefore each new Body/Wings preview instance creates its own resource entry even if another entry with the same model path already exists. The global registry still owns/records the entries and manages their lifetime; the Book simply opts out of keyed reuse.
 
 **DLL-port implication:** do not assume the original Book preview shares/reuses an existing world ActorEx resource merely because the global registry supports caching. The Book's observed call passes `useCache=false`; a port should preserve this isolation unless deliberately changing behavior and handling independent resource/attachment lifetimes.
+
+#### Book activation/deactivation: parent ownership and two-stage teardown
+
+The parent UI container and the Book object have distinct lifetimes. This closes the previously open question about who invokes `0x47087B`.
+
+**Parent construction and Book ownership:**
+- Parent constructor `0x426835` creates the Book main object with `0x46FC48` and stores its pointer at `parent+0x64`. The same parent also creates other screen children at `+0x60/+0x68/+0x6C/+0x70` and a root-screen host at `+0x74`.
+- Parent event/state dispatcher `0x427100` uses a jump table indexed by the incoming action ID. Action ID `7` dispatches to `0x4272E0`, which loads `parent+0x64` (the Book), stores it as the current child at `parent+0x38`, and updates the parent child manager through `0x44DB8C`.
+
+**Deactivation/cleanup (Book object remains allocated):**
+- Parent cleanup method `0x428274` checks the current child pointer at `parent+0x38`, then calls generic child cleanup dispatcher `0x4431FA` on it.
+- `0x4431FA` dispatches vtable slot `+0x04`. For the Book vtable `0x005A6ED0`, slot `+0x04` is `0x47087B`.
+- Therefore, when action ID 7 has made the Book the current child, parent cleanup dispatches `0x47087B` on the Book. That method releases Book resource `+0x180`, destroys/frees details child `+0x164` through `0x487B3A`, and releases auxiliary reference `+0x198` through `0x47E7D5`.
+- This is a deactivation cleanup, not deletion of the Book main object. The parent retains the pointer at `+0x64`; on a later activation, Book layout method `0x47065D` can lazily recreate details child `+0x164` because it is null.
+
+**Final destruction:**
+- Parent deleting-destructor body `0x426DFF` invokes virtual destructor slot `+0x08` on `parent+0x64` at `0x426ED4`.
+- Book vtable slot `+0x08` is deleting destructor `0x470323`, which frees local display list `+0x170` and calls base destructor `0x443163`; the latter destroys the Book's generic child manager at `+0x1C` and its ordinary child widgets.
+
+**Lifecycle conclusion:** Book is a persistent child object of the parent menu container. Opening/activating it selects the existing object (`parent+0x64` → `parent+0x38`); deactivation runs `0x47087B` and tears down only the selection-specific details/resources; final parent destruction invokes `0x470323` and frees the Book object and its generic child widgets. This explains why the details child is lazily created and can be recreated on a later Book activation.
+
+**Remaining caveat:** the full external event chain that calls the parent cleanup slot `0x428274` is not yet traced; the parent-to-child cleanup dispatch itself is statically established.
