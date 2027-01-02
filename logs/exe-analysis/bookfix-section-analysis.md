@@ -6459,3 +6459,15 @@ This narrows the relevance of the no-pagination finding: it is a structural limi
 `0x413894` resolves the loaded resource through `0x52C200`, acquires resource references through `0x52C150`/`0x52C1C0`, and updates actor resource/animation handles. Destructor `0x413769` calls `0x50CD00` with callback `0x413940` to unregister/release the observer, then releases +0x1C/+0x18 references through `0x52C110` and base wrapper through `0x49F398`.
 
 **Porting implication:** Body/Wings actor destruction must use the original destructor path to unregister the observer before releasing resource wrappers; direct free/copy would risk stale callback nodes. Global 3D draw submission remains unlocated.
+
+## Grid renderer uses an unchecked 200-byte CardId duplicate bitmap (2027-01-02)
+
+`0x470547` reserves `0xDC` stack bytes but zeroes exactly `0x32` DWORDs = 200 bytes using `rep stosd`. These 200 bytes form a duplicate-suppression bitmap indexed directly by CardId.
+
+For each inventory entry it obtains FBS01 CardId, extracts the high WORD into EDI, reads `BYTE [EBP-0xDC+EDI]`, draws if zero, then writes 1 to the same byte. No CardId range check precedes either access.
+
+The remaining 20 bytes in the `0xDC` allocation are locals at `EBP-0x14..EBP-0x04`, not bitmap capacity. CardId 200–219 aliases local variables; CardId 220+ reaches saved frame data and potentially the return address. The actual zeroed bitmap range is 0–199.
+
+**Distinct limits:** the fixed grid viewport makes CardId 90+ off-screen/unselectable; the separate 200-byte duplicate bitmap creates a memory-safety issue at CardId 200+. Raw FBS01 EntityIds 140/141 are within the bitmap but outside the viewport.
+
+**Porting requirement:** use a dynamic set/bitset or validate CardId before duplicate suppression; do not reproduce the unchecked fixed stack array.
