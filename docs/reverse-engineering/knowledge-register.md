@@ -1032,3 +1032,11 @@
 - **Журнал:** [BookFix / original Book, high-ID inventory gating (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
 - **Подтверждено:** Book builder 0x43870E appends a Fairy definition only when its CardId is present in rootScreen+0x7C InventoryCard collection. Normal host reconciliation 0x46D282 creates missing Fairy entries only for EntityId <0x4D. Raw FBS01 EntityIds 140/141 are therefore not automatically inserted by this path. If a high-ID InventoryCard exists, the fixed grid maps it off-screen.
 - **Оговорка:** high-ID FBS01 rows 140/141 are placeholder/guard records; their off-screen coordinates do not alone prove a user-facing Book bug. BookFix ordinal>90 ID space and producer remain open.
+
+### RESEARCH-F-039 — ActorEx model actor resource observer lifecycle
+
+- **Основной документ:** [Fairy Book: ActorEx model actor resource observer registration and teardown](game-mechanics/fairy-book.md), раздел 9.
+- **Журнал:** [BookFix / original Book, ActorEx resource observer lifecycle (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** model actor constructor 0x4136BC registers with resource observer dispatcher 0x50CD00 using callback 0x413894 and observer list at resource+0x08. Callback resolves/acquires resource references via 0x52C200/0x52C150/0x52C1C0. Destructor 0x413769 unregisters with callback 0x413940, releases +0x1C/+0x18 references via 0x52C110, and base wrapper via 0x49F398.
+- **Porting requirement:** use original actor destruction/observer-unregister path; do not free actor/resource wrappers directly while observer nodes remain linked.
+- **Открыто:** global 3D render submission path; exact resource lifecycle across global ActorEx registry and observer manager.
