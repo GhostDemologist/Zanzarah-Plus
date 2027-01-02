@@ -1009,3 +1009,11 @@
 - **Подтверждено:** Book object size 0x19C ends at selected CardId +0x194 and text-state pointer +0x198. Grid origin +0x184/+0x188 is initialized once; 0x470547 draws all local entries at absolute CardId/9 and CardId%9 positions; 0x47037D maps mouse directly to absolute CardId in fixed 405×426 hit-test bounds; 0x470460 has no page/scroll handling. CardId 90 starts at row 10, 450px from origin, outside hit-test height.
 - **Следствие:** original Book does not paginate; CardIds beyond the viewport cannot be selected through the original grid.
 - **Открыто:** whether patch-note 'ordinal >90' corresponds to CardId >90; meaning of the partially hit-testable CardId row 81–89.
+
+### RESEARCH-F-036 — FBS01 EntityIds 140/141 cannot be reached by original Book grid
+
+- **Основной документ:** [Fairy Book: original Book has no CardId pagination](game-mechanics/fairy-book.md), раздел 9; raw FBS01 sample details in §4.3.
+- **Журнал:** [BookFix / original Book, FBS01 high EntityIds 140/141 (2027-01-02)](../../logs/exe-analysis/bookfix-section-analysis.md).
+- **Подтверждено:** raw FBS01 sample contains Fairy EntityIds 0–76, 140 and 141. Original Book maps CardId.EntityId to grid index; IDs 140/141 map to row 15, 675px from grid origin, outside the 426px hit-test viewport. No pagination/page offset exists.
+- **Следствие:** the two high-ID Fairy records in the sample cannot be selected through the original Book grid. This directly matches the class of limitation described by the BookFix note about IDs/ordinals above 90.
+- **Оговорка:** patch-note wording 'ordinal' is consistent with CardId.EntityId but exact terminology is not verified from the patch artifact.
