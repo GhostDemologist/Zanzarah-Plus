@@ -97,7 +97,7 @@
 - [modifyWizform: функциональное описание эффектов предметов](items/modify-wizform-effects.md) — классы, назначение изменений, известная семантика и открытые проверки; не содержит повторного дизассемблирования.
 - [Анализ секции .itemfx](../reverse-engineering/exe-analysis/itemfx-section-analysis.md) — статический анализ itemfx candidate.
 - [Анализ resurrection candidate](../reverse-engineering/exe-analysis/resurrection-candidate-analysis.md) — статический анализ отдельного механизма предварительного ID 16 и HP-wrapper.
-- [Анализ XP60 candidate](../reverse-engineering/exe-analysis/xp60-fix-candidate-analysis.md) — две части патча уровня 60.
+- [Анализ XP60 candidate](progression/fix-fairy-level-60-implementation.md) — две части патча уровня 60.
 - [Анализ Clear candidate](../reverse-engineering/exe-analysis/clear-candidate-analysis.md) — наличие четырёх малых модулей в Clear.
 - [Инвентаризация текущих EXE](../reverse-engineering/exe-analysis/current-executable-inventory.md) — побайтовое сопоставление оригинала и четырёх переданных рабочих 1366x768-образцов.
 
